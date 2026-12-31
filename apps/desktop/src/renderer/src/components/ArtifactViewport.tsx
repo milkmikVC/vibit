@@ -844,7 +844,7 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
           iframeRef.current = el;
           registerIframe(el);
         }}
-        className="block h-full w-full border-0 bg-background"
+        className="block h-full w-full border-0 bg-surface"
         title={`artifact-${artifactId}`}
         sandbox="allow-scripts allow-forms allow-modals allow-popups"
         srcDoc={injectedHtml}
@@ -852,11 +852,11 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
       />
 
       {onInstallVendorLib && vendorLibs.some((lib) => !lib.installed && lib.tier === 'downloadable') ? (
-        <div className="pointer-events-none absolute inset-x-0 top-3.5 z-30 flex justify-center px-4">
+        <div className="pointer-events-none absolute inset-x-0 top-[58px] z-30 flex justify-center px-4">
           <MissingVendorLibBanner
             missingLibs={vendorLibs}
             onInstallLib={onInstallVendorLib}
-            className="pointer-events-auto w-full max-w-[460px]"
+            className="pointer-events-auto relative top-0 left-0 w-full max-w-[508px] translate-x-0"
           />
         </div>
       ) : null}
@@ -866,26 +866,26 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
           <div
             role="status"
             aria-live="polite"
-            className={`ae-glass ae-agent-pill-in pointer-events-auto absolute bottom-0 left-1/2 flex max-w-[min(520px,calc(100%-32px))] items-center gap-2.5 rounded-full border px-3.5 py-2 text-[12.5px] font-medium text-foreground shadow-[var(--ae-shadow-float)] ${
+            className={`ae-glass ae-agent-pill-in pointer-events-auto absolute bottom-0 left-1/2 flex max-w-[min(520px,calc(100%-32px))] items-center gap-2.5 rounded-full border px-3.5 py-2 text-[12.5px] font-medium text-[#151923] shadow-[0_12px_32px_-8px_rgba(15,26,48,0.16)] ${
               agentActivity.phase === 'done'
-                ? 'border-success/35'
+                ? 'border-emerald-500/35'
                 : agentActivity.phase === 'error'
-                  ? 'border-danger/35'
-                  : 'border-accent/35'
+                  ? 'border-red-500/35'
+                  : 'border-[#2864eb]/30'
             }`}
           >
             {isAgentWorking ? (
               <span className="flex shrink-0 items-center gap-[3px] pl-0.5" aria-hidden="true">
                 <span
-                  className="ae-agent-wave-dot h-1.5 w-1.5 rounded-full bg-accent"
+                  className="ae-agent-wave-dot h-1.5 w-1.5 rounded-full bg-[#2864eb]"
                   style={{ animationDelay: '0ms' }}
                 />
                 <span
-                  className="ae-agent-wave-dot h-1.5 w-1.5 rounded-full bg-accent"
+                  className="ae-agent-wave-dot h-1.5 w-1.5 rounded-full bg-[#2864eb]"
                   style={{ animationDelay: '160ms' }}
                 />
                 <span
-                  className="ae-agent-wave-dot h-1.5 w-1.5 rounded-full bg-accent"
+                  className="ae-agent-wave-dot h-1.5 w-1.5 rounded-full bg-[#2864eb]"
                   style={{ animationDelay: '320ms' }}
                 />
               </span>
@@ -902,7 +902,7 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
             )}
 
             {agentActivity.host ? (
-              <span className="shrink-0 rounded-full border border-border bg-surface/90 px-2 py-0.5 text-[10.5px] font-semibold text-muted-foreground">
+              <span className="shrink-0 rounded-full border border-slate-900/[0.08] bg-white/90 px-2 py-0.5 text-[10.5px] font-semibold text-[#687285]">
                 {agentActivity.host === 'codex'
                   ? t('agent.hostCodex')
                   : t('agent.hostAntigravity')}
@@ -912,7 +912,7 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
             <span className="truncate">{activityLabel}</span>
 
             {isAgentWorking && activityTargetFrameTitle ? (
-              <span className="max-w-[140px] shrink-0 truncate rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
+              <span className="max-w-[140px] shrink-0 truncate rounded-full bg-[#eef3ff] px-2 py-0.5 text-[11px] font-medium text-[#2864eb]">
                 {activityTargetFrameTitle}
               </span>
             ) : null}
@@ -1036,17 +1036,17 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
 
       {draft ? (
         <div
-          className="ae-glass ae-pop-in absolute z-30 w-[300px] rounded-xl border border-border-strong p-3 shadow-[var(--ae-shadow-float)]"
+          className="ae-pop-in absolute z-30 w-[304px] rounded-[14px] border border-slate-900/[0.085] bg-white/98 p-3 text-[#151923] shadow-[0_18px_42px_-10px_rgba(15,26,48,0.18),0_2px_6px_rgba(15,23,42,0.05)] backdrop-blur-xl"
           style={{ left: `${draft.x}px`, top: `${draft.y}px` }}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="truncate font-mono text-[11px] font-medium text-accent">
+            <span className="truncate rounded-full bg-[#eef3ff] px-2 py-0.5 font-mono text-[11px] font-medium text-[#2864eb]">
               {draft.label}
             </span>
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6 text-muted-foreground"
+              className="h-6 w-6 text-[#7c8596] hover:bg-[#f2f4f8] hover:text-[#151923]"
               onClick={() => setDraft(null)}
               aria-label={t('viewport.cancelCommentAria')}
             >
@@ -1057,7 +1057,7 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
             <Textarea
               autoFocus
               rows={3}
-              className="min-h-[76px] resize-y"
+              className="min-h-[74px] resize-y rounded-[9px] border-0 bg-[#f3f5f9] text-[12.5px] focus-visible:bg-white focus-visible:ring-[1.5px] focus-visible:ring-[#2864eb]"
               placeholder={t('viewport.commentPlaceholder')}
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
@@ -1070,21 +1070,20 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
               }}
             />
             <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="text-[11px] text-subtle-foreground">
+              <span className="text-[11px] text-[#8a93a4]">
                 {t('viewport.pinHint', { shortcut: getShortcutLabel('pinComment') })}
               </span>
               <div className="flex items-center gap-1.5">
                 <Button variant="ghost" size="xs" onClick={() => setDraft(null)}>
                   {t('common.cancel')}
                 </Button>
-                <Button
+                <button
                   type="submit"
-                  variant="primary"
-                  size="xs"
                   disabled={submitting || !commentText.trim()}
+                  className="inline-flex h-7 cursor-pointer items-center rounded-[8px] bg-[#2864eb] px-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#1e54d4] disabled:cursor-default disabled:opacity-45"
                 >
                   {submitting ? t('viewport.pinning') : t('viewport.addComment')}
-                </Button>
+                </button>
               </div>
             </div>
           </form>

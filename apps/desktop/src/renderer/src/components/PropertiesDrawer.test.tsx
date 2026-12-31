@@ -5,13 +5,21 @@ import {
   LOCALE_STORAGE_KEY,
   createTweakLayerState,
   toArtifactTweakState,
+  type CommentItem,
   type SupportedLocale,
 } from '@antielement/shared';
 import '../lib/icons';
 import { I18nProvider } from '../i18n';
 import type { SelectedElementInfo } from '../lib/styleOverrides';
+import { CanvasCapsuleToolbar } from '../shell/CanvasCapsuleToolbar';
 import { FullWindowView } from './FullWindowView';
+import { NotesDrawer } from './NotesDrawer';
+import {
+  resolveLinkedColorDisplay,
+  type ExtendedComputedElementStyles,
+} from './PropertiesAppearanceSections';
 import { PropertiesDrawer } from './PropertiesDrawer';
+import { TooltipProvider } from './ui/tooltip';
 
 const originalWindow = (globalThis as { window?: unknown }).window;
 
@@ -36,7 +44,9 @@ function renderWithLocale(element: React.ReactElement, locale: SupportedLocale =
     addEventListener: () => {},
     removeEventListener: () => {},
   };
-  return renderToStaticMarkup(React.createElement(I18nProvider, null, element));
+  return renderToStaticMarkup(
+    React.createElement(I18nProvider, null, React.createElement(TooltipProvider, null, element)),
+  );
 }
 
 const SAMPLE_SELECTION: SelectedElementInfo = {
@@ -74,7 +84,7 @@ const SAMPLE_SELECTION: SelectedElementInfo = {
   },
 };
 
-describe('Stage 2 PropertiesDrawer & FullWindowView integration', () => {
+describe('Stage 2 PropertiesDrawer, Linked Color Display, Capsule Toolbar & NotesDrawer', () => {
   it('renders TweaksPanel directly when !selection and renders Element | Tweaks tab switch when selection exists', () => {
     const tweaksProps = {
       tweakState: toArtifactTweakState(
@@ -91,7 +101,6 @@ describe('Stage 2 PropertiesDrawer & FullWindowView integration', () => {
       onReplay: vi.fn(),
     };
 
-    // 1. !selection (including during Play mode): renders TweaksPanel directly instead of "No Element Selected"
     const noSelectionHtml = renderWithLocale(
       <PropertiesDrawer
         selection={null}
@@ -111,7 +120,6 @@ describe('Stage 2 PropertiesDrawer & FullWindowView integration', () => {
     expect(noSelectionHtml).toContain('data-tweak-key="menuDuration"');
     expect(noSelectionHtml).toContain('1 modified');
 
-    // 2. Non-null selection (Element tab active): renders Element | Tweaks tabs + element inspector
     const elementTabHtml = renderWithLocale(
       <PropertiesDrawer
         selection={SAMPLE_SELECTION}
@@ -132,8 +140,9 @@ describe('Stage 2 PropertiesDrawer & FullWindowView integration', () => {
     expect(elementTabHtml).toContain('Element');
     expect(elementTabHtml).toContain('Tweaks');
     expect(elementTabHtml).toContain('Get Started');
+    expect(elementTabHtml).toContain('w-[320px]');
+    expect(elementTabHtml).toContain('pl-2.5');
 
-    // 3. Non-null selection (Tweaks tab preferred): renders embedded TweaksPanel inside PropertiesDrawer
     const tweaksTabHtml = renderWithLocale(
       <PropertiesDrawer
         selection={SAMPLE_SELECTION}
@@ -152,6 +161,161 @@ describe('Stage 2 PropertiesDrawer & FullWindowView integration', () => {
     );
     expect(tweaksTabHtml).toContain('role="tablist"');
     expect(tweaksTabHtml).toContain('data-tweak-key="menuDuration"');
+  });
+
+  it('enforces Linked Palette Color Display Rule: shows linked badge for var(--...) or linked palette swatch, and ONLY #HEX for standalone custom hex', () => {
+    const palette = [
+      { name: '--brand-primary', hex: '#2864eb', label: 'Brand Primary' },
+      { name: '--ink-primary', hex: '#151923', label: 'Ink Primary' },
+    ];
+
+    // 1. Direct CSS var(--...) -> linked token
+    const directVar = resolveLinkedColorDisplay({
+      value: 'var(--brand-primary)',
+      colorTokens: palette,
+    });
+    expect(directVar.isLinked).toBe(true);
+    expect(directVar.tokenDisplayLabel).toBe('Brand Primary');
+    expect(directVar.swatchHex).toBe('#2864EB');
+
+    // 2. Matching palette swatch without raw hex override -> linked token
+    const swatchMatch = resolveLinkedColorDisplay({
+      value: '#2864eb',
+      colorTokens: palette,
+      hasRawHexOverride: false,
+    });
+    expect(swatchMatch.isLinked).toBe(true);
+    expect(swatchMatch.tokenName).toBe('--brand-primary');
+
+    // 3. Manual raw #HEX override (even if matching a palette color or having tokenVar) -> standalone #HEX ONLY
+    const manualOverride = resolveLinkedColorDisplay({
+      value: '#2864eb',
+      tokenVar: 'var(--brand-primary)',
+      colorTokens: palette,
+      hasRawHexOverride: true,
+    });
+    expect(manualOverride.isLinked).toBe(false);
+    expect(manualOverride.tokenDisplayLabel).toBeNull();
+    expect(manualOverride.hexDisplay).toBe('#2864EB');
+
+    // 4. Custom unlinked #HEX -> standalone #HEX ONLY
+    const standaloneCustom = resolveLinkedColorDisplay({
+      value: '#ff5a36',
+      colorTokens: palette,
+    });
+    expect(standaloneCustom.isLinked).toBe(false);
+    expect(standaloneCustom.tokenDisplayLabel).toBeNull();
+    expect(standaloneCustom.hexDisplay).toBe('#FF5A36');
+
+    // 5. SSR check in PropertiesDrawer: linked color vs custom standalone #HEX
+    const linkedStyles: ExtendedComputedElementStyles = {
+      ...SAMPLE_SELECTION.styles,
+      color: '#151923',
+      colorVar: 'var(--ink-primary)',
+      backgroundColor: '#ff5a36',
+      borderColor: 'transparent',
+      colorTokens: palette,
+      hasRawColorOverride: { backgroundColor: true },
+    };
+    const inspectorHtml = renderWithLocale(
+      <PropertiesDrawer
+        selection={{ ...SAMPLE_SELECTION, styles: linkedStyles }}
+        saveState="idle"
+        saveError={null}
+        workspaceFonts={[]}
+        pageFonts={[]}
+        systemFonts={[]}
+        onApplyStyle={vi.fn()}
+        onResetElement={vi.fn()}
+        onRetrySave={vi.fn()}
+        onClose={vi.fn()}
+      />,
+      'zh-CN',
+    );
+    expect(inspectorHtml).toContain('data-color-mode="linked-token"');
+    expect(inspectorHtml).toContain('data-linked-token="--ink-primary"');
+    expect(inspectorHtml).toContain('Ink Primary');
+    expect(inspectorHtml).toContain('data-color-mode="custom-hex"');
+    expect(inspectorHtml).toContain('value="#FF5A36"');
+    expect(inspectorHtml).not.toContain('Brand Primary</span>');
+  });
+
+  it('renders centered floating CanvasCapsuleToolbar with Overview | Fit | Fill pill and #2864eb active tool', () => {
+    const html = renderWithLocale(
+      <CanvasCapsuleToolbar
+        artifactDetail={
+          {
+            kind: 'html',
+            id: 'art',
+            title: '首页',
+          } as unknown as React.ComponentProps<typeof CanvasCapsuleToolbar>['artifactDetail']
+        }
+        isDesignSystem={false}
+        isArtifactLocked={false}
+        frames={[
+          { id: 'desktop', title: '首页 · 桌面端', width: 1440, height: 900 },
+          { id: 'mobile', title: '移动端', width: 390, height: 844 },
+        ]}
+        focusedFrameId="desktop"
+        activeFrameLabel="首页 · 桌面端"
+        canvasViewMode="single"
+        singleFitMode="fit"
+        playingFrameId={null}
+        toolMode="interact"
+        onSelectToolMode={vi.fn()}
+        zoom={1}
+        historyCounts={{ undo: 1, redo: 0 }}
+        onHistoryAction={vi.fn()}
+        onSendCanvasCommand={vi.fn()}
+      />,
+      'zh-CN',
+    );
+    expect(html).toContain('首页 · 桌面端');
+    expect(html).toContain('网格总览');
+    expect(html).toContain('适应');
+    expect(html).toContain('填充');
+    expect(html).toContain('演示');
+    expect(html).toContain('bg-[#2864eb]');
+  });
+
+  it('renders recessed 320px NotesDrawer with segmented Open | Resolved tabs, Copy for AI, #2864eb pin badge, and bottom composer', () => {
+    const sampleComments: CommentItem[] = [
+      {
+        id: 'c-1',
+        artifactId: 'art',
+        anchor: { frameId: 'desktop', label: 'Hero CTA', xRatio: 0.4, yRatio: 0.3 },
+        body: '把主按钮圆角调到 10px',
+        status: 'open',
+        createdAt: '2026-12-31T08:30:00.000Z',
+        updatedAt: '2026-12-31T08:30:00.000Z',
+      },
+    ];
+    const html = renderWithLocale(
+      <NotesDrawer
+        projectId="proj"
+        projectName="Vibit"
+        artifactId="art"
+        artifactTitle="首页 · 桌面端"
+        comments={sampleComments}
+        showOpen={true}
+        showResolved={false}
+        highlightedCommentId="c-1"
+        onClose={vi.fn()}
+        onToggleShowOpen={vi.fn()}
+        onToggleShowResolved={vi.fn()}
+        onSelectComment={vi.fn()}
+        onToggleCommentStatus={vi.fn()}
+        onDeleteComment={vi.fn()}
+      />,
+      'zh-CN',
+    );
+    expect(html).toContain('w-[320px]');
+    expect(html).toContain('未解决');
+    expect(html).toContain('已解决');
+    expect(html).toContain('复制给 AI');
+    expect(html).toContain('Hero CTA');
+    expect(html).toContain('标为已解决');
+    expect(html).toContain('回复评论');
   });
 
   it('hydrates vendorScripts in FullWindowView playing context and renders Replay button in header', () => {

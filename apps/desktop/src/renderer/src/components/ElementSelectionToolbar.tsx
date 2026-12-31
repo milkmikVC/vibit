@@ -18,18 +18,18 @@ interface ElementSelectionToolbarProps {
 
 const FONT_SIZE_PRESETS = [11, 12, 13, 14, 15, 16, 18, 19, 20, 24, 28, 32, 40];
 const COLOR_SWATCHES = [
-  '#111318',
-  '#1a1916',
-  '#4b5563',
-  '#6b7280',
+  '#151923',
+  '#384255',
+  '#687285',
+  '#9ba5b6',
   '#ffffff',
-  '#f5f5f5',
-  '#2563eb',
-  '#c86446',
-  '#2f4c86',
-  '#2b6a61',
-  '#7a2940',
-  '#94581c',
+  '#f3f5f9',
+  '#2864eb',
+  '#3b78ff',
+  '#765bed',
+  '#118d75',
+  '#e11d48',
+  '#f59e0b',
 ];
 const RADIUS_PRESETS = [0, 4, 6, 8, 10, 12, 16, 24, 999];
 const PADDING_PRESETS = ['0px', '4px', '8px', '12px', '16px', '20px', '24px'];
@@ -99,7 +99,7 @@ const SwatchButton: React.FC<{
               type="button"
               onClick={() => onChange(swatch)}
               className={`h-6 w-6 cursor-pointer rounded-[6px] border transition-transform hover:scale-105 ${
-                color.toLowerCase() === swatch ? 'ring-2 ring-[#2563eb] ring-offset-1' : 'border-black/15'
+                color.toLowerCase() === swatch ? 'ring-2 ring-[#2864eb] ring-offset-1' : 'border-black/15'
               }`}
               style={{ backgroundColor: swatch }}
               aria-label={swatch}
@@ -127,7 +127,7 @@ const SwatchButton: React.FC<{
                 if (trimmed) onChange(trimmed);
               }
             }}
-            className="h-7 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 font-mono text-[11.5px] text-foreground outline-none focus:border-accent"
+            className="h-7 min-w-0 flex-1 rounded-md border border-border bg-surface px-2 font-mono text-[11.5px] text-foreground outline-none focus:border-[#2864eb]"
           />
         </div>
       </PopoverContent>
@@ -259,7 +259,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
                     onClick={() => onApplyStyle({ fontSize: `${sz}px` })}
                     className={`cursor-pointer rounded-md py-1 text-[11.5px] tabular-nums ${
                       sz === fontSizeNum
-                        ? 'bg-[#e8f0fe] font-semibold text-[#1a73e8]'
+                        ? 'bg-[#eef3ff] font-semibold text-[#2864eb]'
                         : 'text-foreground hover:bg-surface-hover'
                     }`}
                   >
@@ -290,7 +290,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
             onClick={() => onApplyStyle({ fontWeight: isBold ? '400' : '700' })}
             className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] text-[13px] font-bold transition-colors ${
               isBold
-                ? 'bg-[#e8f0fe] text-[#1a73e8]'
+                ? 'bg-[#eef3ff] text-[#2864eb]'
                 : 'text-foreground hover:bg-surface-hover'
             }`}
           >
@@ -302,7 +302,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
             onClick={() => onApplyStyle({ fontStyle: isItalic ? 'normal' : 'italic' })}
             className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] font-serif text-[13px] italic transition-colors ${
               isItalic
-                ? 'bg-[#e8f0fe] text-[#1a73e8]'
+                ? 'bg-[#eef3ff] text-[#2864eb]'
                 : 'text-foreground hover:bg-surface-hover'
             }`}
           >
@@ -316,7 +316,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
             }
             className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] text-[13px] underline transition-colors ${
               isUnderline
-                ? 'bg-[#e8f0fe] text-[#1a73e8]'
+                ? 'bg-[#eef3ff] text-[#2864eb]'
                 : 'text-foreground hover:bg-surface-hover'
             }`}
           >
@@ -341,7 +341,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
                   onClick={() => onApplyStyle({ textAlign: al })}
                   className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg ${
                     styles.textAlign === al
-                      ? 'bg-[#e8f0fe] text-[#1a73e8]'
+                      ? 'bg-[#eef3ff] text-[#2864eb]'
                       : 'text-foreground hover:bg-surface-hover'
                   }`}
                   aria-label={t('selection.alignAria', { align: t(`align.${al}`) })}
@@ -447,7 +447,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
                     onClick={() => onApplyStyle({ borderRadius: `${rad}px` })}
                     className={`cursor-pointer rounded-md border px-1.5 py-0.5 text-[11px] tabular-nums ${
                       radiusNum === rad
-                        ? 'border-[#1a73e8]/35 bg-[#e8f0fe] text-[#1a73e8]'
+                        ? 'border-[#2864eb]/35 bg-[#eef3ff] text-[#2864eb]'
                         : 'border-border bg-surface hover:bg-surface-hover'
                     }`}
                   >
@@ -481,7 +481,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
                     onClick={() => onApplyStyle({ padding: pad })}
                     className={`cursor-pointer rounded-md border px-2 py-0.5 text-[11px] tabular-nums ${
                       styles.padding === pad
-                        ? 'border-[#1a73e8]/35 bg-[#e8f0fe] text-[#1a73e8]'
+                        ? 'border-[#2864eb]/35 bg-[#eef3ff] text-[#2864eb]'
                         : 'border-border bg-surface hover:bg-surface-hover'
                     }`}
                   >
@@ -522,7 +522,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
         onClick={onToggleProperties}
         className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] transition-colors ${
           propertiesOpen
-            ? 'bg-[#e8f0fe] text-[#1a73e8]'
+            ? 'bg-[#eef3ff] text-[#2864eb]'
             : 'text-foreground hover:bg-surface-hover'
         }`}
         aria-label={t('selection.propertiesAria')}

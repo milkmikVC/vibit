@@ -397,12 +397,12 @@ export const FontPicker: React.FC<FontPickerProps> = ({
           onPreviewFont?.(opt.cssValue);
         }}
         onClick={() => commitOption(opt)}
-        className={`group flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[12px] transition-colors ${
+        className={`group flex cursor-pointer items-center justify-between gap-2 rounded-[7.5px] px-2.5 py-1.5 text-[12px] transition-colors ${
           isHighlighted
-            ? 'bg-surface-hover text-foreground'
+            ? 'bg-[#f3f5f9] text-[#151923]'
             : isSelected
-              ? 'bg-[#e8f0fe]/70 text-[#1a73e8]'
-              : 'text-foreground hover:bg-surface-hover'
+              ? 'bg-[#eef3ff] font-medium text-[#2864eb]'
+              : 'text-[#222937] hover:bg-[#f3f5f9]'
         }`}
       >
         <div className="min-w-0 flex-1">
@@ -417,8 +417,8 @@ export const FontPicker: React.FC<FontPickerProps> = ({
               <span
                 className={`shrink-0 rounded px-1 py-0.2 text-[9.5px] font-medium ${
                   isForged
-                    ? 'bg-[#e8f0fe] text-[#1a73e8]'
-                    : 'bg-surface-elevated text-muted-foreground'
+                    ? 'bg-[#eef3ff] text-[#2864eb]'
+                    : 'bg-[#f2f4f8] text-[#6c7586]'
                 }`}
               >
                 {opt.badge ?? scopeBadgeLabel(opt.scope)}
@@ -474,7 +474,7 @@ export const FontPicker: React.FC<FontPickerProps> = ({
               <Icon icon="heroicons:x-mark" className="h-3 w-3" />
             </button>
           ) : isSelected ? (
-            <Icon icon="heroicons:check" className="h-3.5 w-3.5 text-[#1a73e8]" />
+            <Icon icon="heroicons:check" className="h-3.5 w-3.5 text-[#2864eb]" />
           ) : (
             <span className="w-3.5" />
           )}
@@ -493,16 +493,16 @@ export const FontPicker: React.FC<FontPickerProps> = ({
           aria-label={ariaLabel ?? t('fontPicker.triggerAria')}
           className={
             triggerClassName ??
-            'flex h-8 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-surface px-2.5 text-left text-[12px] text-foreground outline-none transition-colors hover:border-border-strong focus:border-accent'
+            'flex h-[31px] w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[8.5px] bg-[#eceff6] px-2.5 text-left text-[12.5px] text-[#181e29] outline-none transition-all hover:bg-[#e5e9f2] data-[state=open]:bg-white data-[state=open]:ring-[1.5px] data-[state=open]:ring-[#2864eb]'
           }
         >
           <span
-            className="truncate font-medium"
+            className="truncate font-normal"
             style={{ fontFamily: formatFontFamilyCss(activePrimaryName || 'sans-serif') }}
           >
             {activePrimaryName || 'sans-serif'}
           </span>
-          <Icon icon="heroicons:chevron-down" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <Icon icon="heroicons:chevron-down" className="h-3.5 w-3.5 shrink-0 text-[#858e9e]" />
         </button>
       </PopoverTrigger>
 
@@ -532,8 +532,8 @@ export const FontPicker: React.FC<FontPickerProps> = ({
           }
         }}
       >
-        <div className="border-b border-border p-2">
-          <div className="flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2 focus-within:border-accent">
+        <div className="border-b border-[#eef0f5] p-2">
+          <div className="flex h-8 items-center gap-1.5 rounded-[8.5px] bg-[#f3f5f9] px-2.5 transition-all focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb]">
             <Icon icon="heroicons:magnifying-glass" className="h-3.5 w-3.5 shrink-0 text-subtle-foreground" />
             <input
               ref={searchInputRef}
