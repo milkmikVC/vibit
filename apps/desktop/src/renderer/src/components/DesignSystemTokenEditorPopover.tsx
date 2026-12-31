@@ -75,6 +75,7 @@ export function resolveLinkedPaletteSwatch(
 export interface DsEditorColorState {
   editorKind: 'color';
   tokenName: string;
+  tokenLabel?: string;
   value: string;
   rect: { left: number; top: number; right: number; bottom: number; width: number; height: number };
 }
@@ -124,20 +125,13 @@ interface DesignSystemTokenEditorPopoverProps {
   onClose: () => void;
 }
 
-interface Hsva {
-  h: number;
-  s: number;
-  v: number;
-  a: number;
-}
+interface Hsva { h: number; s: number; v: number; a: number; }
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 function rgbaToHsva(r: number, g: number, b: number, a: number): Hsva {
   const [rn, gn, bn] = [r / 255, g / 255, b / 255];
-  const max = Math.max(rn, gn, bn);
-  const min = Math.min(rn, gn, bn);
-  const d = max - min;
+  const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn), d = max - min;
   let h = 0;
   if (d !== 0) {
     if (max === rn) h = ((gn - bn) / d) % 6;
@@ -150,9 +144,7 @@ function rgbaToHsva(r: number, g: number, b: number, a: number): Hsva {
 }
 
 function hsvaToRgba(h: number, s: number, v: number, a: number) {
-  const c = v * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = v - c;
+  const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
   let [rp, gp, bp] = [0, 0, 0];
   if (h >= 0 && h < 60) [rp, gp, bp] = [c, x, 0];
   else if (h < 120) [rp, gp, bp] = [x, c, 0];
@@ -160,12 +152,7 @@ function hsvaToRgba(h: number, s: number, v: number, a: number) {
   else if (h < 240) [rp, gp, bp] = [0, x, c];
   else if (h < 300) [rp, gp, bp] = [x, 0, c];
   else [rp, gp, bp] = [c, 0, x];
-  return {
-    r: Math.round((rp + m) * 255),
-    g: Math.round((gp + m) * 255),
-    b: Math.round((bp + m) * 255),
-    a: clamp(a, 0, 1),
-  };
+  return { r: Math.round((rp + m) * 255), g: Math.round((gp + m) * 255), b: Math.round((bp + m) * 255), a: clamp(a, 0, 1) };
 }
 
 function rgbToHex(r: number, g: number, b: number): string {
@@ -248,6 +235,7 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     editor.editorKind === 'color' ? String(Math.round(parseColorToHsva(editor.value).a * 100)) : '100',
   );
   const [unlinkedHex, setUnlinkedHex] = useState<string | null>(null);
+  const [palettePickerOpen, setPalettePickerOpen] = useState(false);
 
   const [familyKey, setFamilyKey] = useState(editor.editorKind === 'type' ? editor.familyKey : 'sans');
   const [familyCss, setFamilyCss] = useState(() =>
@@ -282,6 +270,7 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
       if (activeTokenKeyRef.current !== editor.tokenName) {
         activeTokenKeyRef.current = editor.tokenName;
         setUnlinkedHex(null);
+        setPalettePickerOpen(false);
       }
       const parsed = parseColorToHsva(editor.value);
       const { r, g, b } = hsvaToRgba(parsed.h, parsed.s, parsed.v, parsed.a);
@@ -325,9 +314,21 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     onClose();
   };
 
-  const hasSwatchesRow = Boolean(editor.editorKind === 'color' && activeLinkedPalette?.swatches.length);
+  const previewRgbForMatch = hsvaToRgba(hsva.h, hsva.s, hsva.v, 1);
+  const previewHexForMatch = rgbToHex(previewRgbForMatch.r, previewRgbForMatch.g, previewRgbForMatch.b);
+  const previewIsUnlinked =
+    unlinkedHex !== null && unlinkedHex.toUpperCase() === previewHexForMatch.toUpperCase();
+  const previewMatchedSwatch =
+    editor.editorKind === 'color'
+      ? resolveLinkedPaletteSwatch(previewHexForMatch, hsva.a, activeLinkedPalette, previewIsUnlinked)
+      : null;
+  const hasSwatchesRow = Boolean(
+    editor.editorKind === 'color' &&
+      activeLinkedPalette?.swatches.length &&
+      (previewMatchedSwatch || palettePickerOpen),
+  );
   const popWidth = editor.editorKind === 'color' ? 294 : 292;
-  const popHeight = editor.editorKind === 'color' ? (hasSwatchesRow ? 378 : 312) : 236;
+  const popHeight = editor.editorKind === 'color' ? (hasSwatchesRow ? 336 : 252) : 236;
   const left = clamp(editor.rect.left, 16, Math.max(16, stageWidth - popWidth - 16));
   const fitsBelow = editor.rect.bottom + 8 + popHeight <= stageHeight - 12;
   const top = fitsBelow
@@ -341,7 +342,10 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     const nextHex = rgbToHex(r, g, b);
     setHexDraft(nextHex);
     setAlphaPctDraft(String(Math.round(next.a * 100)));
-    if (forceDetach) setUnlinkedHex(nextHex);
+    if (forceDetach) {
+      setUnlinkedHex(nextHex);
+      setPalettePickerOpen(false);
+    }
     const formatted = formatColorValue(next);
     latestColorRef.current = formatted;
     const patch: DesignSystemTokenPatch = { kind: 'color', name: editor.tokenName, value: formatted };
@@ -474,18 +478,32 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     const isUnlinked = unlinkedHex !== null && unlinkedHex.toUpperCase() === curHex.toUpperCase();
     const matchedSwatch = resolveLinkedPaletteSwatch(curHex, hsva.a, activeLinkedPalette, isUnlinked);
     const paletteSwatches = activeLinkedPalette?.swatches.slice(0, 16) ?? [];
+    const showPaletteSwatches =
+      paletteSwatches.length > 0 && Boolean(activeLinkedPalette) && (Boolean(matchedSwatch) || palettePickerOpen);
     const isZh = locale === 'zh-CN';
+    const headerTitle = editor.tokenLabel?.trim() || (isZh ? '色彩变量' : 'Color Token');
+
+    const handleCopyValue = async () => {
+      const textToCopy = matchedSwatch
+        ? `var(--${matchedSwatch.label.toLowerCase().replace(/\s+/g, '-')}, ${matchedSwatch.hex})`
+        : formatColorValue(hsva).toUpperCase();
+      try {
+        await navigator.clipboard?.writeText(textToCopy);
+      } catch {
+        // Ignore clipboard errors in restricted contexts.
+      }
+    };
 
     return (
       <FloatingDismissLayer
         onDismiss={handleClose}
-        className="ae-pop-in absolute w-[294px] rounded-[16px] border border-[rgba(15,23,42,0.085)] bg-white/98 p-3.5 shadow-xl backdrop-blur-xl select-none"
+        className="ae-pop-in absolute z-30 w-[294px] rounded-[15px] border border-[rgba(15,23,42,0.085)] bg-white/98 p-3.5 shadow-[0_18px_44px_-10px_rgba(15,26,48,0.18),0_2px_7px_rgba(15,23,42,0.06)] backdrop-blur-xl select-none"
         style={{ left: `${left}px`, top: `${top}px` }}
       >
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-1.5">
-            <span className="truncate text-[13px] font-semibold text-[#151923]">
-              {isZh ? '色彩变量' : 'Color Token'}
+            <span className="truncate text-[13.5px] font-semibold text-[#151923]">
+              {headerTitle}
             </span>
             <code className="truncate font-mono text-[11.5px] text-[#868e9e]">{cssVarLabel}</code>
           </div>
@@ -545,126 +563,102 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
           />
         </div>
 
-        {/* Linked Palette Reference Indicator (ONLY rendered when token matches a linked palette swatch) */}
-        {matchedSwatch ? (
-          <div
-            data-linked-palette-ref={`${matchedSwatch.paletteTitle} · ${matchedSwatch.label}`}
-            className="mt-2.5 flex h-[31px] items-center justify-between gap-1.5 rounded-[8.5px] bg-[#eef3ff] pr-1 pl-2 shadow-[inset_0_0_0_1px_rgba(40,100,235,0.18)]"
-          >
-            <div className="flex min-w-0 items-center gap-1.5 text-[12px]">
-              <span
-                className="h-4 w-4 shrink-0 rounded-[4.5px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.14)]"
-                style={{ backgroundColor: matchedSwatch.hex }}
-              />
-              <Icon icon="lucide:link-2" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
-              <span className="truncate text-[#6b768b]">
-                {matchedSwatch.paletteTitle} · <b className="font-semibold text-[#172133]">{matchedSwatch.label}</b>
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setUnlinkedHex(curHex)}
-              title={isZh ? '解除色板关联' : 'Unlink from palette swatch'}
-              aria-label={isZh ? '解除色板关联' : 'Unlink from palette swatch'}
-              className="inline-grid h-[23px] w-[23px] shrink-0 cursor-pointer place-items-center rounded-[6px] text-[#6f7b91] transition-colors hover:bg-white hover:text-[#181e29]"
-            >
-              <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ) : null}
-
+        {/* Single Value Row: Copy/Rebind + either Linked Palette Bar (14_token.png) OR Custom Hex|Alpha Bar */}
         <div className="mt-2.5 flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={!hasEyeDropper}
-            onClick={() => void handleEyeDropper()}
-            title={hasEyeDropper ? t('dsTokenEditor.pickColor') : t('dsTokenEditor.eyedropperUnavailable')}
-            className="inline-grid h-[31px] w-[31px] shrink-0 cursor-pointer place-items-center rounded-[8.5px] bg-[#f3f5f9] text-[#6c7586] transition-colors hover:bg-[#e8ecf4] hover:text-[#181e29] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Icon icon="lucide:pipette" className="h-3.5 w-3.5" />
+          <button type="button" onClick={() => void handleCopyValue()} title={isZh ? '复制变量值' : 'Copy token value'} aria-label={isZh ? '复制变量值' : 'Copy token value'}
+            className="inline-grid h-[31px] w-[31px] shrink-0 cursor-pointer place-items-center rounded-[8.5px] bg-[#f3f5f9] text-[#6c7586] transition-colors hover:bg-[#e8ecf4] hover:text-[#181e29]">
+            <Icon icon="lucide:copy" className="h-3.5 w-3.5" />
           </button>
 
-          <div className="flex h-[31px] min-w-0 flex-1 items-center rounded-[8.5px] bg-[#eceff6] px-2 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2864eb]">
-            <span
-              className="mr-1.5 h-[17px] w-[17px] shrink-0 rounded-[4.5px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.14)]"
-              style={{ backgroundColor: curSolidCss }}
-            />
-            <input
-              type="text"
-              value={hexDraft}
-              onChange={(e) => {
-                const nextHex = e.target.value;
-                setHexDraft(nextHex);
-                if (/^#?[0-9a-f]{6}$/i.test(nextHex.trim())) {
-                  const norm = nextHex.trim().startsWith('#') ? nextHex.trim() : `#${nextHex.trim()}`;
-                  setUnlinkedHex(null);
-                  emitColor({ ...parseColorToHsva(norm), a: hsva.a }, false);
-                }
-              }}
-              onBlur={() => {
-                if (/^#?[0-9a-f]{6}$/i.test(hexDraft.trim())) {
-                  const norm = hexDraft.trim().startsWith('#') ? hexDraft.trim() : `#${hexDraft.trim()}`;
-                  emitColor({ ...parseColorToHsva(norm), a: hsva.a }, true);
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur();
-              }}
-              className="min-w-0 flex-1 bg-transparent font-mono text-[12px] font-medium text-[#181e29] focus:outline-none"
-              aria-label={t('dsTokenEditor.hexColorAria')}
-            />
-            <div className="mx-1.5 h-3.5 w-px bg-[rgba(15,23,42,0.1)]" />
-            <input
-              type="text"
-              value={alphaPctDraft}
-              onChange={(e) => {
-                const val = e.target.value.replace(/[^\d]/g, '');
-                setAlphaPctDraft(val);
-                const num = Number(val);
-                if (val && Number.isFinite(num)) {
-                  const nextAlpha = clamp(num / 100, 0, 1);
-                  emitColor({ ...hsva, a: nextAlpha }, false, nextAlpha < 0.995);
-                }
-              }}
-              onBlur={() => emitColor(hsva, true)}
-              className="w-7 bg-transparent text-right font-mono text-[12px] font-medium text-[#181e29] focus:outline-none"
-              aria-label={t('dsTokenEditor.alphaPctAria')}
-            />
-            <span className="ml-0.5 text-[11px] text-[#7c8596]">%</span>
-          </div>
+          {!matchedSwatch && paletteSwatches.length > 0 ? (
+            <button type="button" onClick={() => setPalettePickerOpen((v) => !v)} title={isZh ? '关联至色板变量' : 'Bind to linked palette'} aria-label={isZh ? '关联至色板变量' : 'Bind to linked palette'}
+              className={`inline-grid h-[31px] w-[31px] shrink-0 cursor-pointer place-items-center rounded-[8.5px] transition-colors ${palettePickerOpen ? 'bg-[#eef3ff] text-[#2864eb]' : 'bg-[#f3f5f9] text-[#6c7586] hover:bg-[#e8ecf4] hover:text-[#181e29]'}`}>
+              <Icon icon="heroicons:swatch" className="h-3.5 w-3.5" />
+            </button>
+          ) : hasEyeDropper && !matchedSwatch ? (
+            <button type="button" onClick={() => void handleEyeDropper()} title={t('dsTokenEditor.pickColor')}
+              className="inline-grid h-[31px] w-[31px] shrink-0 cursor-pointer place-items-center rounded-[8.5px] bg-[#f3f5f9] text-[#6c7586] transition-colors hover:bg-[#e8ecf4] hover:text-[#181e29]">
+              <Icon icon="lucide:pipette" className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+
+          {matchedSwatch ? (
+            <div data-linked-palette-ref={`${matchedSwatch.paletteTitle} · ${matchedSwatch.label}`}
+              className="flex h-[31px] min-w-0 flex-1 items-center justify-between gap-1.5 rounded-[8.5px] bg-[#eef3ff] pr-1 pl-2 shadow-[inset_0_0_0_1px_rgba(40,100,235,0.18)]">
+              <div className="flex min-w-0 items-center gap-1.5 text-[12px]">
+                <span className="h-4 w-4 shrink-0 rounded-[4.5px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.14)]" style={{ backgroundColor: matchedSwatch.hex }} />
+                <Icon icon="lucide:link-2" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
+                <span className="truncate text-[#6b768b]">
+                  {matchedSwatch.paletteTitle} · <b className="font-semibold text-[#172133]">{matchedSwatch.label}</b>
+                </span>
+              </div>
+              <button type="button" onClick={() => { setUnlinkedHex(curHex); setPalettePickerOpen(false); }}
+                title={isZh ? '解除关联并手调独特颜色' : 'Unlink from palette swatch'} aria-label={isZh ? '解除色板关联' : 'Unlink from palette swatch'}
+                className="inline-grid h-[23px] w-[23px] shrink-0 cursor-pointer place-items-center rounded-[6px] text-[#6f7b91] transition-colors hover:bg-white hover:text-[#181e29]">
+                <Icon icon="lucide:unlink-2" className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex h-[31px] min-w-0 flex-1 items-center rounded-[8.5px] bg-[#f3f5f9] px-2 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2864eb]">
+              <span className="mr-1.5 h-[17px] w-[17px] shrink-0 rounded-[4.5px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.14)]" style={{ backgroundColor: curSolidCss }} />
+              <input type="text" value={hexDraft}
+                onChange={(e) => {
+                  const nextHex = e.target.value;
+                  setHexDraft(nextHex);
+                  if (/^#?[0-9a-f]{6}$/i.test(nextHex.trim())) {
+                    const norm = nextHex.trim().startsWith('#') ? nextHex.trim() : `#${nextHex.trim()}`;
+                    setPalettePickerOpen(false);
+                    emitColor({ ...parseColorToHsva(norm), a: hsva.a }, false, true);
+                  }
+                }}
+                onBlur={() => {
+                  if (/^#?[0-9a-f]{6}$/i.test(hexDraft.trim())) {
+                    const norm = hexDraft.trim().startsWith('#') ? hexDraft.trim() : `#${hexDraft.trim()}`;
+                    emitColor({ ...parseColorToHsva(norm), a: hsva.a }, true, true);
+                  }
+                }}
+                onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); }}
+                className="min-w-0 flex-1 bg-transparent font-mono text-[12px] font-medium text-[#181e29] focus:outline-none"
+                aria-label={t('dsTokenEditor.hexColorAria')} />
+              <div className="mx-1.5 h-3.5 w-px bg-[rgba(15,23,42,0.1)]" />
+              <input type="text" value={alphaPctDraft}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^\d]/g, '');
+                  setAlphaPctDraft(val);
+                  const num = Number(val);
+                  if (val && Number.isFinite(num)) {
+                    const nextAlpha = clamp(num / 100, 0, 1);
+                    emitColor({ ...hsva, a: nextAlpha }, false, nextAlpha < 0.995);
+                  }
+                }}
+                onBlur={() => emitColor(hsva, true)}
+                className="w-7 bg-transparent text-right font-mono text-[12px] font-medium text-[#181e29] focus:outline-none"
+                aria-label={t('dsTokenEditor.alphaPctAria')} />
+              <span className="ml-0.5 text-[11px] text-[#7c8596]">%</span>
+            </div>
+          )}
         </div>
 
-        {paletteSwatches.length > 0 && activeLinkedPalette ? (
+        {showPaletteSwatches && activeLinkedPalette ? (
           <div className="mt-2.5 border-t border-[#eef0f5] pt-2.5">
-            <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-[#868e9e]">
+            <div className="mb-2 flex items-center justify-between gap-2 text-[11.5px] text-[#868e9e]">
               <span className="truncate">
-                {isZh ? `色板引用 · ${activeLinkedPalette.paletteTitle}` : `Linked Palette · ${activeLinkedPalette.paletteTitle}`}
+                {matchedSwatch
+                  ? (isZh ? `关联色板 · ${activeLinkedPalette.paletteTitle}` : `Linked Palette · ${activeLinkedPalette.paletteTitle}`)
+                  : (isZh ? `选择色板引用 · ${activeLinkedPalette.paletteTitle}` : `Select Swatch · ${activeLinkedPalette.paletteTitle}`)}
               </span>
-              {matchedSwatch ? (
-                <code className="shrink-0 font-mono text-[10.5px] font-medium text-[#2864eb]">{matchedSwatch.label}</code>
-              ) : null}
+              {matchedSwatch ? <code className="shrink-0 font-mono text-[11px] text-[#7c8596]">{matchedSwatch.hex}</code> : null}
             </div>
             <div className="grid grid-cols-8 gap-1.5">
               {paletteSwatches.map((sw) => {
                 const norm = normalizeSixHex(sw.hex) ?? sw.hex.toLowerCase();
                 const isActive = Boolean(matchedSwatch && normalizeSixHex(matchedSwatch.hex) === norm);
                 return (
-                  <button
-                    key={`${sw.label}-${norm}`}
-                    type="button"
-                    aria-pressed={isActive}
+                  <button key={`${sw.label}-${norm}`} type="button" aria-pressed={isActive}
                     title={`${activeLinkedPalette.paletteTitle} · ${sw.label} (${norm.toUpperCase()})`}
-                    onClick={() => {
-                      setUnlinkedHex(null);
-                      emitColor({ ...parseColorToHsva(norm), a: 1 }, true, false);
-                    }}
-                    className={`aspect-square w-full cursor-pointer rounded-[5.5px] transition-transform hover:scale-106 ${
-                      isActive
-                        ? 'shadow-[0_0_0_1.5px_#ffffff,0_0_0_3px_#2864eb]'
-                        : 'shadow-[inset_0_0_0_1px_rgba(15,23,42,0.12)]'
-                    }`}
-                    style={{ backgroundColor: norm }}
-                  />
+                    onClick={() => { setUnlinkedHex(null); setPalettePickerOpen(false); emitColor({ ...parseColorToHsva(norm), a: 1 }, true, false); }}
+                    className={`aspect-square w-full cursor-pointer rounded-[5.5px] transition-transform hover:scale-106 ${isActive ? 'shadow-[0_0_0_1.5px_#ffffff,0_0_0_3px_#2864eb]' : 'shadow-[inset_0_0_0_1px_rgba(15,23,42,0.12)]'}`}
+                    style={{ backgroundColor: norm }} />
                 );
               })}
             </div>

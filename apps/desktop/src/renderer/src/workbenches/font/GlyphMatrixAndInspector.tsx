@@ -1,7 +1,8 @@
 import { buildLockedGlyphChecker, type CommentItem } from '@antielement/shared';
 import React, { useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
-import { countOpenItemComments } from '../sharedWorkbenchTypes';
+import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
+import { countOpenItemComments, getItemComments } from '../sharedWorkbenchTypes';
 import { useWorkbenchText } from '../workbenchMessages';
 import {
   computeGlyphCoverageStats,
@@ -13,31 +14,42 @@ import {
 interface GlyphMatrixAndInspectorProps {
   previewFontStack: string;
   activeStyle: NormalizedFontStyle | null;
+  effectiveCssStyle: 'normal' | 'italic';
   activeTab: GlyphCategoryTab;
   selectedChar: string;
   lockedItems: Set<string>;
   comments: CommentItem[];
+  locked: boolean;
+  busy: boolean;
   onChangeTab: (tab: GlyphCategoryTab) => void;
   onSelectChar: (ch: string) => void;
+  onToggleGlyphLock: (ch: string) => Promise<void>;
+  onAddGlyphComment: (ch: string, styleName: string, body: string) => Promise<void>;
 }
 
 export const GlyphMatrixAndInspector: React.FC<GlyphMatrixAndInspectorProps> = ({
   previewFontStack,
   activeStyle,
+  effectiveCssStyle,
   activeTab,
   selectedChar,
   lockedItems,
   comments,
+  locked,
+  busy,
   onChangeTab,
   onSelectChar,
+  onToggleGlyphLock,
+  onAddGlyphComment,
 }) => {
   const { wt } = useWorkbenchText();
   const [cjkQuery, setCjkQuery] = useState('');
+  const [commentDraft, setCommentDraft] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const coveredChars = activeStyle?.coveredChars ?? [];
   const activeStyleName = activeStyle?.styleName ?? 'Regular';
   const activeWeight = activeStyle?.weight ?? 400;
-  const activeCssStyle = activeStyle?.cssStyle ?? 'normal';
 
   const upperStats = useMemo(() => computeGlyphCoverageStats(coveredChars, 'upper'), [coveredChars]);
   const lowerStats = useMemo(() => computeGlyphCoverageStats(coveredChars, 'lower'), [coveredChars]);
@@ -60,34 +72,35 @@ export const GlyphMatrixAndInspector: React.FC<GlyphMatrixAndInspectorProps> = (
           : cjkStats;
 
   const { isStyleLocked, isCharLocked } = buildLockedGlyphChecker([...lockedItems], activeStyleName);
+  const isSelectedLocked = isStyleLocked || isCharLocked(selectedChar);
+  const selectedComments = getItemComments(comments, 'glyph', selectedChar);
 
-  const tabs: ReadonlyArray<{ id: GlyphCategoryTab; label: string; badge: string }> = [
-    {
-      id: 'upper',
-      label: wt('wb.font.tabUpper'),
-      badge: `${upperStats.coveredCount}/${upperStats.totalCount}`,
-    },
-    {
-      id: 'lower',
-      label: wt('wb.font.tabLower'),
-      badge: `${lowerStats.coveredCount}/${lowerStats.totalCount}`,
-    },
-    {
-      id: 'digits-punct',
-      label: wt('wb.font.tabDigits'),
-      badge: `${digitsStats.coveredCount}/${digitsStats.totalCount}`,
-    },
-    {
-      id: 'cjk',
-      label: wt('wb.font.tabCjk'),
-      badge: `${cjkStats.coveredCount}`,
-    },
+  const tabs: ReadonlyArray<{ id: GlyphCategoryTab; label: string }> = [
+    { id: 'upper', label: wt('wb.font.tabUpper') },
+    { id: 'lower', label: wt('wb.font.tabLower') },
+    { id: 'digits-punct', label: wt('wb.font.tabDigits') },
+    ...(cjkStats.coveredCount > 0 || activeTab === 'cjk'
+      ? [{ id: 'cjk' as const, label: wt('wb.font.tabCjk') }]
+      : []),
   ];
 
+  const handleSubmitComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = commentDraft.trim();
+    if (!text || submitting || busy) return;
+    setSubmitting(true);
+    try {
+      await onAddGlyphComment(selectedChar, activeStyleName, text);
+      setCommentDraft('');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <section className="space-y-4">
+    <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-[11px] bg-[#eff2f7] p-1">
+        <div className="inline-flex items-center gap-1 rounded-[14px] bg-[#eef0f4] p-[3px]">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -96,37 +109,100 @@ export const GlyphMatrixAndInspector: React.FC<GlyphMatrixAndInspectorProps> = (
                 type="button"
                 aria-pressed={active}
                 onClick={() => onChangeTab(tab.id)}
-                className={`inline-flex h-[28px] cursor-pointer items-center gap-1.5 rounded-[8.5px] px-3 text-[12.5px] transition-all ${
+                className={`inline-flex h-[28px] cursor-pointer items-center rounded-[11px] px-3 text-[12.5px] whitespace-nowrap transition-all ${
                   active
-                    ? 'bg-white font-semibold text-[#151923] shadow-[0_1px_3px_rgba(15,26,48,0.09)]'
-                    : 'font-medium text-[#687285] hover:text-[#151923]'
+                    ? 'bg-white font-semibold text-[#15171d] shadow-[0_1px_3px_rgba(33,40,58,0.1)]'
+                    : 'font-medium text-[#636b7b] hover:text-[#15171d]'
                 }`}
               >
-                <span>{tab.label}</span>
-                <span
-                  className={`font-mono text-[10.5px] tabular-nums ${
-                    active ? 'text-[#2864eb]' : 'text-[#8e97a8]'
-                  }`}
-                >
-                  {tab.badge}
-                </span>
+                {tab.label}
               </button>
             );
           })}
         </div>
 
-        <span className="font-mono text-[12px] text-[#7c8596]">
-          {activeTab === 'cjk'
-            ? wt('wb.font.cjkCoveredCount', { covered: cjkStats.coveredCount })
-            : wt('wb.font.coveredCount', {
-                covered: currentStats.coveredCount,
-                total: currentStats.totalCount,
-              })}
-        </span>
+        <div className="flex items-center gap-2 text-[13px] text-[#707784]">
+          <span className="font-mono text-[12px] text-[#5c6577]">
+            {selectedChar} · {formatUnicodeHex(selectedChar)}
+          </span>
+
+          <button
+            type="button"
+            disabled={locked || busy}
+            onClick={() => void onToggleGlyphLock(selectedChar)}
+            title={isSelectedLocked ? wt('wb.common.unlockItem') : wt('wb.common.lockItem')}
+            aria-label={isSelectedLocked ? wt('wb.common.unlockItem') : wt('wb.common.lockItem')}
+            className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[8px] transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+              isSelectedLocked
+                ? 'bg-[#e8f0ff] text-[#2864eb]'
+                : 'bg-[#f3f5f9] text-[#5c6577] hover:bg-[#e8ecf4] hover:text-[#151923]'
+            }`}
+          >
+            <Icon icon={isSelectedLocked ? 'lucide:lock' : 'lucide:lock-open'} className="h-3.5 w-3.5" />
+          </button>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[8px] bg-[#f3f5f9] px-2 text-[12px] font-medium text-[#5c6577] transition-colors hover:bg-[#e8ecf4] hover:text-[#151923]"
+              >
+                <Icon icon="lucide:message-square-plus" className="h-3.5 w-3.5" />
+                {selectedComments.length > 0 ? (
+                  <span className="font-mono text-[11px] font-semibold text-[#2864eb]">
+                    {selectedComments.length}
+                  </span>
+                ) : null}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-72 space-y-2.5 rounded-[14px] p-3.5">
+              <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#151923]">
+                <span>
+                  {selectedChar} ({formatUnicodeHex(selectedChar)})
+                </span>
+                <span className="font-mono text-[11px] font-normal text-[#707784]">
+                  {activeStyleName}
+                </span>
+              </div>
+
+              {selectedComments.length > 0 ? (
+                <div className="max-h-32 space-y-1.5 overflow-y-auto">
+                  {selectedComments.map((c) => (
+                    <div
+                      key={c.id}
+                      className="rounded-[8.5px] bg-[#f3f5f9] px-2.5 py-2 text-[12px] text-[#252e3f]"
+                    >
+                      {c.body}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11.5px] text-[#858e9e]">{wt('wb.common.noComments')}</p>
+              )}
+
+              <form onSubmit={handleSubmitComment} className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={commentDraft}
+                  onChange={(e) => setCommentDraft(e.target.value)}
+                  placeholder={wt('wb.common.commentPlaceholder')}
+                  className="h-8 min-w-0 flex-1 rounded-[8.5px] bg-[#eceff6] px-2.5 text-[12px] text-[#151923] outline-none focus:bg-white focus:ring-2 focus:ring-[#2864eb]"
+                />
+                <button
+                  type="submit"
+                  disabled={!commentDraft.trim() || busy || submitting}
+                  className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[8.5px] bg-[#2864eb] text-white hover:bg-[#1f55d1] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Icon icon="lucide:arrow-up" className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
 
       {activeTab === 'cjk' ? (
-        <div className="flex h-[34px] items-center gap-2 rounded-[10px] bg-[#f3f5f9] px-3 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2864eb]">
+        <div className="flex h-[35px] items-center gap-2 rounded-[11px] bg-[#f3f5f9] px-3 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2864eb]">
           <Icon icon="heroicons:magnifying-glass" className="h-3.5 w-3.5 text-[#7c8596]" />
           <input
             type="text"
@@ -138,7 +214,7 @@ export const GlyphMatrixAndInspector: React.FC<GlyphMatrixAndInspectorProps> = (
         </div>
       ) : null}
 
-      <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6 md:grid-cols-8 xl:grid-cols-9">
+      <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6 md:grid-cols-7 xl:grid-cols-8">
         {currentStats.chars.map((ch) => {
           const covered = currentStats.coveredSet.has(ch);
           const isLocked = isStyleLocked || isCharLocked(ch);
@@ -149,35 +225,20 @@ export const GlyphMatrixAndInspector: React.FC<GlyphMatrixAndInspectorProps> = (
             <button
               key={ch}
               type="button"
+              aria-label={ch}
+              title={`${ch} (${formatUnicodeHex(ch)})`}
               aria-pressed={isSelected}
               onClick={() => onSelectChar(ch)}
-              className={`group relative flex aspect-square cursor-pointer flex-col items-center justify-between overflow-hidden rounded-[13px] p-2 transition-all ${
+              className={`relative flex aspect-square cursor-pointer items-center justify-center rounded-[15px] border transition-all ${
                 isSelected
-                  ? 'bg-[#eef3ff] text-[#2864eb] shadow-[inset_0_0_0_1.5px_#2864eb]'
+                  ? 'border-[#2864eb] bg-[#eef3ff] text-[#2864eb] shadow-[inset_0_0_0_0.5px_#2864eb]'
                   : covered
-                    ? 'bg-white text-[#15171d] shadow-[inset_0_0_0_1px_#e9ebf0] hover:bg-[#f6f8fc] hover:shadow-[inset_0_0_0_1px_#b1c4eb]'
-                    : 'bg-[#f8f9fc] text-[#8a93a4] opacity-70 shadow-[inset_0_0_0_1px_#e9ebf0] hover:opacity-95'
+                    ? 'border-[#e9ebf0] bg-white text-[#15171d] hover:border-[#b1c4eb]'
+                    : 'border-[#e9ebf0] bg-[#fafbfd] text-[#8a93a4] opacity-75 hover:border-[#b1c4eb] hover:opacity-100'
               }`}
             >
-              {/* Ascender & Baseline typographic guides */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute right-2 left-2 top-[22%] border-t border-dashed border-[#151923]/10"
-              />
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute right-2 left-2 top-[73%] border-t border-[#2864eb]/25"
-              />
-
-              <div className="z-10 flex w-full items-center justify-between">
-                <span
-                  className={`font-mono text-[9.5px] ${
-                    isSelected ? 'font-semibold text-[#2864eb]' : 'text-[#8e97a8]'
-                  }`}
-                >
-                  {formatUnicodeHex(ch)}
-                </span>
-                <div className="flex items-center gap-0.5">
+              {isLocked || openComments > 0 ? (
+                <span className="absolute top-1.5 right-1.5 flex items-center gap-0.5">
                   {isLocked ? (
                     <Icon icon="lucide:lock" className="h-2.5 w-2.5 text-[#2864eb]" />
                   ) : null}
@@ -186,22 +247,20 @@ export const GlyphMatrixAndInspector: React.FC<GlyphMatrixAndInspectorProps> = (
                       {openComments}
                     </span>
                   ) : null}
-                </div>
-              </div>
+                </span>
+              ) : null}
 
               <span
-                className="z-10 leading-none"
+                className="leading-none"
                 style={{
                   fontFamily: previewFontStack,
                   fontWeight: activeWeight,
-                  fontStyle: activeCssStyle,
-                  fontSize: '36px',
+                  fontStyle: effectiveCssStyle,
+                  fontSize: '44px',
                 }}
               >
                 {ch}
               </span>
-
-              <span className="h-1" />
             </button>
           );
         })}

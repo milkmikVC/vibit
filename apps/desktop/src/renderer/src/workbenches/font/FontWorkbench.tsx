@@ -21,6 +21,7 @@ import {
 } from './fontHelpers';
 import { FontInspectorPanel } from './FontInspectorPanel';
 import {
+  FontInfoStage,
   FontProvenanceToolbar,
   useDynamicFontFace,
   type FontBoardView,
@@ -57,15 +58,15 @@ export const FontWorkbench: React.FC<CustomWorkbenchProps> = ({
   );
   const lockedItems = useMemo(() => getLockedItemSet(detail.locks), [detail.locks]);
 
-  const [boardView, setBoardView] = useState<FontBoardView>('all');
+  const [boardView, setBoardView] = useState<FontBoardView>('specimen');
   const [selectedStyleId, setSelectedStyleId] = useState<string | null>(null);
+  const [italicPreview, setItalicPreview] = useState(false);
   const [sampleText, setSampleText] = useState(payload.sampleText);
   const [fontSize, setFontSize] = useState(payload.fontSize);
   const [lineHeight, setLineHeight] = useState(payload.lineHeight);
   const [letterSpacing, setLetterSpacing] = useState(payload.letterSpacing);
-  const [specimenDirty, setSpecimenDirty] = useState(false);
   const [paperMode, setPaperMode] = useState<SpecimenPaperMode>('warm');
-  const [textAlign, setTextAlign] = useState<SpecimenAlignMode>('left');
+  const [textAlign, setTextAlign] = useState<SpecimenAlignMode>('center');
 
   const [activeTab, setActiveTab] = useState<GlyphCategoryTab>('upper');
   const [selectedChar, setSelectedChar] = useState('A');
@@ -93,7 +94,7 @@ export const FontWorkbench: React.FC<CustomWorkbenchProps> = ({
     setFontSize(payload.fontSize);
     setLineHeight(payload.lineHeight);
     setLetterSpacing(payload.letterSpacing);
-    setSpecimenDirty(false);
+    setItalicPreview(false);
   }, [
     detail.meta.id,
     payload.sampleText,
@@ -109,6 +110,7 @@ export const FontWorkbench: React.FC<CustomWorkbenchProps> = ({
       if (ch) {
         setSelectedChar(ch);
         setActiveTab(detectTabForGlyph(ch));
+        setBoardView('glyphs');
       }
       if (highlighted.anchor.variantKey) {
         const matchedStyle = payload.styles.find(
@@ -116,6 +118,7 @@ export const FontWorkbench: React.FC<CustomWorkbenchProps> = ({
         );
         if (matchedStyle) {
           setSelectedStyleId(matchedStyle.id);
+          setItalicPreview(false);
         }
       }
     }
@@ -128,6 +131,22 @@ export const FontWorkbench: React.FC<CustomWorkbenchProps> = ({
     }
     return payload.styles[0] ?? null;
   }, [payload.styles, selectedStyleId]);
+
+  const effectiveCssStyle: 'normal' | 'italic' = italicPreview
+    ? 'italic'
+    : (activeStyle?.cssStyle ?? 'normal');
+  const effectiveStyleLabel = italicPreview
+    ? 'Italic'
+    : (activeStyle?.styleName ?? 'Regular');
+
+  const linkedArtifacts = useMemo(() => {
+    const refIds = new Set((detail.meta.refs ?? []).map((r) => r.artifactId));
+    return (project.artifacts ?? []).filter(
+      (a) =>
+        a.id !== detail.meta.id &&
+        (refIds.has(a.id) || (a.refs ?? []).some((r) => r.artifactId === detail.meta.id)),
+    );
+  }, [detail.meta.id, detail.meta.refs, project.artifacts]);
 
   const runGuarded = async (action: () => Promise<void>) => {
     if (effectiveBusy) return;
@@ -166,18 +185,14 @@ export const FontWorkbench: React.FC<CustomWorkbenchProps> = ({
   const handleSaveSpecimen = async () => {
     if (locked) return;
     await runGuarded(async () => {
-      const specimenPatch = {
+      await onInvokeDomainOp('font-ops', {
+        op: 'update-specimen',
         sampleText,
         waterfallSizes: payload.waterfallSizes,
         fontSize,
         lineHeight,
         letterSpacing,
-      };
-      await onInvokeDomainOp('font-ops', {
-        op: 'update-specimen',
-        ...specimenPatch,
       });
-      setSpecimenDirty(false);
       onNotify?.(wt('wb.font.savedSpecimen'));
     });
   };
@@ -268,7 +283,22 @@ export const FontWorkbench: React.FC<CustomWorkbenchProps> = ({
     setFontSize(payload.fontSize);
     setLineHeight(payload.lineHeight);
     setLetterSpacing(payload.letterSpacing);
-    setSpecimenDirty(false);
+    setPaperMode('warm');
+    setTextAlign('center');
+  };
+
+  const handleAddGlyphComment = async (ch: string, styleName: string, text: string) => {
+    await onCreateItemComment(
+      {
+        kind: 'glyph',
+        itemKey: ch,
+        variantKey: styleName,
+        label: ch,
+        xRatio: 0.5,
+        yRatio: 0.5,
+      },
+      text,
+    );
   };
 
   const isEmpty = payload.styles.length === 0;
@@ -349,28 +379,31 @@ export const FontWorkbench: React.FC<CustomWorkbenchProps> = ({
         </div>
       ) : null}
 
-      {/* Layered Workspace: Foreground White Board + Recessed Right Glyph Inspector */}
+      {/* Layered Workspace: Foreground White Board + Recessed Right Typography Inspector */}
       <div className="ae-layered-workspace flex min-h-0 flex-1 flex-col bg-[linear-gradient(180deg,#f8f9fc_0%,#f7f8fb_100%)] lg:flex-row">
-        <div className="ae-layered-board ae-scroll-y relative z-10 flex min-h-0 min-w-0 flex-1 flex-col bg-white px-6 pb-8 lg:rounded-r-[15px] lg:border-r lg:border-[rgba(15,26,48,0.07)] lg:px-9 lg:shadow-[8px_0_22px_-8px_rgba(15,26,48,0.065),2px_0_6px_-1px_rgba(15,26,48,0.035)]">
+        <div className="ae-layered-board is-split ae-scroll-y relative z-10 flex min-h-0 min-w-0 flex-1 flex-col bg-white px-6 pb-8 lg:rounded-r-[15px] lg:border-r lg:border-[rgba(15,26,48,0.07)] lg:px-10 lg:shadow-[8px_0_22px_-8px_rgba(15,26,48,0.065),2px_0_6px_-1px_rgba(15,26,48,0.035)]">
           <FontProvenanceToolbar
             family={payload.family}
-            licenseAudit={payload.licenseAudit}
+            styles={payload.styles}
+            activeStyleId={activeStyle?.id ?? null}
             boardView={boardView}
-            styleCount={payload.styles.length}
-            specimenDirty={specimenDirty}
             copiedPrompt={copiedPrompt}
             isEmpty={isEmpty}
             locked={locked}
             busy={effectiveBusy}
             onChangeBoardView={setBoardView}
+            onSelectStyle={(styleId) => {
+              setSelectedStyleId(styleId);
+              setItalicPreview(false);
+            }}
             onCopyPrompt={() => void handleCopyPrompt()}
             onImportFont={() => fileInputRef.current?.click()}
             onSaveSpecimen={() => void handleSaveSpecimen()}
             onExportPack={() => void handleExportPack()}
           />
 
-          <div className="mt-6 flex-1 space-y-8">
-            {isEmpty ? (
+          <div className="mt-5 flex-1">
+            {isEmpty && boardView !== 'info' ? (
               <div className="mx-auto my-10 flex max-w-lg flex-col items-center rounded-[18px] border border-dashed border-[#c8d0dc] bg-[#f8f9fc] p-8 text-center">
                 <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef3ff] text-[#2864eb]">
                   <Icon icon="lucide:a-large-small" className="h-6 w-6" />
@@ -406,11 +439,16 @@ export const FontWorkbench: React.FC<CustomWorkbenchProps> = ({
               </div>
             ) : (
               <>
-                {boardView === 'all' || boardView === 'specimen' ? (
+                <div
+                  hidden={boardView !== 'specimen'}
+                  className={boardView === 'specimen' ? 'ae-fade-in' : 'hidden'}
+                >
                   <TypeSpecimenStage
                     family={payload.family}
                     previewFontStack={previewFontStack}
                     activeStyle={activeStyle}
+                    effectiveStyleLabel={effectiveStyleLabel}
+                    effectiveCssStyle={effectiveCssStyle}
                     sampleText={sampleText}
                     waterfallSizes={payload.waterfallSizes}
                     fontSize={fontSize}
@@ -418,28 +456,50 @@ export const FontWorkbench: React.FC<CustomWorkbenchProps> = ({
                     letterSpacing={letterSpacing}
                     paperMode={paperMode}
                     textAlign={textAlign}
-                    onChangeSampleText={(next) => {
-                      setSampleText(next);
-                      setSpecimenDirty(true);
-                    }}
-                    onChangePaperMode={setPaperMode}
-                    onChangeTextAlign={setTextAlign}
+                    onChangeSampleText={setSampleText}
                     onResetSpecimen={handleResetSpecimen}
                   />
-                ) : null}
+                </div>
 
-                {boardView === 'all' || boardView === 'glyphs' ? (
+                <div
+                  hidden={boardView !== 'glyphs'}
+                  className={boardView === 'glyphs' ? 'ae-fade-in' : 'hidden'}
+                >
                   <GlyphMatrixAndInspector
                     previewFontStack={previewFontStack}
                     activeStyle={activeStyle}
+                    effectiveCssStyle={effectiveCssStyle}
                     activeTab={activeTab}
                     selectedChar={selectedChar}
                     lockedItems={lockedItems}
                     comments={detail.comments}
+                    locked={locked}
+                    busy={effectiveBusy}
                     onChangeTab={setActiveTab}
                     onSelectChar={setSelectedChar}
+                    onToggleGlyphLock={async (ch) => {
+                      await runGuarded(() => onToggleItemLock(ch));
+                    }}
+                    onAddGlyphComment={handleAddGlyphComment}
                   />
-                ) : null}
+                </div>
+
+                <div
+                  hidden={boardView !== 'info'}
+                  className={boardView === 'info' ? 'ae-fade-in' : 'hidden'}
+                >
+                  <FontInfoStage
+                    family={payload.family}
+                    styles={payload.styles}
+                    licenseAudit={payload.licenseAudit}
+                    copiedPrompt={copiedPrompt}
+                    locked={locked}
+                    busy={effectiveBusy}
+                    onImportFont={() => fileInputRef.current?.click()}
+                    onCopyPrompt={() => void handleCopyPrompt()}
+                    onExportPack={() => void handleExportPack()}
+                  />
+                </div>
               </>
             )}
           </div>
@@ -450,48 +510,37 @@ export const FontWorkbench: React.FC<CustomWorkbenchProps> = ({
           previewFontStack={previewFontStack}
           styles={payload.styles}
           activeStyle={activeStyle}
+          italicPreview={italicPreview}
           selectedChar={selectedChar}
           fontSize={fontSize}
           lineHeight={lineHeight}
           letterSpacing={letterSpacing}
+          paperMode={paperMode}
+          textAlign={textAlign}
+          licenseAudit={payload.licenseAudit}
+          linkedArtifacts={linkedArtifacts}
           lockedItems={lockedItems}
           comments={detail.comments}
           highlightedCommentId={highlightedCommentId}
           isEmpty={isEmpty}
           locked={locked}
           busy={effectiveBusy}
-          onSelectStyle={setSelectedStyleId}
-          onChangeFontSize={(next) => {
-            setFontSize(next);
-            setSpecimenDirty(true);
+          onSelectStyle={(styleId, italicOverride) => {
+            setSelectedStyleId(styleId);
+            setItalicPreview(italicOverride);
           }}
-          onChangeLineHeight={(next) => {
-            setLineHeight(next);
-            setSpecimenDirty(true);
-          }}
-          onChangeLetterSpacing={(next) => {
-            setLetterSpacing(next);
-            setSpecimenDirty(true);
-          }}
+          onChangeFontSize={setFontSize}
+          onChangeLineHeight={setLineHeight}
+          onChangeLetterSpacing={setLetterSpacing}
+          onChangePaperMode={setPaperMode}
+          onChangeTextAlign={setTextAlign}
           onToggleGlyphLock={async (ch) => {
             await runGuarded(() => onToggleItemLock(ch));
           }}
           onDownloadFontFile={handleDownloadFontFile}
           onCopyFontCss={handleCopyFontCss}
           onExportPack={handleExportPack}
-          onAddGlyphComment={async (ch, styleName, text) => {
-            await onCreateItemComment(
-              {
-                kind: 'glyph',
-                itemKey: ch,
-                variantKey: styleName,
-                label: ch,
-                xRatio: 0.5,
-                yRatio: 0.5,
-              },
-              text,
-            );
-          }}
+          onAddGlyphComment={handleAddGlyphComment}
           onOpenCommentsDrawer={onOpenCommentsDrawer}
         />
       </div>
