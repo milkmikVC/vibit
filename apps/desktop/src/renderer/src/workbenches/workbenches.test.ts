@@ -77,6 +77,7 @@ import {
   resolveLinkedPaletteSwatch,
   type LinkedPaletteSnapshot,
 } from '../components/DesignSystemTokenEditorPopover';
+import { DesignSystemWorkbenchView } from '../components/DesignSystemWorkbenchView';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -866,5 +867,93 @@ describe('Layered Foundation Workbenches & Design System Surfaces (Workstream 4)
     );
     expect(customHtml).not.toContain('data-linked-palette-ref=');
     expect(customHtml).toContain('#1948B8');
+    // Hand-tuned custom hex hides the linked-palette swatches section unless rebind is clicked
+    expect(customHtml).not.toContain('Linked Palette · Vibit Colors');
+  });
+
+  it('renders DesignSystemWorkbenchView (07_system.png & 14_token.png) with layered board, hero wave banner, 2x2 foundation bento, and right linked-assets inspector', () => {
+    const project: ProjectManifest = {
+      id: 'proj-ds',
+      name: 'Vibit',
+      primaryDesignSystemId: 'ds-vibit',
+      createdAt: '2026-12-30T00:00:00.000Z',
+      updatedAt: '2026-12-30T00:00:00.000Z',
+      artifacts: [
+        {
+          id: 'ds-vibit',
+          title: 'Vibit Design System',
+          kind: 'design-system',
+          createdAt: '2026-12-30T00:00:00.000Z',
+          updatedAt: '2026-12-30T00:00:00.000Z',
+          refs: [
+            { artifactId: 'pal-1', kind: 'palette', alias: 'Vibit Colors' },
+            { artifactId: 'font-1', kind: 'font', alias: 'Instrument Serif' },
+          ],
+        },
+        {
+          id: 'pal-1',
+          title: 'Vibit Colors',
+          kind: 'palette',
+          createdAt: '2026-12-30T00:00:00.000Z',
+          updatedAt: '2026-12-30T00:00:00.000Z',
+        },
+        {
+          id: 'font-1',
+          title: 'Instrument Serif',
+          kind: 'font',
+          createdAt: '2026-12-30T00:00:00.000Z',
+          updatedAt: '2026-12-30T00:00:00.000Z',
+        },
+        {
+          id: 'web-1',
+          title: 'vibit 官网',
+          kind: 'design',
+          designSystemId: 'ds-vibit',
+          createdAt: '2026-12-30T00:00:00.000Z',
+          updatedAt: '2026-12-30T00:00:00.000Z',
+        },
+      ],
+    };
+
+    const dsHtml = renderWorkbenchHtml(
+      React.createElement(DesignSystemWorkbenchView, {
+        project,
+        artifact: {
+          meta: project.artifacts[0]!,
+          html: ':root { --accent: #2864eb; --surface: #f5f6f8; }',
+          editModeDefaults: null,
+          comments: [],
+          locks: { frames: [], elements: [] },
+        },
+        dsState: {
+          isLegacy: false,
+          locked: false,
+          projectDesignMd: '# Vibit Design System',
+          package: {
+            schemaVersion: 2,
+            source: 'antielement',
+            title: 'Vibit Design System',
+            tagline: 'Foundations & Components',
+            nav: [],
+            docs: [],
+            files: [{ path: 'colors_and_type.css', size: 128, kind: 'css' }],
+          },
+        },
+        loading: false,
+        locked: false,
+        onOpenArtifactTab: () => {},
+        onViewSourceCanvas: () => {},
+      }),
+    );
+
+    expect(dsHtml).toContain('ae-layered-workspace');
+    expect(dsHtml).toContain('ae-layered-board');
+    expect(dsHtml).toContain('ae-layered-inspector');
+    expect(dsHtml).toContain('Vibit Design System');
+    expect(dsHtml).toContain('Design System');
+    expect(dsHtml).toContain('Foundations &amp; Components');
+    expect(dsHtml).toContain('Vibit Colors');
+    expect(dsHtml).toContain('Instrument Serif');
+    expect(dsHtml).toContain('vibit 官网');
   });
 });

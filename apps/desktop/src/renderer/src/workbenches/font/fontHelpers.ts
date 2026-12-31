@@ -56,8 +56,20 @@ export interface NormalizedFontPayload {
   raw: Record<string, unknown>;
 }
 
-const DEFAULT_SPECIMEN_TEXT =
-  'Sphinx of black quartz, judge my vow.\n0123456789 · 设计与字形的秩序感';
+export const DEFAULT_SPECIMEN_TEXT = 'The art of noticing.';
+
+export const SPECIMEN_WATERFALL_PRESETS: ReadonlyArray<{ size: number; phrase: string }> = [
+  { size: 64, phrase: 'Shape & rhythm' },
+  { size: 48, phrase: 'Quiet details, clear intentions.' },
+  { size: 36, phrase: 'A good idea starts with a little space.' },
+  { size: 24, phrase: 'The quick brown fox jumps over the lazy dog.' },
+  { size: 18, phrase: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789' },
+  { size: 14, phrase: 'Design is a way of looking at the world.' },
+];
+
+export const SPECIMEN_WATERFALL_SIZES: readonly number[] = SPECIMEN_WATERFALL_PRESETS.map(
+  (row) => row.size,
+);
 
 function parseLicenseStatus(raw: unknown): FontLicenseStatus {
   if (raw === 'open-source' || raw === 'commercial-risk' || raw === 'unknown') {
@@ -127,7 +139,7 @@ export function normalizeFontPayload(
     ? specimen.waterfallSizes
     : Array.isArray(raw.waterfallSizes)
       ? raw.waterfallSizes
-      : [...WATERFALL_DEFAULT_SIZES];
+      : [...SPECIMEN_WATERFALL_SIZES];
   const waterfallSizes = rawWaterfall
     .filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 10 && n <= 160)
     .slice(0, 8);
@@ -135,19 +147,21 @@ export function normalizeFontPayload(
   const fontSize =
     typeof specimen.fontSize === 'number' && Number.isFinite(specimen.fontSize)
       ? specimen.fontSize
-      : 44;
+      : 94;
   const lineHeight =
     typeof specimen.lineHeight === 'number' && Number.isFinite(specimen.lineHeight)
       ? specimen.lineHeight
       : typeof raw.lineHeight === 'number' && Number.isFinite(raw.lineHeight)
         ? raw.lineHeight
-        : 1.25;
-  const letterSpacing =
+        : 1.15;
+  const rawLs =
     typeof specimen.letterSpacing === 'number' && Number.isFinite(specimen.letterSpacing)
       ? specimen.letterSpacing
       : typeof raw.letterSpacing === 'number' && Number.isFinite(raw.letterSpacing)
         ? raw.letterSpacing
-        : 0;
+        : -2;
+  const letterSpacing =
+    rawLs !== 0 && Math.abs(rawLs) < 0.35 ? Math.round(rawLs * fontSize) : rawLs;
 
   const rawStyles = Array.isArray(raw.styles) ? raw.styles : [];
   const styles: NormalizedFontStyle[] = [];
@@ -262,7 +276,7 @@ export function normalizeFontPayload(
   return {
     family,
     sampleText,
-    waterfallSizes: waterfallSizes.length > 0 ? waterfallSizes : [...WATERFALL_DEFAULT_SIZES],
+    waterfallSizes: waterfallSizes.length > 0 ? waterfallSizes : [...SPECIMEN_WATERFALL_SIZES],
     fontSize,
     lineHeight,
     letterSpacing,

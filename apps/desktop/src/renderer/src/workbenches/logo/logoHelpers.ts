@@ -10,6 +10,41 @@ import {
 } from '@antielement/shared';
 export { LOGO_LOCKUPS, LOGO_COLORWAYS, type LogoLockupKind, type LogoColorwayKind };
 
+export const DISPLAY_LOGO_LOCKUPS: readonly LogoLockupKind[] = [
+  'horizontal',
+  'mark',
+  'wordmark',
+  'stacked',
+  'favicon',
+];
+
+export function formatClearspaceRatio(ratio: number): string {
+  return Number(ratio.toFixed(2)).toString();
+}
+
+export function deriveShortBrandWord(brandName: string): string {
+  const cleaned = brandName
+    .replace(/\b(?:brand\s+logo|logo|mark|brand)\b/gi, '')
+    .replace(/标志|组合|图形/g, '')
+    .trim();
+  const base = cleaned || brandName.trim() || 'vibit';
+  return /^vibit$/i.test(base) ? 'vibit' : base;
+}
+
+export function extractLogoPrimaryColor(payload: NormalizedLogoPayload): string {
+  const ignored = new Set(['#ffffff', '#000000', '#15171d', '#14161b', '#111827']);
+  for (const lockup of DISPLAY_LOGO_LOCKUPS) {
+    const svg = payload.cells[makeLogoCellKey(lockup, 'full')]?.svg ?? '';
+    const matches = svg.match(/#[0-9a-fA-F]{6}\b/g) ?? [];
+    for (const hex of matches) {
+      if (!ignored.has(hex.toLowerCase())) {
+        return hex.toUpperCase();
+      }
+    }
+  }
+  return '#2864EB';
+}
+
 export interface NormalizedLogoCell {
   key: string;
   lockup: LogoLockupKind;
@@ -99,9 +134,9 @@ export function normalizeLogoPayload(
     typeof raw.clearspaceRatio === 'number' &&
     Number.isFinite(raw.clearspaceRatio) &&
     raw.clearspaceRatio >= 0.05 &&
-    raw.clearspaceRatio <= 0.8
+    raw.clearspaceRatio <= 1
       ? Number(raw.clearspaceRatio.toFixed(2))
-      : 0.25;
+      : 0.5;
 
   const cells: Record<string, NormalizedLogoCell> = {};
   for (const lockup of LOGO_LOCKUPS) {
