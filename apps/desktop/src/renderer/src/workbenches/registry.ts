@@ -32,24 +32,24 @@ export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVis
     icon: 'heroicons:rectangle-stack',
     labelKey: 'common.kindDesign',
     shortLabelKey: 'common.design',
-    badgeClass: 'border-black/[0.08] bg-black/[0.035] text-foreground/85',
-    iconColorClass: 'text-[#4f5666]',
+    badgeClass: 'border-accent/20 bg-accent-soft text-accent',
+    iconColorClass: 'text-accent',
   },
   'design-system': {
     kind: 'design-system',
     icon: 'heroicons:swatch',
     labelKey: 'common.kindDesignSystem',
     shortLabelKey: 'common.designSystem',
-    badgeClass: 'border-black/[0.09] bg-ds-bg text-ds-fg',
-    iconColorClass: 'text-[#6c717d]',
+    badgeClass: 'border-accent/20 bg-accent-soft text-accent',
+    iconColorClass: 'text-accent',
   },
   icon: {
     kind: 'icon',
     icon: 'lucide:sparkles',
     labelKey: 'common.kindIcon',
     shortLabelKey: 'common.kindIcon',
-    badgeClass: 'border-amber-500/25 bg-amber-500/[0.09] text-amber-800',
-    iconColorClass: 'text-amber-600',
+    badgeClass: 'border-accent/20 bg-accent-soft text-accent',
+    iconColorClass: 'text-accent',
     domainOp: 'icon-ops',
   },
   font: {
@@ -57,8 +57,8 @@ export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVis
     icon: 'lucide:type',
     labelKey: 'common.kindFont',
     shortLabelKey: 'common.kindFont',
-    badgeClass: 'border-indigo-500/25 bg-indigo-500/[0.09] text-indigo-800',
-    iconColorClass: 'text-indigo-600',
+    badgeClass: 'border-accent/20 bg-accent-soft text-accent',
+    iconColorClass: 'text-accent',
     domainOp: 'font-ops',
   },
   palette: {
@@ -66,8 +66,8 @@ export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVis
     icon: 'lucide:pipette',
     labelKey: 'common.kindPalette',
     shortLabelKey: 'common.kindPalette',
-    badgeClass: 'border-rose-500/25 bg-rose-500/[0.09] text-rose-800',
-    iconColorClass: 'text-rose-600',
+    badgeClass: 'border-accent/20 bg-accent-soft text-accent',
+    iconColorClass: 'text-accent',
     domainOp: 'palette-ops',
   },
   logo: {
@@ -75,8 +75,8 @@ export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVis
     icon: 'lucide:circle-dot',
     labelKey: 'common.kindLogo',
     shortLabelKey: 'common.kindLogo',
-    badgeClass: 'border-emerald-500/25 bg-emerald-500/[0.09] text-emerald-800',
-    iconColorClass: 'text-emerald-600',
+    badgeClass: 'border-accent/20 bg-accent-soft text-accent',
+    iconColorClass: 'text-accent',
     domainOp: 'logo-ops',
   },
   motion: {
@@ -84,8 +84,8 @@ export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVis
     icon: 'lucide:film',
     labelKey: 'common.kindMotion',
     shortLabelKey: 'common.kindMotion',
-    badgeClass: 'border-violet-500/25 bg-violet-500/[0.09] text-violet-800',
-    iconColorClass: 'text-violet-600',
+    badgeClass: 'border-accent/20 bg-accent-soft text-accent',
+    iconColorClass: 'text-accent',
   },
 };
 
@@ -212,7 +212,7 @@ function createFallbackWorkbench(kind: CustomWorkbenchKind): CustomWorkbenchComp
               type: 'button',
               onClick: () => void handleCopyStarterPrompt(),
               className:
-                'inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[10px] bg-[#14161b] px-3.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#232730]',
+                'inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[10px] bg-accent px-3.5 text-[12.5px] font-medium text-white transition-opacity hover:opacity-92',
             },
             React.createElement(Icon, {
               icon: 'heroicons:clipboard-document',

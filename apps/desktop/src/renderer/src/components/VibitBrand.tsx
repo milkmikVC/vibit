@@ -1,8 +1,39 @@
+import { useId } from 'react';
+
 export function VibitBrand() {
+  const rawId = useId();
+  const gradientId = `vibit-brand-blue-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
   return (
-    <span className="inline-flex items-center gap-1.5 text-[17px] font-bold leading-none tracking-[-0.04em] text-foreground">
-      <img className="size-[21px]" src="./logo.svg" alt="" draggable={false} />
-      vibit
+    <span className="inline-flex items-center gap-[3.5px] text-[20.5px] leading-none tracking-[-0.055em] text-[#14161b] dark:text-foreground">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="144 149 740 740"
+        aria-hidden="true"
+        className="block size-[23px] shrink-0"
+      >
+        <defs>
+          <linearGradient
+            id={gradientId}
+            gradientUnits="userSpaceOnUse"
+            x1="717.057"
+            y1="196.241"
+            x2="306.943"
+            y2="827.759"
+          >
+            <stop stopColor="#82b2fa" />
+            <stop offset=".31" stopColor="#3d78f1" />
+            <stop offset=".68" stopColor="#2d63eb" />
+            <stop offset="1" stopColor="#2a5ada" />
+          </linearGradient>
+        </defs>
+        <path
+          fill={`url(#${gradientId})`}
+          fillRule="evenodd"
+          d="M220.061 356.645 C314.144 356.645 367.917 500.176 405.098 643.319 C420.016 700.747 435.238 735.647 455.993 735.647 C490.94 735.647 588.38 547.939 588.38 512.763 C588.38 470.033 507.04 554.349 459.121 554.349 C380.452 554.349 527.795 383.046 481.402 383.046 C458.587 383.046 399.708 438.495 380.681 419.672 C351.031 390.341 572.433 176.644 657.97 176.644 C765.1 176.644 590.059 431.194 647.516 431.194 C675.367 431.194 762.659 351.075 818.284 351.075 C854.3 351.075 858.037 379.001 829.119 421.732 C703.592 607.223 585.404 861.32 455.001 861.32 C319.18 861.32 321.289 606.242 194.957 422.572 C169.755 385.932 177.56 356.645 220.061 356.645 Z"
+        />
+      </svg>
+      <b className="font-bold">vibit</b>
     </span>
   );
 }

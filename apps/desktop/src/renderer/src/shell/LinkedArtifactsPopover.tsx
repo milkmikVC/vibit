@@ -1,8 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
-import { directArtifactRefs as normalizeEffectiveArtifactRefs, type ProjectManifest } from '@antielement/shared';
+import {
+  directArtifactRefs as normalizeEffectiveArtifactRefs,
+  type ProjectManifest,
+} from '@antielement/shared';
 import { Button } from '../components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip';
 import { useI18n } from '../i18n';
 import { ARTIFACT_KIND_VISUALS } from '../workbenches/registry';
 import {
@@ -22,6 +26,7 @@ export interface LinkedArtifactsPopoverProps {
   locked: boolean;
   busy?: boolean;
   syncing?: boolean;
+  variant?: 'icon' | 'pill';
   onUpdateRefs: (nextRefs: ArtifactRef[]) => Promise<void>;
   onSyncRef?: (outdated: OutdatedArtifactRef) => Promise<void>;
   onSyncAllRefs?: (outdatedList: OutdatedArtifactRef[]) => Promise<void>;
@@ -88,6 +93,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
   locked,
   busy = false,
   syncing = false,
+  variant = 'icon',
   onUpdateRefs,
   onSyncRef,
   onSyncAllRefs,
@@ -117,26 +123,30 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
     [projectArtifacts],
   );
 
-  const inboundReferencingArtifacts = useMemo(() => {
-    return projectArtifacts.filter((candidate) => {
-      if (candidate.id === artifact.id) return false;
-      const refs = normalizeEffectiveArtifactRefs(candidate);
-      return refs.some((r) => r.artifactId === artifact.id);
-    });
-  }, [projectArtifacts, artifact.id]);
+  const inboundReferencingArtifacts = useMemo(
+    () =>
+      projectArtifacts.filter((candidate) => {
+        if (candidate.id === artifact.id) return false;
+        const refs = normalizeEffectiveArtifactRefs(candidate);
+        return refs.some((r) => r.artifactId === artifact.id);
+      }),
+    [projectArtifacts, artifact.id],
+  );
 
-  const availableByKind = useMemo(() => {
-    return allowedTargetKinds
-      .map((kind) => ({
-        kind,
-        limit: allowedLimits[kind] ?? 0,
-        items: projectArtifacts.filter(
-          (candidate) =>
-            candidate.id !== artifact.id && normalizeArtifactKind(candidate.kind) === kind,
-        ),
-      }))
-      .filter((group) => group.items.length > 0);
-  }, [allowedTargetKinds, allowedLimits, projectArtifacts, artifact.id]);
+  const availableByKind = useMemo(
+    () =>
+      allowedTargetKinds
+        .map((kind) => ({
+          kind,
+          limit: allowedLimits[kind] ?? 0,
+          items: projectArtifacts.filter(
+            (candidate) =>
+              candidate.id !== artifact.id && normalizeArtifactKind(candidate.kind) === kind,
+          ),
+        }))
+        .filter((group) => group.items.length > 0),
+    [allowedTargetKinds, allowedLimits, projectArtifacts, artifact.id],
+  );
 
   const outdatedById = useMemo(
     () => new Map<string, OutdatedArtifactRef>(outdatedRefs.map((o) => [o.artifactId, o])),
@@ -172,40 +182,77 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
   const hasOutdated = outdatedRefs.length > 0;
   const totalBadgeCount = currentRefs.length || inboundReferencingArtifacts.length;
 
+  const triggerButton =
+    variant === 'icon' ? (
+      <button
+        type="button"
+        aria-label={t('refs.buttonAria')}
+        className={`relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] transition-colors ${
+          open || hasOutdated
+            ? 'bg-accent-soft text-accent'
+            : currentRefs.length > 0
+              ? 'text-foreground hover:bg-[#111827]/[0.045]'
+              : 'text-[#5d6471] hover:bg-[#111827]/[0.045] hover:text-foreground dark:text-muted-foreground'
+        }`}
+      >
+        <Icon
+          icon={hasOutdated ? 'heroicons:arrow-path' : 'lucide:link-2'}
+          className="h-[17px] w-[17px]"
+        />
+        {hasOutdated ? (
+          <span className="absolute top-1 right-1 h-2 w-2 rounded-full border-[1.5px] border-background bg-accent" />
+        ) : totalBadgeCount > 0 ? (
+          <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-accent/80" />
+        ) : null}
+      </button>
+    ) : (
+      <button
+        type="button"
+        aria-label={t('refs.buttonAria')}
+        className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[10px] border px-2.5 text-[12.5px] font-medium transition-colors ${
+          hasOutdated
+            ? 'border-accent/30 bg-accent-soft text-accent hover:bg-accent/14'
+            : currentRefs.length > 0
+              ? 'border-border-strong bg-surface text-foreground shadow-2xs hover:bg-surface-elevated'
+              : 'border-border bg-surface/70 text-muted-foreground hover:border-border-strong hover:bg-surface hover:text-foreground'
+        }`}
+      >
+        <Icon
+          icon={hasOutdated ? 'heroicons:arrow-path' : 'lucide:link-2'}
+          className={`h-3.5 w-3.5 shrink-0 ${hasOutdated ? 'text-accent' : ''}`}
+        />
+        <span>{t('refs.buttonLabel')}</span>
+        {totalBadgeCount > 0 ? (
+          <span
+            className={`rounded-full px-1.5 py-0.25 text-[10.5px] font-semibold tabular-nums ${
+              hasOutdated
+                ? 'bg-accent/15 text-accent'
+                : 'bg-black/[0.06] text-foreground/80'
+            }`}
+          >
+            {currentRefs.length > 0 ? currentRefs.length : inboundReferencingArtifacts.length}
+          </span>
+        ) : null}
+      </button>
+    );
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={t('refs.buttonAria')}
-          className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[10px] border px-2.5 text-[12.5px] font-medium transition-colors ${
-            hasOutdated
-              ? 'border-amber-500/40 bg-amber-500/[0.09] text-amber-800 hover:bg-amber-500/[0.14]'
-              : currentRefs.length > 0
-                ? 'border-border-strong bg-surface text-foreground shadow-2xs hover:bg-surface-elevated'
-                : 'border-border bg-surface/70 text-muted-foreground hover:border-border-strong hover:bg-surface hover:text-foreground'
-          }`}
-        >
-          <Icon
-            icon={hasOutdated ? 'heroicons:arrow-path' : 'lucide:link-2'}
-            className={`h-3.5 w-3.5 shrink-0 ${hasOutdated ? 'text-amber-600' : ''}`}
-          />
-          <span>{t('refs.buttonLabel')}</span>
-          {totalBadgeCount > 0 ? (
-            <span
-              className={`rounded-full px-1.5 py-0.25 text-[10.5px] font-semibold tabular-nums ${
-                hasOutdated
-                  ? 'bg-amber-500/20 text-amber-900'
-                  : 'bg-black/[0.06] text-foreground/80'
-              }`}
-            >
-              {currentRefs.length > 0 ? currentRefs.length : inboundReferencingArtifacts.length}
-            </span>
-          ) : null}
-        </button>
-      </PopoverTrigger>
+      {variant === 'icon' ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
+          </TooltipTrigger>
+          <TooltipContent>{t('refs.buttonLabel')}</TooltipContent>
+        </Tooltip>
+      ) : (
+        <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
+      )}
 
-      <PopoverContent align="start" className="w-[356px] space-y-3 rounded-2xl p-3.5">
+      <PopoverContent
+        align={variant === 'icon' ? 'end' : 'start'}
+        className="w-[356px] space-y-3 rounded-2xl p-3.5"
+      >
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="text-[13.5px] font-semibold text-foreground">
@@ -216,7 +263,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
             </div>
           </div>
           {locked ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/12 px-2 py-0.5 text-[10.5px] font-medium text-amber-700">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[10.5px] font-medium text-accent">
               <Icon icon="lucide:lock" className="h-3 w-3" />
               <span>{t('common.locked')}</span>
             </span>
@@ -225,9 +272,9 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
 
         {/* Upstream Outdated Icon / Logo Sync Banner */}
         {hasOutdated ? (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/[0.08] px-3 py-2">
-            <div className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-amber-900">
-              <Icon icon="heroicons:arrow-path" className="h-4 w-4 shrink-0 text-amber-600" />
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-2.5">
+            <div className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-accent">
+              <Icon icon="heroicons:arrow-path" className="h-4 w-4 shrink-0 text-accent" />
               <span className="truncate">
                 {t('refs.outdatedBanner', { count: outdatedRefs.length })}
               </span>
@@ -238,7 +285,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
                 size="xs"
                 disabled={syncing || saving || busy}
                 onClick={() => void onSyncAllRefs(outdatedRefs)}
-                className="h-6.5 shrink-0 bg-[#14161b] px-2.5 text-[11px] text-white hover:bg-[#232730]"
+                className="h-6.5 shrink-0 bg-accent px-2.5 text-[11px] text-white hover:opacity-92"
               >
                 {syncing ? t('refs.syncing') : t('refs.syncAll')}
               </Button>
@@ -247,7 +294,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
         ) : null}
 
         {allowedTargetKinds.length === 0 ? (
-          <div className="rounded-xl border border-border bg-surface-elevated px-3 py-2.5 text-[12px] text-muted-foreground">
+          <div className="rounded-xl bg-surface-elevated px-3 py-2.5 text-[12px] text-muted-foreground">
             {t('refs.leafTierNotice', {
               kind: t(ARTIFACT_KIND_VISUALS[sourceKind].labelKey),
             })}
@@ -275,7 +322,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
                     return (
                       <div
                         key={ref.artifactId}
-                        className="flex items-center justify-between gap-1.5 rounded-xl border border-border bg-surface-elevated/75 px-2.5 py-1.5"
+                        className="flex items-center justify-between gap-1.5 rounded-xl bg-surface-elevated px-2.5 py-1.5"
                       >
                         <button
                           type="button"
@@ -296,7 +343,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
                           <span className="truncate text-[12.5px] font-medium text-foreground hover:underline">
                             {displayTitle}
                           </span>
-                          <span className="shrink-0 rounded bg-black/[0.055] px-1.5 py-0.25 font-mono text-[10.5px] text-muted-foreground">
+                          <span className="shrink-0 rounded bg-black/[0.05] px-1.5 py-0.25 font-mono text-[10.5px] text-muted-foreground">
                             @{ref.alias}
                           </span>
                         </button>
@@ -308,7 +355,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
                               disabled={syncing || saving || busy}
                               onClick={() => void onSyncRef(outdated)}
                               title={t('refs.updateBadge', { rev: outdated.currentRevision })}
-                              className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/15 px-2 text-[11px] font-medium text-amber-900 transition-colors hover:bg-amber-500/25 disabled:opacity-45"
+                              className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md bg-accent-soft px-2 text-[11px] font-medium text-accent transition-colors hover:bg-accent/15 disabled:opacity-45"
                             >
                               <Icon icon="heroicons:arrow-path" className="h-3 w-3" />
                               <span>{t('refs.syncNow')}</span>
@@ -425,7 +472,10 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
                     className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[12px] text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
-                      <Icon icon={visual.icon} className={`h-3.5 w-3.5 shrink-0 ${visual.iconColorClass}`} />
+                      <Icon
+                        icon={visual.icon}
+                        className={`h-3.5 w-3.5 shrink-0 ${visual.iconColorClass}`}
+                      />
                       <span className="truncate">{consumer.title}</span>
                     </span>
                     <Icon icon="heroicons:chevron-right" className="h-3 w-3 shrink-0" />
