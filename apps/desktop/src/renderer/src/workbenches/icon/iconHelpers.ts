@@ -9,12 +9,14 @@ import {
 export { ICON_STYLES };
 export type IconStyleKind = (typeof ICON_STYLES)[number];
 
-export const ICON_PREVIEW_SIZES = [16, 20, 24, 32, 48, 96] as const;
+export const ICON_PREVIEW_SIZES = [16, 20, 24, 28, 32, 48, 96] as const;
 export type IconPreviewSize = (typeof ICON_PREVIEW_SIZES)[number];
 
 export const CANDIDATE_COMPARE_SIZES = [16, 20, 24, 32, 48] as const;
 
 export type IconSurfaceMode = 'light' | 'dark' | 'checkerboard';
+
+export * from './iconDisplayHelpers';
 
 export interface NormalizedIconVersion {
   versionId: string;
@@ -26,11 +28,13 @@ export interface NormalizedIconVersion {
   addedWidth?: number;
   createdAt?: string;
   jobId?: string;
+  group?: string;
 }
 
 export interface NormalizedIconEntry {
   name: string;
   style: IconStyleKind;
+  group?: string;
   currentVersionId: string | null;
   previousVersionId: string | null;
   currentSvg: string;
@@ -111,6 +115,11 @@ export function parseVersionObject(
     ...(typeof raw.addedWidth === 'number' ? { addedWidth: raw.addedWidth } : {}),
     ...(typeof raw.createdAt === 'string' ? { createdAt: raw.createdAt } : {}),
     ...(typeof raw.jobId === 'string' ? { jobId: raw.jobId } : {}),
+    ...(typeof raw.group === 'string' && raw.group.trim()
+      ? { group: raw.group.trim() }
+      : typeof raw.category === 'string' && raw.category.trim()
+        ? { group: raw.category.trim() }
+        : {}),
   };
 }
 
@@ -251,9 +260,15 @@ export function normalizeIconPayload(
       }
     }
 
+    const resolvedGroup =
+      (typeof entryRaw.group === 'string' && entryRaw.group.trim()) ||
+      (typeof entryRaw.category === 'string' && entryRaw.category.trim()) ||
+      currentFromMap?.group;
+
     entriesByName.set(iconName, {
       name: iconName,
       style: resolvedStyle,
+      ...(resolvedGroup ? { group: resolvedGroup } : {}),
       currentVersionId,
       previousVersionId,
       currentSvg: resolvedSvg,
