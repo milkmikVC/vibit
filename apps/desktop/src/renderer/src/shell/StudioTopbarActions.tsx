@@ -263,32 +263,34 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
               </Tooltip>
             ) : null}
 
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={workbench.onToggleNotes}
-                  aria-label={t('canvas.toggleCommentsAria')}
-                  className={`relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] transition-colors ${
-                    workbench.notesOpen
-                      ? 'bg-accent-soft text-accent'
-                      : 'text-[#5d6471] hover:bg-[#111827]/[0.045] hover:text-foreground dark:text-muted-foreground'
-                  }`}
-                >
-                  <Icon icon="lucide:message-circle-more" className="h-[17px] w-[17px]" />
-                  {workbench.openCommentsCount > 0 ? (
-                    <span
-                      className={`absolute -top-0.5 -right-0.5 inline-flex h-[15px] min-w-[15px] items-center justify-center rounded-full border-[1.5px] border-background px-1 text-[9.5px] font-bold text-white tabular-nums ${
-                        workbench.showOpenComments ? 'bg-accent' : 'bg-muted-foreground/75'
-                      }`}
-                    >
-                      {workbench.openCommentsCount}
-                    </span>
-                  ) : null}
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>{t('canvas.commentsTooltip')}</TooltipContent>
-            </Tooltip>
+            {activeKind !== 'motion' ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={workbench.onToggleNotes}
+                    aria-label={t('canvas.toggleCommentsAria')}
+                    className={`relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] transition-colors ${
+                      workbench.notesOpen
+                        ? 'bg-accent-soft text-accent'
+                        : 'text-[#5d6471] hover:bg-[#111827]/[0.045] hover:text-foreground dark:text-muted-foreground'
+                    }`}
+                  >
+                    <Icon icon="lucide:message-circle-more" className="h-[17px] w-[17px]" />
+                    {workbench.openCommentsCount > 0 ? (
+                      <span
+                        className={`absolute -top-0.5 -right-0.5 inline-flex h-[15px] min-w-[15px] items-center justify-center rounded-full border-[1.5px] border-background px-1 text-[9.5px] font-bold text-white tabular-nums ${
+                          workbench.showOpenComments ? 'bg-accent' : 'bg-muted-foreground/75'
+                        }`}
+                      >
+                        {workbench.openCommentsCount}
+                      </span>
+                    ) : null}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>{t('canvas.commentsTooltip')}</TooltipContent>
+              </Tooltip>
+            ) : null}
 
             {workbench.isArtifactLocked ? (
               <Tooltip>

@@ -6,7 +6,7 @@ tokens:
     elevated: "#ffffff"
     ink: "#151513"
     muted: "#6b6861"
-    accent: "#d97757"
+    accent: "#2864eb"
     border: "rgba(21, 21, 19, 0.1)"
   typography:
     display: "Georgia, 'Times New Roman', serif"
@@ -37,7 +37,7 @@ export const STARTER_ARTIFACT_HTML = `<!doctype html>
         --ink: #151513;
         --muted: #6b6861;
         --border: rgba(21, 21, 19, 0.11);
-        --accent: #d97757;
+        --accent: #2864eb;
         --radius: 10px;
         --density: 1;
       }
@@ -290,7 +290,7 @@ export const STARTER_ARTIFACT_HTML = `<!doctype html>
 
     <script>
       const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
-        "accentColor": "#d97757",
+        "accentColor": "#2864eb",
         "radius": 10,
         "density": 1,
         "dark": false
@@ -300,7 +300,7 @@ export const STARTER_ARTIFACT_HTML = `<!doctype html>
 
       function applyTweaks() {
         const root = document.documentElement;
-        root.style.setProperty('--accent', String(tweakState.accentColor || '#d97757'));
+        root.style.setProperty('--accent', String(tweakState.accentColor || '#2864eb'));
         root.style.setProperty('--radius', String(Number(tweakState.radius ?? 10)) + 'px');
         root.style.setProperty('--density', String(tweakState.density ?? 1));
         root.setAttribute('data-dark', tweakState.dark ? 'true' : 'false');
@@ -332,7 +332,7 @@ export const STARTER_DESIGN_SYSTEM_HTML = `<!doctype html>
         --ink: #111318;
         --muted: #5c6268;
         --border: rgba(17, 19, 24, 0.1);
-        --accent: #d97757;
+        --accent: #2864eb;
         --radius: 10px;
       }
       * { box-sizing: border-box; }
@@ -384,7 +384,7 @@ export const STARTER_DESIGN_SYSTEM_HTML = `<!doctype html>
         <div class="ds-card"><div class="ds-swatch" style="background:#faf9f6;"></div><div class="ds-mono">--surface</div><div class="ds-muted">#faf9f6 · Page background</div></div>
         <div class="ds-card"><div class="ds-swatch" style="background:#ffffff;"></div><div class="ds-mono">--elevated</div><div class="ds-muted">#ffffff · Card surface</div></div>
         <div class="ds-card"><div class="ds-swatch" style="background:#151513;"></div><div class="ds-mono">--ink</div><div class="ds-muted">#151513 · Primary ink</div></div>
-        <div class="ds-card"><div class="ds-swatch" style="background:#d97757;"></div><div class="ds-mono">--accent</div><div class="ds-muted">#d97757 · Primary action</div></div>
+        <div class="ds-card"><div class="ds-swatch" style="background:#2864eb;"></div><div class="ds-mono">--accent</div><div class="ds-muted">#2864eb · Primary action</div></div>
       </div>
     </section>
 
@@ -407,14 +407,14 @@ export const STARTER_DESIGN_SYSTEM_HTML = `<!doctype html>
 
     <script>
       const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
-        "accentColor": "#d97757",
+        "accentColor": "#2864eb",
         "radius": 10,
         "dark": false
       }/*EDITMODE-END*/;
       const tweakState = Object.assign({}, TWEAK_DEFAULTS);
       function applyTweaks() {
         const root = document.documentElement;
-        root.style.setProperty('--accent', String(tweakState.accentColor || '#d97757'));
+        root.style.setProperty('--accent', String(tweakState.accentColor || '#2864eb'));
         root.style.setProperty('--radius', String(Number(tweakState.radius ?? 10)) + 'px');
         root.setAttribute('data-dark', tweakState.dark ? 'true' : 'false');
       }

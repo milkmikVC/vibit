@@ -4345,6 +4345,11 @@ export const App: React.FC = () => {
         }}
         onToggleCommentStatus={handleToggleCommentStatus}
         onDeleteComment={handleDeleteComment}
+        onReplyOrCreate={
+          artifactDetail.comments.length === 0
+            ? ({ anchor, body }) => handleCreateComment(anchor, body)
+            : undefined
+        }
       />
     ) : null;
 
@@ -4511,7 +4516,7 @@ export const App: React.FC = () => {
               <>
                 <div
                   className={`relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
-                    notesOpen ? 'ae-layered-board is-split' : ''
+                    notesOpen && activeArtifactKind !== 'motion' ? 'ae-layered-board is-split' : ''
                   }`}
                 >
                   <ActiveCustomWorkbench
@@ -4532,6 +4537,7 @@ export const App: React.FC = () => {
                     onToggleItemLock={handleToggleWorkbenchItemLock}
                     onCreateItemComment={handleCreateWorkbenchItemComment}
                     onOpenCommentsDrawer={() => {
+                      if (activeArtifactKind === 'motion') return;
                       setPropertiesOpen(false);
                       setNotesOpen(true);
                     }}
@@ -4539,7 +4545,7 @@ export const App: React.FC = () => {
                     onRegisterSelfMutation={registerSelfMutation}
                   />
                 </div>
-                {notesOpen ? (
+                {notesOpen && activeArtifactKind !== 'motion' ? (
                   <div className="ae-layered-inspector">{renderNotesDrawer()}</div>
                 ) : null}
               </>
