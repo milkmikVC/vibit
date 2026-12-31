@@ -70,6 +70,13 @@ import {
 import { LogoWorkbench } from './logo/LogoWorkbench';
 import { formatArtifactSummaryLine, getWorkbenchComponent, getWorkbenchDescriptor } from './registry';
 import { createStarterTypedPayload } from './types';
+import { DesignSystemSidebar } from '../components/DesignSystemSidebar';
+import { DesignSystemDocViewer } from '../components/DesignSystemDocViewer';
+import {
+  DesignSystemTokenEditorPopover,
+  resolveLinkedPaletteSwatch,
+  type LinkedPaletteSnapshot,
+} from '../components/DesignSystemTokenEditorPopover';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -670,5 +677,194 @@ describe('workbench and daemon rule parity', () => {
     for (const fg of ['#667788', '#777777', '#d97757']) {
       expect(computeApcaContrast(fg, '#ffffff').passBody).toBe(sharedApca(fg, '#ffffff').bodyPass);
     }
+  });
+});
+
+describe('Layered Foundation Workbenches & Design System Surfaces (Workstream 4)', () => {
+  it('renders unified layered .board + recessed .inspector and #2864eb brand accent across all 4 workbenches', () => {
+    const iconCandidateHtml = renderWorkbenchHtml(
+      React.createElement(
+        IconWorkbench,
+        makeMockWorkbenchProps({
+          style: 'outline',
+          revision: 2,
+          versions: {
+            'v-base': {
+              versionId: 'v-base',
+              name: 'custom:compass',
+              style: 'outline',
+              svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>',
+            },
+            'v-cand': {
+              versionId: 'v-cand',
+              name: 'custom:compass',
+              style: 'outline',
+              svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>',
+            },
+          },
+          icons: { 'custom:compass': { current: 'v-base', history: ['v-base'] } },
+        }),
+      ),
+    );
+    expect(iconCandidateHtml).toContain('ae-layered-board');
+    expect(iconCandidateHtml).toContain('ae-layered-inspector');
+    expect(iconCandidateHtml).toContain('#2864eb');
+    expect(iconCandidateHtml).not.toContain('#c86446');
+    // 10 · 图标候选 multi-size 16/24/32/48 & light/dark surface comparison
+    expect(iconCandidateHtml).toContain('>16<');
+    expect(iconCandidateHtml).toContain('>24<');
+    expect(iconCandidateHtml).toContain('>32<');
+    expect(iconCandidateHtml).toContain('>48<');
+    expect(iconCandidateHtml).toContain('#181d28');
+
+    const paletteHtml = renderWorkbenchHtml(
+      React.createElement(PaletteWorkbench, makeMockWorkbenchProps(createStarterPalettePayload())),
+    );
+    expect(paletteHtml).toContain('ae-layered-board');
+    expect(paletteHtml).toContain('ae-layered-inspector');
+    expect(paletteHtml).toContain('#2864eb');
+    expect(paletteHtml).not.toContain('#c86446');
+
+    const fontHtml = renderWorkbenchHtml(
+      React.createElement(
+        FontWorkbench,
+        makeMockWorkbenchProps({
+          family: 'Instrument Serif',
+          styles: [{ id: 'reg', styleName: 'Regular', weight: 400, coveredChars: ['A'] }],
+        }),
+      ),
+    );
+    expect(fontHtml).toContain('ae-layered-board');
+    expect(fontHtml).toContain('ae-layered-inspector');
+    expect(fontHtml).toContain('.woff2');
+    expect(fontHtml).toContain('.ttf');
+
+    const logoHtml = renderWorkbenchHtml(
+      React.createElement(
+        LogoWorkbench,
+        makeMockWorkbenchProps({
+          brandName: 'Vibit',
+          lockups: {
+            mark: { full: { svg: '<svg viewBox="0 0 32 32"><rect width="20" height="20"/></svg>' } },
+          },
+        }),
+      ),
+    );
+    expect(logoHtml).toContain('ae-layered-board');
+    expect(logoHtml).toContain('ae-layered-inspector');
+    expect(logoHtml).toContain('#2864eb');
+  });
+
+  it('renders DesignSystemSidebar and DesignSystemDocViewer with #2864eb brand aesthetic', () => {
+    const sidebarHtml = renderWorkbenchHtml(
+      React.createElement(DesignSystemSidebar, {
+        projectId: 'proj-1',
+        artifactId: 'ds-1',
+        artifactTitle: 'Vibit Design System',
+        dsState: {
+          isLegacy: false,
+          locked: false,
+          projectDesignMd: '# Vibit',
+          package: {
+            schemaVersion: 2,
+            source: 'antielement',
+            title: 'Vibit Design System',
+            nav: [{ id: 'overview', label: 'Overview', icon: 'heroicons:book-open', frameId: 'f-1' }],
+            docs: [],
+            files: [{ path: 'colors_and_type.css', size: 120, kind: 'css' }],
+          },
+        },
+        loading: false,
+        frames: [],
+        focusedFrameId: 'f-1',
+        activeDocId: null,
+        onSelectCanvasFrame: () => {},
+        onOpenOverview: () => {},
+        onOpenDoc: () => {},
+        onOpenProjectDesignMd: () => {},
+        onOpenFile: () => {},
+      }),
+    );
+    expect(sidebarHtml).toContain('Copy CSS Variables');
+    expect(sidebarHtml).toContain('#2864eb');
+
+    const viewerHtml = renderWorkbenchHtml(
+      React.createElement(DesignSystemDocViewer, {
+        doc: {
+          id: 'project-design-md',
+          title: 'DESIGN.md',
+          path: 'DESIGN.md',
+          format: 'markdown',
+          content: '# Vibit Tokens',
+          isProjectDesignMd: true,
+        },
+        onClose: () => {},
+        onSaveDesignMd: async () => {},
+      }),
+    );
+    expect(viewerHtml).toContain('DESIGN.md');
+    expect(viewerHtml).toContain('Vibit Tokens');
+  });
+
+  it('shows linked palette reference ONLY when matching a linked palette swatch and clears it on custom unique hex', () => {
+    const vibitPalette: LinkedPaletteSnapshot = {
+      paletteTitle: 'Vibit Colors',
+      swatches: [
+        { label: 'Azure 600', hex: '#2864eb' },
+        { label: 'Iris 600', hex: '#765bed' },
+        { label: 'Slate 950', hex: '#111622' },
+      ],
+    };
+
+    // Pure matcher checks
+    expect(resolveLinkedPaletteSwatch('#2864EB', 1, vibitPalette)).toEqual({
+      paletteTitle: 'Vibit Colors',
+      label: 'Azure 600',
+      hex: '#2864EB',
+    });
+    expect(resolveLinkedPaletteSwatch('#1948B8', 1, vibitPalette)).toBeNull();
+    expect(resolveLinkedPaletteSwatch('#2864EB', 0.85, vibitPalette)).toBeNull();
+    expect(resolveLinkedPaletteSwatch('#2864EB', 1, vibitPalette, true)).toBeNull();
+    expect(resolveLinkedPaletteSwatch('#2864EB', 1, null)).toBeNull();
+
+    // SSR: matching linked palette swatch displays "Vibit Colors · Azure 600"
+    const matchedHtml = renderWorkbenchHtml(
+      React.createElement(DesignSystemTokenEditorPopover, {
+        editor: {
+          editorKind: 'color',
+          tokenName: '--accent',
+          value: '#2864eb',
+          rect: { left: 100, top: 100, right: 180, bottom: 130, width: 80, height: 30 },
+        },
+        stageWidth: 1200,
+        stageHeight: 800,
+        linkedPalette: vibitPalette,
+        onLiveUpdate: () => {},
+        onCommit: () => {},
+        onClose: () => {},
+      }),
+    );
+    expect(matchedHtml).toContain('data-linked-palette-ref="Vibit Colors · Azure 600"');
+    expect(matchedHtml).toContain('Azure 600');
+
+    // SSR: custom unique hex (#1948b8) does NOT display a fake linked palette reference indicator
+    const customHtml = renderWorkbenchHtml(
+      React.createElement(DesignSystemTokenEditorPopover, {
+        editor: {
+          editorKind: 'color',
+          tokenName: '--accent',
+          value: '#1948b8',
+          rect: { left: 100, top: 100, right: 180, bottom: 130, width: 80, height: 30 },
+        },
+        stageWidth: 1200,
+        stageHeight: 800,
+        linkedPalette: vibitPalette,
+        onLiveUpdate: () => {},
+        onCommit: () => {},
+        onClose: () => {},
+      }),
+    );
+    expect(customHtml).not.toContain('data-linked-palette-ref=');
+    expect(customHtml).toContain('#1948B8');
   });
 });

@@ -1,7 +1,6 @@
 import { isIconLocked } from '@antielement/shared';
 import React, { useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
-import { Button } from '../../components/ui/button';
 import { useWorkbenchText } from '../workbenchMessages';
 import {
   CANDIDATE_COMPARE_SIZES,
@@ -59,7 +58,7 @@ export const IconPreviewGraphic: React.FC<{
         <svg
           viewBox="0 0 24 24"
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full text-accent/35"
+          className="pointer-events-none absolute inset-0 h-full w-full text-[#2864eb]/40"
         >
           <rect x="0.25" y="0.25" width="23.5" height="23.5" fill="none" stroke="currentColor" strokeWidth="0.35" />
           <rect x="3" y="3" width="18" height="18" rx="1.5" fill="none" stroke="currentColor" strokeWidth="0.35" />
@@ -92,12 +91,12 @@ export const IconPreviewGraphic: React.FC<{
 
 export function getIconSurfaceClass(mode: IconSurfaceMode): string {
   if (mode === 'dark') {
-    return 'bg-[#12141a] text-[#f3f5f8] border-white/10';
+    return 'bg-[#161a24] text-[#f3f5f8] border-white/10';
   }
   if (mode === 'checkerboard') {
-    return 'bg-[linear-gradient(45deg,rgba(128,128,128,0.12)_25%,transparent_25%,transparent_75%,rgba(128,128,128,0.12)_75%),linear-gradient(45deg,rgba(128,128,128,0.12)_25%,transparent_25%,transparent_75%,rgba(128,128,128,0.12)_75%)] bg-[length:12px_12px] [background-position:0_0,6px_6px] border-border';
+    return 'bg-[linear-gradient(45deg,rgba(40,100,235,0.08)_25%,transparent_25%,transparent_75%,rgba(40,100,235,0.08)_75%),linear-gradient(45deg,rgba(40,100,235,0.08)_25%,transparent_25%,transparent_75%,rgba(40,100,235,0.08)_75%)] bg-[length:14px_14px] [background-position:0_0,7px_7px] border-[#e5e8f0]';
   }
-  return 'bg-white text-[#111318] border-black/[0.07]';
+  return 'bg-white text-[#15171d] border-[rgba(15,26,48,0.06)]';
 }
 
 const MultiScaleOptionCard: React.FC<{
@@ -121,59 +120,122 @@ const MultiScaleOptionCard: React.FC<{
   accentColor,
   onSelect,
 }) => {
-  const surfaceClass = getIconSurfaceClass(surfaceMode);
-  const effectiveColor =
-    surfaceMode === 'dark' && primaryColor.toLowerCase() === '#111318'
-      ? '#f3f5f8'
-      : primaryColor;
+  const { wt } = useWorkbenchText();
+  const lightInk = primaryColor.toLowerCase() === '#f3f5f8' ? '#15171d' : primaryColor;
+  const heroInk = surfaceMode === 'dark' ? '#f3f5f8' : '#2864eb';
 
   return (
     <div
       onClick={selectable && version ? onSelect : undefined}
       role={selectable && version ? 'button' : undefined}
       tabIndex={selectable && version ? 0 : undefined}
+      aria-pressed={selectable ? selected : undefined}
       onKeyDown={(e) => {
         if (selectable && version && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           onSelect?.();
         }
       }}
-      className={`flex flex-col rounded-xl border p-2.5 transition-colors ${
+      className={`flex flex-col gap-3 rounded-[14px] border p-3.5 transition-all ${
         selectable && version ? 'cursor-pointer' : ''
       } ${
         selected
-          ? 'border-accent bg-accent-soft/65 shadow-[0_0_0_1px_var(--ae-accent)]'
-          : 'border-border bg-surface hover:border-border-strong'
+          ? 'border-[#2864eb] bg-[#f8faff] shadow-[inset_0_0_0_0.5px_#2864eb] dark:bg-accent-soft'
+          : 'border-[#e5e8f0] bg-white hover:bg-[#fafbff] dark:border-border dark:bg-surface'
       }`}
     >
-      <div className="mb-2 flex items-center justify-between gap-1.5">
-        <span className="truncate text-[11.5px] font-medium text-muted-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-[12.5px] font-semibold text-[#15171d] dark:text-foreground">
           {title}
         </span>
-        {selected ? (
-          <Icon icon="heroicons:check-circle-solid" className="h-4 w-4 shrink-0 text-accent" />
+        {selectable ? (
+          <span
+            aria-hidden="true"
+            className={`h-[17px] w-[17px] shrink-0 rounded-full transition-all ${
+              selected ? 'border-[5px] border-[#2864eb] bg-white' : 'border border-[#d5dae5] bg-white'
+            }`}
+          />
         ) : null}
       </div>
 
       {version && version.svg ? (
-        <div
-          className={`flex min-h-[68px] items-end justify-around gap-2 rounded-lg border px-2.5 py-2 ${surfaceClass}`}
-        >
-          {CANDIDATE_COMPARE_SIZES.map((px) => (
-            <div key={px} className="flex flex-col items-center gap-1">
-              <IconPreviewGraphic
-                svg={version.svg}
-                isRasterDataUri={version.isRasterDataUri}
-                size={px}
-                primaryColor={effectiveColor}
-                accentColor={accentColor}
-              />
-              <span className="font-mono text-[9.5px] opacity-55">{px}</span>
+        <>
+          {/* Hero 24x24 Construction Grid Stage (Frame 10 .vx-good) */}
+          <div
+            className={`grid h-[124px] place-items-center rounded-[10px] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.045)] ${
+              surfaceMode === 'dark' ? 'bg-[#161a24]' : 'bg-[#f6f8fc]'
+            }`}
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(40,100,235,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(40,100,235,0.07) 1px, transparent 1px)',
+              backgroundSize: '20px 20px',
+              backgroundPosition: 'center',
+            }}
+          >
+            <IconPreviewGraphic
+              svg={version.svg}
+              isRasterDataUri={version.isRasterDataUri}
+              size={68}
+              primaryColor={heroInk}
+              accentColor={accentColor}
+              showKeylineGrid
+            />
+          </div>
+
+          {/* Multi-Size 16 / 20 / 24 / 32 / 48 Optical Density Strip (.vx-sizes) */}
+          <div className="flex items-end justify-around gap-1.5 py-0.5">
+            {CANDIDATE_COMPARE_SIZES.map((px) => (
+              <div key={px} className="flex flex-col items-center gap-1">
+                <div className="grid h-12 place-items-center">
+                  <IconPreviewGraphic
+                    svg={version.svg}
+                    isRasterDataUri={version.isRasterDataUri}
+                    size={px}
+                    primaryColor={lightInk}
+                    accentColor={accentColor}
+                  />
+                </div>
+                <span className="font-mono text-[11px] tabular-nums text-[#798194]">{px}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Light & Dark Surface Side-by-Side Comparison Strip (.vx-inverse) */}
+          <div className="flex items-center justify-between gap-2 rounded-[9px] bg-[#f4f6fa] px-2.5 py-1.5 text-[11.5px] font-medium text-[#4a5365] dark:bg-surface-elevated dark:text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <span
+                title={wt('wb.icon.surfaceLight')}
+                className="inline-grid h-7 w-7 place-items-center rounded-[7px] bg-white text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.08)]"
+              >
+                <IconPreviewGraphic
+                  svg={version.svg}
+                  isRasterDataUri={version.isRasterDataUri}
+                  size={17}
+                  primaryColor="#15171d"
+                  accentColor={accentColor}
+                />
+              </span>
+              <span
+                title={wt('wb.icon.surfaceDark')}
+                className="inline-grid h-7 w-7 place-items-center rounded-[7px] bg-[#181d28] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"
+              >
+                <IconPreviewGraphic
+                  svg={version.svg}
+                  isRasterDataUri={version.isRasterDataUri}
+                  size={17}
+                  primaryColor="#ffffff"
+                  accentColor={accentColor}
+                />
+              </span>
             </div>
-          ))}
-        </div>
+            <span className="truncate font-mono text-[11px] capitalize">
+              {version.style}
+              {version.weight !== undefined ? ` · ${version.weight.toFixed(2)}` : ''}
+            </span>
+          </div>
+        </>
       ) : (
-        <div className="flex min-h-[68px] items-center justify-center rounded-lg border border-dashed border-border text-[11.5px] text-subtle-foreground">
+        <div className="flex min-h-[180px] items-center justify-center rounded-[10px] border border-dashed border-[#dfe4ee] bg-[#fafbfd] text-[12px] text-[#8a909b]">
           {emptyLabel}
         </div>
       )}
@@ -195,7 +257,9 @@ export const CandidateReviewStage: React.FC<CandidateReviewStageProps> = ({
 }) => {
   const { wt } = useWorkbenchText();
   const [collapsed, setCollapsed] = useState(false);
-  const [selectedVariantByIcon, setSelectedVariantByIcon] = useState<Record<string, 'primary' | 'heavier'>>({});
+  const [selectedVariantByIcon, setSelectedVariantByIcon] = useState<
+    Record<string, 'primary' | 'heavier'>
+  >({});
 
   if (candidates.length === 0) {
     return null;
@@ -212,26 +276,25 @@ export const CandidateReviewStage: React.FC<CandidateReviewStageProps> = ({
   const approvableCandidates = candidates.filter((c) => !isIconLocked(c.name, lockedItems));
 
   return (
-    <section className="mb-4 overflow-hidden rounded-2xl border border-accent/35 bg-surface shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-accent-soft/45 px-4 py-2.5">
+    <section className="mb-6 overflow-hidden rounded-[15px] border border-[#2864eb]/22 bg-[#fbfcff] shadow-[0_6px_20px_-10px_rgba(40,100,235,0.12)] dark:bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#e8eef9] bg-[#f2f6ff] px-4 py-3 dark:border-border dark:bg-accent-soft/45">
         <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-[8.5px] bg-[#2864eb] text-white shadow-2xs">
             <Icon icon="lucide:sparkles" className="h-3.5 w-3.5" />
           </span>
           <div>
-            <div className="text-[13px] font-semibold text-foreground">
+            <div className="text-[13px] font-semibold text-[#151923] dark:text-foreground">
               {wt('wb.icon.candidatesTitle', { count: candidates.length })}
             </div>
-            <div className="text-[11.5px] text-muted-foreground">
+            <div className="text-[11.5px] text-[#6b7588] dark:text-muted-foreground">
               {wt('wb.icon.candidatesDesc')}
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <Button
-            variant="primary"
-            size="xs"
+          <button
+            type="button"
             disabled={locked || busy || approvableCandidates.length === 0}
             onClick={() => {
               const changes = approvableCandidates.map((cand) => ({
@@ -240,25 +303,27 @@ export const CandidateReviewStage: React.FC<CandidateReviewStageProps> = ({
               }));
               void onApproveChanges(changes);
             }}
+            className="inline-flex h-[31px] cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#2864eb] px-3 text-[12px] font-semibold text-white shadow-2xs transition-colors hover:bg-[#1e54d4] disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
-            {wt('wb.icon.approveAll')}
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
+            <span>{wt('wb.icon.approveAll')}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setCollapsed((prev) => !prev)}
+            className="inline-grid h-[31px] w-[31px] cursor-pointer place-items-center rounded-[8.5px] text-[#6b7588] hover:bg-white/80 hover:text-[#151923]"
           >
             <Icon
               icon={collapsed ? 'heroicons:chevron-down' : 'heroicons:chevron-up'}
               className="h-4 w-4"
             />
-          </Button>
+          </button>
         </div>
       </div>
 
       {!collapsed ? (
-        <div className="divide-y divide-border">
+        <div className="divide-y divide-[#eef1f7] dark:divide-border">
           {candidates.map((cand) => {
             const isItemLocked = isIconLocked(cand.name, lockedItems);
             const activeChoice =
@@ -270,17 +335,17 @@ export const CandidateReviewStage: React.FC<CandidateReviewStageProps> = ({
             const previousVersionId = existingEntry?.previousVersionId ?? null;
 
             return (
-              <div key={cand.name} className="p-3.5">
-                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div key={cand.name} className="p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[12.5px] font-semibold text-foreground">
+                    <span className="font-mono text-[13px] font-semibold text-[#151923] dark:text-foreground">
                       {cand.name}
                     </span>
-                    <span className="rounded-md bg-surface-elevated px-1.5 py-0.5 text-[10.5px] font-medium uppercase text-muted-foreground">
+                    <span className="rounded-[6px] bg-[#eef1f7] px-2 py-0.5 text-[10.5px] font-medium uppercase text-[#667085] dark:bg-surface-elevated">
                       {cand.style}
                     </span>
                     {isItemLocked ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-medium text-accent">
+                      <span className="inline-flex items-center gap-1 rounded-[6px] bg-[#e8f0ff] px-2 py-0.5 text-[10.5px] font-medium text-[#2864eb]">
                         <Icon icon="lucide:lock" className="h-3 w-3" />
                         {wt('wb.common.lockedBadge')}
                       </span>
@@ -289,34 +354,34 @@ export const CandidateReviewStage: React.FC<CandidateReviewStageProps> = ({
 
                   <div className="flex items-center gap-1.5">
                     {previousVersionId ? (
-                      <Button
-                        variant="outline"
-                        size="xs"
+                      <button
+                        type="button"
                         disabled={locked || busy || isItemLocked}
                         onClick={() => void onRollbackIcon(cand.name, previousVersionId)}
+                        className="inline-flex h-[29px] cursor-pointer items-center gap-1 rounded-[8px] bg-[#eff2f7] px-2.5 text-[11.5px] font-medium text-[#343d4f] hover:bg-[#e5e9f2] disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         <Icon icon="heroicons:arrow-uturn-left" className="h-3.5 w-3.5" />
-                        {wt('wb.icon.rollback')}
-                      </Button>
+                        <span>{wt('wb.icon.rollback')}</span>
+                      </button>
                     ) : null}
-                    <Button
-                      variant="primary"
-                      size="xs"
+                    <button
+                      type="button"
                       disabled={locked || busy || isItemLocked}
                       onClick={() =>
                         void onApproveChanges([
                           { name: cand.name, versionId: chosenVersion.versionId },
                         ])
                       }
+                      className="inline-flex h-[29px] cursor-pointer items-center gap-1 rounded-[8px] bg-[#2864eb] px-3 text-[11.5px] font-semibold text-white hover:bg-[#1e54d4] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                       <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
-                      {wt('wb.icon.approveOne')}
-                    </Button>
+                      <span>{wt('wb.icon.approveOne')}</span>
+                    </button>
                   </div>
                 </div>
 
                 <div
-                  className={`grid gap-2.5 ${
+                  className={`grid gap-3.5 ${
                     cand.heavierOption ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-1 md:grid-cols-2'
                   }`}
                 >

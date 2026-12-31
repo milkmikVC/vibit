@@ -2,7 +2,6 @@ import { isLogoVariantLocked } from '@antielement/shared';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { Button } from '../../components/ui/button';
-import { Switch } from '../../components/ui/switch';
 import {
   copyTextToClipboard,
   findHighlightedComment,
@@ -27,6 +26,9 @@ import {
 } from './logoHelpers';
 import { LogoContextMockups } from './LogoContextMockups';
 import { LogoMatrixAndInspector } from './LogoMatrixAndInspector';
+import { LogoVariantInspector } from './LogoVariantInspector';
+
+type LogoBoardView = 'all' | 'lockups' | 'mockups';
 
 export const LogoWorkbench: React.FC<CustomWorkbenchProps> = ({
   project,
@@ -50,6 +52,7 @@ export const LogoWorkbench: React.FC<CustomWorkbenchProps> = ({
   );
   const lockedItems = useMemo(() => getLockedItemSet(detail.locks), [detail.locks]);
 
+  const [boardView, setBoardView] = useState<LogoBoardView>('all');
   const [selectedCellKey, setSelectedCellKey] = useState<string>(() =>
     makeLogoCellKey('mark', 'full'),
   );
@@ -145,7 +148,10 @@ export const LogoWorkbench: React.FC<CustomWorkbenchProps> = ({
         ...payload,
         clearspaceRatio: ratio,
       };
-      await onSavePayload({ ...payload.raw, clearspaceRatio: ratio }, buildLogoSummary(nextPayload));
+      await onSavePayload(
+        { ...payload.raw, clearspaceRatio: ratio },
+        buildLogoSummary(nextPayload),
+      );
     });
   };
 
@@ -185,9 +191,19 @@ export const LogoWorkbench: React.FC<CustomWorkbenchProps> = ({
     colorway: 'full' as const,
   };
 
+  const navItems: ReadonlyArray<{ id: LogoBoardView; label: string; count?: string }> = [
+    { id: 'all', label: wt('wb.common.viewAll') },
+    {
+      id: 'lockups',
+      label: wt('wb.logo.navLockups'),
+      count: `${payload.populatedCount}/15`,
+    },
+    { id: 'mockups', label: wt('wb.logo.navMockups') },
+  ];
+
   return (
     <div
-      className="relative flex h-full min-h-0 w-full flex-col bg-background text-foreground"
+      className="relative flex h-full min-h-0 w-full flex-col bg-[#f8f9fc] text-[#15171d]"
       onDragOver={(e) => {
         if (locked) return;
         e.preventDefault();
@@ -222,8 +238,8 @@ export const LogoWorkbench: React.FC<CustomWorkbenchProps> = ({
       />
 
       {dragActive && !locked ? (
-        <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-accent-soft/80 backdrop-blur-xs">
-          <div className="flex items-center gap-2 rounded-xl bg-surface px-4 py-2.5 text-[13.5px] font-semibold text-accent shadow-md">
+        <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-[#2864eb] bg-[#eef3ff]/85 backdrop-blur-xs">
+          <div className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#2864eb] shadow-md">
             <Icon icon="heroicons:arrow-up-tray" className="h-4.5 w-4.5" />
             {wt('wb.common.dropActive')}
           </div>
@@ -231,14 +247,14 @@ export const LogoWorkbench: React.FC<CustomWorkbenchProps> = ({
       ) : null}
 
       {locked ? (
-        <div className="flex items-center gap-2 border-b border-border bg-surface-elevated px-4 py-2 text-[12px] text-muted-foreground">
-          <Icon icon="lucide:lock" className="h-3.5 w-3.5 text-accent" />
+        <div className="flex items-center gap-2 border-b border-[rgba(15,23,42,0.07)] bg-[#f3f5f9] px-5 py-2 text-[12px] text-[#5c6577]">
+          <Icon icon="lucide:lock" className="h-3.5 w-3.5 text-[#2864eb]" />
           <span>{wt('wb.common.lockedBanner')}</span>
         </div>
       ) : null}
 
       {errorState ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-danger/30 bg-danger-soft px-4 py-2 text-[12.5px] text-danger">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-danger/30 bg-danger-soft px-5 py-2 text-[12.5px] text-danger">
           <div className="flex items-center gap-2">
             <Icon icon="heroicons:exclamation-triangle" className="h-4 w-4 shrink-0" />
             <span>{errorState.message}</span>
@@ -262,136 +278,198 @@ export const LogoWorkbench: React.FC<CustomWorkbenchProps> = ({
         </div>
       ) : null}
 
-      {/* Top Studio Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border bg-surface/90 px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-[14px] font-semibold tracking-tight text-foreground">
-            {payload.brandName}
-          </span>
-          <span className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-            {payload.populatedCount}/15 · {wt('wb.common.revision', { rev: payload.revision })}
-          </span>
-        </div>
+      {/* Layered Workspace: Foreground White Board + Recessed Right Variant Inspector */}
+      <div className="ae-layered-workspace flex min-h-0 flex-1 flex-col bg-[linear-gradient(180deg,#f8f9fc_0%,#f7f8fb_100%)] lg:flex-row">
+        <div className="ae-layered-board ae-scroll-y relative z-10 flex min-h-0 min-w-0 flex-1 flex-col bg-white px-6 pb-8 lg:rounded-r-[15px] lg:border-r lg:border-[rgba(15,26,48,0.07)] lg:px-9 lg:shadow-[8px_0_22px_-8px_rgba(15,26,48,0.065),2px_0_6px_-1px_rgba(15,26,48,0.035)]">
+          {/* Board Header */}
+          <header className="shrink-0 pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <h1 className="truncate text-[26px] font-semibold tracking-[-0.03em] text-[#15171d]">
+                  {payload.brandName}
+                </h1>
+                <span className="rounded-[7px] bg-[#eff2f7] px-2 py-0.5 font-mono text-[11px] font-medium text-[#5c6577]">
+                  {payload.populatedCount}/15 · {wt('wb.common.revision', { rev: payload.revision })}
+                </span>
+              </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-medium text-muted-foreground">
-            <Icon icon="lucide:scan" className="h-3.5 w-3.5 text-accent" />
-            <span>
-              {wt('wb.logo.clearspaceGrid', { ratio: payload.clearspaceRatio.toFixed(2) })}
-            </span>
-            <Switch checked={showClearspace} onCheckedChange={setShowClearspace} />
-          </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyPrompt()}
+                  className="inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[12px] bg-[#f3f5f9] px-3 text-[12.5px] font-medium text-[#2b3445] transition-colors hover:bg-[#e9edf5] hover:text-[#2864eb]"
+                >
+                  <Icon
+                    icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+                    className="h-3.5 w-3.5 text-[#2864eb]"
+                  />
+                  <span>
+                    {copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}
+                  </span>
+                </button>
 
-          <Button variant="ghost" size="sm" onClick={() => void handleCopyPrompt()}>
-            <Icon
-              icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
-              className="h-3.5 w-3.5 text-accent"
-            />
-            {copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}
-          </Button>
+                <button
+                  type="button"
+                  disabled={locked || effectiveBusy}
+                  onClick={() => quickFileInputRef.current?.click()}
+                  className="inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-[12px] bg-[#f3f5f9] px-3 text-[12.5px] font-medium text-[#2b3445] transition-colors hover:bg-[#e9edf5] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Icon icon="heroicons:arrow-up-tray" className="h-3.5 w-3.5" />
+                  <span>{wt('wb.logo.uploadSvg')}</span>
+                </button>
 
-          <Button
-            variant="default"
-            size="sm"
-            disabled={locked || effectiveBusy}
-            onClick={() => quickFileInputRef.current?.click()}
-          >
-            <Icon icon="heroicons:arrow-up-tray" className="h-3.5 w-3.5" />
-            {wt('wb.logo.uploadSvg')}
-          </Button>
-
-          <Button
-            variant="default"
-            size="sm"
-            disabled={effectiveBusy || payload.populatedCount === 0}
-            onClick={() => void handleExportBrandKit()}
-          >
-            <Icon icon="heroicons:arrow-down-tray" className="h-3.5 w-3.5" />
-            {wt('wb.logo.exportBrandKit')}
-          </Button>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="ae-scroll-y min-h-0 flex-1 space-y-4 p-5">
-        {isEmpty && !forceShowMatrix ? (
-          <div className="mx-auto my-8 flex max-w-lg flex-col items-center rounded-2xl border border-dashed border-border-strong bg-surface p-8 text-center">
-            <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-border bg-surface-elevated text-accent">
-              <Icon icon="heroicons:cube" className="h-6 w-6" />
+                <button
+                  type="button"
+                  disabled={effectiveBusy || payload.populatedCount === 0}
+                  onClick={() => void handleExportBrandKit()}
+                  className="inline-flex h-[35px] cursor-pointer items-center gap-1.5 rounded-[13px] bg-[#15171c] px-3.5 text-[13px] font-medium text-white transition-colors hover:bg-[#272b35] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4" />
+                  <span>{wt('wb.logo.exportBrandKit')}</span>
+                </button>
+              </div>
             </div>
-            <h3 className="text-[15px] font-semibold text-foreground">
-              {wt('wb.logo.emptyTitle')}
-            </h3>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-              {wt('wb.logo.emptyDesc')}
-            </p>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={locked || effectiveBusy}
-                onClick={() => quickFileInputRef.current?.click()}
-              >
-                <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4" />
-                {wt('wb.logo.uploadSvg')}
-              </Button>
-              <Button
-                variant="default"
-                size="sm"
-                onClick={() => setForceShowMatrix(true)}
-              >
-                <Icon icon="lucide:layout-grid" className="h-4 w-4" />
-                {wt('wb.logo.openMatrix')}
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => void handleCopyPrompt()}>
-                <Icon
-                  icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
-                  className="h-4 w-4 text-accent"
-                />
-                {copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <LogoContextMockups payload={payload} />
 
-            <LogoMatrixAndInspector
-              cells={payload.cells}
-              candidates={payload.candidates}
-              selectedCellKey={selectedCellKey}
-              showClearspace={showClearspace}
-              clearspaceRatio={payload.clearspaceRatio}
-              lockedItems={lockedItems}
-              comments={detail.comments}
-              highlightedCommentId={highlightedCommentId}
-              locked={locked}
-              busy={effectiveBusy}
-              onSelectCell={setSelectedCellKey}
-              onUploadCellSvg={handleUploadCellSvg}
-              onSelectCandidate={handleSelectCandidate}
-              onChangeClearspaceRatio={handleChangeClearspaceRatio}
-              onToggleCellLock={async (cellKey) => {
-                await runGuarded(() => onToggleItemLock(cellKey));
-              }}
-              onAddCellComment={async (cell, label, text) => {
-                await onCreateItemComment(
-                  {
-                    kind: 'logo-variant',
-                    itemKey: cell.key,
-                    variantKey: cell.colorway,
-                    label,
-                    xRatio: 0.5,
-                    yRatio: 0.5,
-                  },
-                  text,
+            <nav className="mt-4 flex h-[40px] items-center gap-6 overflow-x-auto border-b border-[#e9ebf0]">
+              {navItems.map((tab) => {
+                const active = boardView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setBoardView(tab.id)}
+                    className={`relative inline-flex h-full shrink-0 cursor-pointer items-center gap-1.5 text-[14px] transition-colors ${
+                      active
+                        ? 'font-semibold text-[#2864eb]'
+                        : 'font-medium text-[#6a717e] hover:text-[#2864eb]'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    {tab.count ? (
+                      <span
+                        className={`font-mono text-[11.5px] tabular-nums ${
+                          active ? 'text-[#2864eb]' : 'text-[#929aa8]'
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    ) : null}
+                    {active ? (
+                      <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#2864eb]" />
+                    ) : null}
+                  </button>
                 );
-              }}
-              onOpenCommentsDrawer={onOpenCommentsDrawer}
-              onNotify={onNotify}
-            />
-          </>
-        )}
+              })}
+            </nav>
+          </header>
+
+          <div className="mt-6 flex-1 space-y-8">
+            {isEmpty && !forceShowMatrix ? (
+              <div className="mx-auto my-10 flex max-w-lg flex-col items-center rounded-[18px] border border-dashed border-[#c8d0dc] bg-[#f8f9fc] p-8 text-center">
+                <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef3ff] text-[#2864eb]">
+                  <Icon icon="heroicons:cube" className="h-6 w-6" />
+                </div>
+                <h3 className="text-[15.5px] font-semibold text-[#151923]">
+                  {wt('wb.logo.emptyTitle')}
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-[#707784]">
+                  {wt('wb.logo.emptyDesc')}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={locked || effectiveBusy}
+                    onClick={() => quickFileInputRef.current?.click()}
+                    className="inline-flex h-[35px] cursor-pointer items-center gap-1.5 rounded-[11px] bg-[#2864eb] px-4 text-[13px] font-semibold text-white hover:bg-[#1f55d1] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4" />
+                    {wt('wb.logo.uploadSvg')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setForceShowMatrix(true)}
+                    className="inline-flex h-[35px] cursor-pointer items-center gap-1.5 rounded-[11px] bg-[#eceff6] px-3.5 text-[13px] font-medium text-[#1c2434] hover:bg-[#e2e7f1]"
+                  >
+                    <Icon icon="lucide:layout-grid" className="h-4 w-4" />
+                    {wt('wb.logo.openMatrix')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyPrompt()}
+                    className="inline-flex h-[35px] cursor-pointer items-center gap-1.5 rounded-[11px] bg-white px-3.5 text-[13px] font-medium text-[#2864eb] shadow-[inset_0_0_0_1px_rgba(40,100,235,0.25)] hover:bg-[#eef3ff]"
+                  >
+                    <Icon
+                      icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+                      className="h-4 w-4 text-[#2864eb]"
+                    />
+                    {copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {boardView === 'all' || boardView === 'lockups' ? (
+                  <LogoMatrixAndInspector
+                    brandName={payload.brandName}
+                    cells={payload.cells}
+                    candidates={payload.candidates}
+                    selectedCellKey={selectedCellKey}
+                    showClearspace={showClearspace}
+                    clearspaceRatio={payload.clearspaceRatio}
+                    lockedItems={lockedItems}
+                    comments={detail.comments}
+                    locked={locked}
+                    busy={effectiveBusy}
+                    onSelectCell={setSelectedCellKey}
+                    onUploadCellSvg={handleUploadCellSvg}
+                    onSelectCandidate={handleSelectCandidate}
+                  />
+                ) : null}
+
+                {boardView === 'all' || boardView === 'mockups' ? (
+                  <LogoContextMockups payload={payload} />
+                ) : null}
+              </>
+            )}
+          </div>
+        </div>
+
+        <LogoVariantInspector
+          brandName={payload.brandName}
+          cells={payload.cells}
+          selectedCellKey={selectedCellKey}
+          populatedCount={payload.populatedCount}
+          showClearspace={showClearspace}
+          clearspaceRatio={payload.clearspaceRatio}
+          lockedItems={lockedItems}
+          comments={detail.comments}
+          highlightedCommentId={highlightedCommentId}
+          locked={locked}
+          busy={effectiveBusy}
+          onSelectCell={setSelectedCellKey}
+          onClickUploadForSelected={() => quickFileInputRef.current?.click()}
+          onToggleShowClearspace={setShowClearspace}
+          onChangeClearspaceRatio={handleChangeClearspaceRatio}
+          onToggleCellLock={async (cellKey) => {
+            await runGuarded(() => onToggleItemLock(cellKey));
+          }}
+          onExportBrandKit={handleExportBrandKit}
+          onAddCellComment={async (cell, label, text) => {
+            await onCreateItemComment(
+              {
+                kind: 'logo-variant',
+                itemKey: cell.key,
+                variantKey: cell.colorway,
+                label,
+                xRatio: 0.5,
+                yRatio: 0.5,
+              },
+              text,
+            );
+          }}
+          onOpenCommentsDrawer={onOpenCommentsDrawer}
+          onNotify={onNotify}
+        />
       </div>
     </div>
   );
