@@ -130,6 +130,7 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
     <div
       data-motion-workbench="1"
       data-motion-mode={ctrl.workbenchMode}
+      data-motion-drawer-tab={ctrl.drawerTab}
       className="ae-layered-workspace relative flex h-full min-h-0 w-full flex-col bg-gradient-to-b from-[#f8f9fc] to-[#f7f8fb] text-[#151923]"
       onDragOver={(e) => {
         if (ctrl.effectiveLocked) return;
@@ -375,28 +376,29 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
               onSelectAspectPreset={handleSelectAspectPreset}
             />
 
-            {ctrl.workbenchMode === 'simple' ? (
-              <MotionSimplePlayer
-                isPlaying={ctrl.isPlaying}
-                currentTimeSec={ctrl.currentTimeSec}
-                durationSec={ctrl.durationVal}
-                playbackRate={ctrl.playbackRate}
-                showCaptions={ctrl.showCaptions}
-                pins={ctrl.pins}
-                activePinId={ctrl.activePinId}
-                lanes={ctrl.lanes}
-                onTogglePlayPause={() => stageHandleRef.current?.togglePlayPause()}
-                onSeekTo={handleSeek}
-                onChangePlaybackRate={ctrl.setPlaybackRate}
-                onToggleCaptions={() => ctrl.setShowCaptions((v) => !v)}
-                onSelectPin={handleSelectPin}
-                onCommentAtCurrentFrame={() => {
-                  stageHandleRef.current?.pause();
-                  ctrl.focusNoteComposer();
-                }}
-              />
-            ) : (
-              <MotionTimeline
+            <div key={ctrl.workbenchMode} className="ae-pane-in shrink-0">
+              {ctrl.workbenchMode === 'simple' ? (
+                <MotionSimplePlayer
+                  isPlaying={ctrl.isPlaying}
+                  currentTimeSec={ctrl.currentTimeSec}
+                  durationSec={ctrl.durationVal}
+                  playbackRate={ctrl.playbackRate}
+                  showCaptions={ctrl.showCaptions}
+                  pins={ctrl.pins}
+                  activePinId={ctrl.activePinId}
+                  lanes={ctrl.lanes}
+                  onTogglePlayPause={() => stageHandleRef.current?.togglePlayPause()}
+                  onSeekTo={handleSeek}
+                  onChangePlaybackRate={ctrl.setPlaybackRate}
+                  onToggleCaptions={() => ctrl.setShowCaptions((v) => !v)}
+                  onSelectPin={handleSelectPin}
+                  onCommentAtCurrentFrame={() => {
+                    stageHandleRef.current?.pause();
+                    ctrl.focusNoteComposer();
+                  }}
+                />
+              ) : (
+                <MotionTimeline
                 lanes={ctrl.lanes}
                 captionSegments={ctrl.captionSegments}
                 pins={ctrl.pins}
@@ -511,7 +513,8 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
                   });
                 }}
               />
-            )}
+              )}
+            </div>
           </div>
 
           <MotionRightInspectorAside

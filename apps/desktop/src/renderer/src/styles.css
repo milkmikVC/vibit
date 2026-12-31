@@ -213,13 +213,16 @@
   position: relative;
   display: flex;
   align-items: center;
-  flex: 0 1 180px;
-  width: 180px;
-  min-width: 112px;
+  flex: 0 1 184px;
+  width: 184px;
+  min-width: 124px;
   gap: 3px;
   padding: 0 8px 3px 0;
   isolation: isolate;
   color: #596271;
+  transition:
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root[data-theme="dark"] .ae-chrome-tabpiece {
@@ -229,8 +232,9 @@
 .ae-chrome-tabpiece[data-home-tab="true"] {
   flex: 0 0 auto;
   width: auto;
-  min-width: 104px;
-  padding-right: 14px;
+  min-width: 120px;
+  padding: 0 0 3px 0;
+  white-space: nowrap;
 }
 
 .ae-chrome-tabpiece.is-active {
@@ -369,6 +373,19 @@
   border: 0;
   box-shadow: none;
   background: transparent;
+}
+
+/* Elevated Floating Right Card Drawer Over Regular HTML Design Canvases */
+.ae-floating-canvas-drawer > aside {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+
+.ae-layered-inspector > aside {
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
 }
 
 /* Shared Indented Inspector Section & Control Well Utilities */
@@ -525,11 +542,33 @@
 @keyframes ae-pop-in {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.975);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: scale(1);
+  }
+}
+
+@keyframes ae-pop-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes ae-pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -590,7 +629,19 @@
 }
 
 .ae-pop-in {
+  transform-origin: var(--radix-popover-content-transform-origin, top center);
   animation: ae-pop-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ae-pop-in[data-state="closed"] {
+  pointer-events: none;
+  animation: ae-pop-out 110ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.ae-pane-in,
+[data-motion-workbench="1"] .ae-layered-inspector > :not(:first-child),
+[data-motion-workbench="1"][data-motion-mode="simple"] .ae-layered-inspector > * {
+  animation: ae-pane-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .ae-toast-in {
@@ -607,9 +658,14 @@
   .ae-dialog-in,
   .ae-drawer-in,
   .ae-pop-in,
+  .ae-pop-in[data-state="closed"],
+  .ae-pane-in,
+  [data-motion-workbench="1"] .ae-layered-inspector > :not(:first-child),
+  [data-motion-workbench="1"][data-motion-mode="simple"] .ae-layered-inspector > *,
   .ae-toast-in,
   .ae-view-in {
     animation: none !important;
+    transition: none !important;
   }
 }
 

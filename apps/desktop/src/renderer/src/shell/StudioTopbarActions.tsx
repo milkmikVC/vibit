@@ -44,6 +44,9 @@ export interface StudioTopbarWorkbenchProps {
   onSyncAllOutdatedRefs: (outdatedList: OutdatedArtifactRef[]) => Promise<void>;
   onToggleArtifactLock: () => void;
   framesCount: number;
+  activeFrameLabel?: string;
+  activeFrameWidth?: number;
+  activeFrameHeight?: number;
   exporting: boolean;
   exportProgress: ExportProgressEvent | null;
   onExportCanvas: (format: ExportFormat) => Promise<void>;
@@ -212,6 +215,9 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
               <ArtifactExportPopover
                 artifactTitle={workbench.artifactDetail.meta.title}
                 totalFrames={Math.max(1, workbench.framesCount)}
+                activeFrameLabel={workbench.activeFrameLabel}
+                activeFrameWidth={workbench.activeFrameWidth}
+                activeFrameHeight={workbench.activeFrameHeight}
                 exporting={workbench.exporting}
                 progress={workbench.exportProgress}
                 onExport={workbench.onExportCanvas}
@@ -224,9 +230,9 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
                     disabled={workbench.exporting || workbench.busyAction}
                     onClick={() => void workbench.onExportCustomWorkbench?.()}
                     aria-label={t('tabs.exportWorkbench')}
-                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] text-[#5d6471] transition-colors hover:bg-[#111827]/[0.045] hover:text-foreground disabled:cursor-default disabled:opacity-45 dark:text-muted-foreground"
+                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] text-[#5d6471] transition-all duration-140 hover:bg-[#111827]/[0.045] hover:text-foreground active:scale-[0.96] disabled:cursor-default disabled:opacity-45 dark:text-muted-foreground"
                   >
-                    <Icon icon="heroicons:arrow-down-tray" className="h-[17px] w-[17px]" />
+                    <Icon icon="heroicons:arrow-up-tray" className="h-[17px] w-[17px]" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>{t('tabs.exportWorkbench')}</TooltipContent>

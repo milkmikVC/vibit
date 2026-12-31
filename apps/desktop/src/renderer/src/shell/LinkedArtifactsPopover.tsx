@@ -1,13 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from '@iconify/react';
 import {
   directArtifactRefs as normalizeEffectiveArtifactRefs,
   type ProjectManifest,
 } from '@antielement/shared';
-import { Button } from '../components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip';
-import { useI18n } from '../i18n';
+import { useI18n, type DesktopMessageKey } from '../i18n';
 import { ARTIFACT_KIND_VISUALS } from '../workbenches/registry';
 import {
   ALLOWED_REF_LIMITS,
@@ -86,6 +85,22 @@ export function toggleArtifactReference(
   return [...baseRefs, nextRef];
 }
 
+const KIND_SUBTITLE_KEYS: Record<ExtendedArtifactKind, DesktopMessageKey> = {
+  design: 'common.design',
+  'design-system': 'common.kindDesignSystem',
+  icon: 'home.typeIcon',
+  font: 'common.kindFont',
+  palette: 'common.kindPalette',
+  logo: 'common.kindLogo',
+  motion: 'common.kindMotion',
+};
+
+function areRefListsEqual(a: readonly ArtifactRef[], b: readonly ArtifactRef[]): boolean {
+  if (a.length !== b.length) return false;
+  const setB = new Set(b.map((r) => r.artifactId));
+  return a.every((r) => setB.has(r.artifactId));
+}
+
 export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
   project,
   artifact,
@@ -99,19 +114,38 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
   onSyncAllRefs,
   onOpenArtifactTab,
 }) => {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const isZh = locale === 'zh-CN';
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [stagedRefs, setStagedRefs] = useState<ArtifactRef[]>([]);
 
   const sourceKind = normalizeArtifactKind(artifact.kind);
   const allowedLimits = ALLOWED_REF_LIMITS[sourceKind];
   const allowedTargetKinds = useMemo(
-    () =>
-      EXTENDED_ARTIFACT_KINDS.filter((kind) => (allowedLimits[kind] ?? 0) > 0),
+    () => EXTENDED_ARTIFACT_KINDS.filter((kind) => (allowedLimits[kind] ?? 0) > 0),
     [allowedLimits],
   );
 
   const currentRefs = useMemo(() => normalizeEffectiveArtifactRefs(artifact), [artifact]);
+
+  useEffect(() => {
+    if (open) {
+      setStagedRefs(currentRefs);
+    }
+  }, [open, currentRefs]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !saving && !syncing) {
+        e.preventDefault();
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, saving, syncing]);
 
   const projectArtifacts = useMemo(
     () => (project.artifacts as PolymorphicArtifactMeta[]).filter((a) => !a.archived),
@@ -133,61 +167,85 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
     [projectArtifacts, artifact.id],
   );
 
-  const availableByKind = useMemo(
-    () =>
-      allowedTargetKinds
-        .map((kind) => ({
-          kind,
-          limit: allowedLimits[kind] ?? 0,
-          items: projectArtifacts.filter(
-            (candidate) =>
-              candidate.id !== artifact.id && normalizeArtifactKind(candidate.kind) === kind,
-          ),
-        }))
-        .filter((group) => group.items.length > 0),
-    [allowedTargetKinds, allowedLimits, projectArtifacts, artifact.id],
-  );
-
   const outdatedById = useMemo(
     () => new Map<string, OutdatedArtifactRef>(outdatedRefs.map((o) => [o.artifactId, o])),
     [outdatedRefs],
   );
 
-  const handleToggleTarget = async (target: PolymorphicArtifactMeta) => {
-    if (locked || busy || saving || syncing) {
-      return;
-    }
-    const nextRefs = toggleArtifactReference(currentRefs, sourceKind, target);
-    setSaving(true);
-    try {
-      await onUpdateRefs(nextRefs);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleUnlinkRef = async (targetArtifactId: string) => {
-    if (locked || busy || saving || syncing) {
-      return;
-    }
-    const nextRefs = currentRefs.filter((r) => r.artifactId !== targetArtifactId);
-    setSaving(true);
-    try {
-      await onUpdateRefs(nextRefs);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const candidateRows = useMemo(() => {
+    const allowedSet = new Set<ExtendedArtifactKind>(allowedTargetKinds);
+    const items = projectArtifacts.filter(
+      (candidate) =>
+        candidate.id !== artifact.id &&
+        allowedSet.has(normalizeArtifactKind(candidate.kind)),
+    );
+    const currentSet = new Set(currentRefs.map((r) => r.artifactId));
+    return [...items].sort((a, b) => {
+      const aOutdated = outdatedById.has(a.id) ? 1 : 0;
+      const bOutdated = outdatedById.has(b.id) ? 1 : 0;
+      if (aOutdated !== bOutdated) return bOutdated - aOutdated;
+      const aBound = currentSet.has(a.id) ? 1 : 0;
+      const bBound = currentSet.has(b.id) ? 1 : 0;
+      if (aBound !== bBound) return bBound - aBound;
+      return 0;
+    });
+  }, [allowedTargetKinds, projectArtifacts, artifact.id, currentRefs, outdatedById]);
 
   const hasOutdated = outdatedRefs.length > 0;
   const totalBadgeCount = currentRefs.length || inboundReferencingArtifacts.length;
+  const isDirty = !areRefListsEqual(stagedRefs, currentRefs);
+  const interactionDisabled = locked || busy || saving || syncing;
+
+  const outdatedBannerText = useMemo(() => {
+    if (!hasOutdated) return '';
+    const first = outdatedRefs[0]!;
+    const refTitle = artifactById.get(first.artifactId)?.title ?? first.alias;
+    if (outdatedRefs.length === 1) {
+      return isZh ? `${refTitle} 有一个新版本` : `${refTitle} has a new version`;
+    }
+    return isZh
+      ? `${refTitle} 等 ${outdatedRefs.length} 项资产有新版本`
+      : `${outdatedRefs.length} linked assets have new versions`;
+  }, [hasOutdated, outdatedRefs, artifactById, isZh]);
+
+  const handleToggleCandidate = (target: PolymorphicArtifactMeta) => {
+    if (interactionDisabled) return;
+    setStagedRefs((prev) => toggleArtifactReference(prev, sourceKind, target));
+  };
+
+  const handleSaveLinks = async () => {
+    if (saving || syncing || busy) return;
+    if (!isDirty || locked) {
+      setOpen(false);
+      return;
+    }
+    setSaving(true);
+    try {
+      await onUpdateRefs(stagedRefs);
+      setOpen(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleImmediateSync = async () => {
+    if (interactionDisabled || !hasOutdated) return;
+    if (onSyncAllRefs) {
+      await onSyncAllRefs(outdatedRefs);
+    } else if (onSyncRef && outdatedRefs[0]) {
+      await onSyncRef(outdatedRefs[0]);
+    }
+  };
 
   const triggerButton =
     variant === 'icon' ? (
       <button
         type="button"
+        onClick={() => setOpen(true)}
         aria-label={t('refs.buttonAria')}
-        className={`relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] transition-colors ${
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className={`relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] transition-all duration-140 active:scale-[0.96] ${
           open || hasOutdated
             ? 'bg-accent-soft text-accent'
             : currentRefs.length > 0
@@ -208,8 +266,11 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
     ) : (
       <button
         type="button"
+        onClick={() => setOpen(true)}
         aria-label={t('refs.buttonAria')}
-        className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[10px] border px-2.5 text-[12.5px] font-medium transition-colors ${
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[10px] border px-2.5 text-[12.5px] font-medium transition-all duration-140 active:scale-[0.98] ${
           hasOutdated
             ? 'border-accent/30 bg-accent-soft text-accent hover:bg-accent/14'
             : currentRefs.length > 0
@@ -236,229 +297,149 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
       </button>
     );
 
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      {variant === 'icon' ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
-          </TooltipTrigger>
-          <TooltipContent>{t('refs.buttonLabel')}</TooltipContent>
-        </Tooltip>
-      ) : (
-        <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
-      )}
-
-      <PopoverContent
-        align={variant === 'icon' ? 'end' : 'start'}
-        className="w-[356px] space-y-3 rounded-2xl p-3.5"
+  const modalNode = open ? (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isZh ? '管理关联' : 'Manage Links'}
+      onClick={() => {
+        if (!saving && !syncing) setOpen(false);
+      }}
+      className="ae-no-drag ae-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/24 p-4 backdrop-blur-[3px]"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="ae-dialog-in w-[min(92vw,468px)] rounded-[22px] bg-white p-6 text-[#15171d] shadow-[0_24px_64px_-16px_rgba(15,26,48,0.22),0_2px_8px_rgba(15,23,42,0.06)]"
       >
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="text-[13.5px] font-semibold text-foreground">
-              {t('refs.popoverTitle')}
-            </div>
-            <div className="mt-0.5 text-[11.5px] text-muted-foreground">
-              {t('refs.popoverSubtitle')}
-            </div>
+        {/* Header: 管理关联 + × */}
+        <div className="flex items-center justify-between gap-3 border-b border-[#eef0f5] pb-3.5">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[#15171d]">
+              {isZh ? '管理关联' : 'Manage Links'}
+            </h2>
+            {locked ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#eef3ff] px-2 py-0.5 text-[11px] font-medium text-[#2864eb]">
+                <Icon icon="lucide:lock" className="h-3 w-3" />
+                <span>{t('common.locked')}</span>
+              </span>
+            ) : null}
           </div>
-          {locked ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[10.5px] font-medium text-accent">
-              <Icon icon="lucide:lock" className="h-3 w-3" />
-              <span>{t('common.locked')}</span>
-            </span>
-          ) : null}
+          <button
+            type="button"
+            disabled={saving || syncing}
+            onClick={() => setOpen(false)}
+            aria-label={t('common.close')}
+            className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
+          >
+            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+          </button>
         </div>
 
-        {/* Upstream Outdated Icon / Logo Sync Banner */}
+        {/* Subtitle: {artifact.title}  /  {project.name} */}
+        <div className="mt-3.5 flex items-center gap-2 text-[13px] text-[#6c7585]">
+          <span className="truncate">{artifact.title}</span>
+          <span className="text-[#c0c7d4]">/</span>
+          <span className="truncate">{project.name}</span>
+        </div>
+
+        {/* Outdated Upstream Sync Banner */}
         {hasOutdated ? (
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-2.5">
-            <div className="flex min-w-0 items-center gap-2 text-[12px] font-medium text-accent">
-              <Icon icon="heroicons:arrow-path" className="h-4 w-4 shrink-0 text-accent" />
-              <span className="truncate">
-                {t('refs.outdatedBanner', { count: outdatedRefs.length })}
-              </span>
+          <div className="mt-3.5 flex items-center justify-between gap-3 rounded-[12px] bg-[#eef3ff] px-3.5 py-2.5">
+            <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-[#2864eb]">
+              <Icon
+                icon="heroicons:arrow-path"
+                className={`h-4 w-4 shrink-0 text-[#2864eb] ${syncing ? 'animate-spin' : ''}`}
+              />
+              <span className="truncate">{outdatedBannerText}</span>
             </div>
-            {onSyncAllRefs && !locked ? (
-              <Button
-                variant="primary"
-                size="xs"
-                disabled={syncing || saving || busy}
-                onClick={() => void onSyncAllRefs(outdatedRefs)}
-                className="h-6.5 shrink-0 bg-accent px-2.5 text-[11px] text-white hover:opacity-92"
+            {(onSyncAllRefs || onSyncRef) && !locked ? (
+              <button
+                type="button"
+                disabled={interactionDisabled}
+                onClick={() => void handleImmediateSync()}
+                className="shrink-0 cursor-pointer text-[13px] font-semibold text-[#2864eb] transition-opacity hover:opacity-80 disabled:opacity-45"
               >
-                {syncing ? t('refs.syncing') : t('refs.syncAll')}
-              </Button>
+                {syncing ? t('refs.syncing') : isZh ? '立即同步' : 'Sync Now'}
+              </button>
             ) : null}
           </div>
         ) : null}
 
-        {allowedTargetKinds.length === 0 ? (
-          <div className="rounded-xl bg-surface-elevated px-3 py-2.5 text-[12px] text-muted-foreground">
-            {t('refs.leafTierNotice', {
-              kind: t(ARTIFACT_KIND_VISUALS[sourceKind].labelKey),
+        {/* Candidate Artifact Rows */}
+        {candidateRows.length > 0 ? (
+          <div className="ae-scroll-y mt-2 max-h-[332px] divide-y divide-[#eef0f5]">
+            {candidateRows.map((candidate) => {
+              const candKind = normalizeArtifactKind(candidate.kind);
+              const visual = ARTIFACT_KIND_VISUALS[candKind];
+              const checked = stagedRefs.some((r) => r.artifactId === candidate.id);
+              const initiallyBound = currentRefs.some((r) => r.artifactId === candidate.id);
+              const isOutdated = outdatedById.has(candidate.id);
+
+              return (
+                <div
+                  key={candidate.id}
+                  role="checkbox"
+                  aria-checked={checked}
+                  tabIndex={interactionDisabled ? -1 : 0}
+                  onClick={() => handleToggleCandidate(candidate)}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      handleToggleCandidate(candidate);
+                    }
+                  }}
+                  className={`flex items-center gap-3.5 py-3.5 transition-colors select-none ${
+                    interactionDisabled
+                      ? 'cursor-default opacity-65'
+                      : 'cursor-pointer hover:bg-[#fafbfd]'
+                  }`}
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#f3f5f9] text-[#576379]">
+                    <Icon icon={visual.icon} className="h-[18px] w-[18px]" />
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[14px] font-semibold text-[#15171d]">
+                      {candidate.title}
+                    </div>
+                    <div className="mt-0.5 text-[12px] text-[#7a8292]">
+                      {t(KIND_SUBTITLE_KEYS[candKind])}
+                    </div>
+                  </div>
+
+                  {checked && isOutdated ? (
+                    <span className="shrink-0 rounded-[6px] bg-[#f1f3f8] px-2 py-0.5 text-[11.5px] font-medium text-[#5c6577]">
+                      {isZh ? '待同步' : 'Outdated'}
+                    </span>
+                  ) : checked && initiallyBound ? (
+                    <span className="shrink-0 rounded-[6px] bg-[#f3f5f9] px-2 py-0.5 text-[11.5px] font-medium text-[#6c7585]">
+                      {isZh ? '已关联' : 'Linked'}
+                    </span>
+                  ) : checked ? (
+                    <span className="shrink-0 rounded-[6px] bg-[#eef3ff] px-2 py-0.5 text-[11.5px] font-medium text-[#2864eb]">
+                      {isZh ? '待保存' : 'Selected'}
+                    </span>
+                  ) : null}
+
+                  <span
+                    className={`inline-grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[6px] transition-all duration-140 ${
+                      checked
+                        ? 'bg-[#2864eb] text-white shadow-[0_1px_2px_rgba(40,100,235,0.28)]'
+                        : 'border border-[#d5dbe6] bg-white'
+                    }`}
+                  >
+                    {checked ? <Icon icon="heroicons:check" className="h-3 w-3 stroke-[2.5]" /> : null}
+                  </span>
+                </div>
+              );
             })}
           </div>
-        ) : (
-          <>
-            {/* Active Outbound Refs */}
-            <div>
-              <div className="mb-1.5 px-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-subtle-foreground">
-                {t('refs.currentSection', { count: currentRefs.length })}
-              </div>
-              {currentRefs.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border-strong px-3 py-2.5 text-[12px] text-muted-foreground">
-                  {t('refs.noActiveRefs')}
-                </div>
-              ) : (
-                <div className="ae-scroll-y max-h-40 space-y-1">
-                  {currentRefs.map((ref) => {
-                    const target = artifactById.get(ref.artifactId);
-                    const visual = ARTIFACT_KIND_VISUALS[normalizeArtifactKind(ref.kind)];
-                    const outdated = outdatedById.get(ref.artifactId);
-                    const displayTitle =
-                      target?.title ?? t('refs.missingTarget', { id: ref.artifactId });
-
-                    return (
-                      <div
-                        key={ref.artifactId}
-                        className="flex items-center justify-between gap-1.5 rounded-xl bg-surface-elevated px-2.5 py-1.5"
-                      >
-                        <button
-                          type="button"
-                          disabled={!target}
-                          aria-label={t('refs.openLinkedAria', { title: displayTitle })}
-                          onClick={() => {
-                            if (target) {
-                              setOpen(false);
-                              onOpenArtifactTab(project.id, target.id);
-                            }
-                          }}
-                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left disabled:cursor-default"
-                        >
-                          <Icon
-                            icon={visual.icon}
-                            className={`h-3.5 w-3.5 shrink-0 ${visual.iconColorClass}`}
-                          />
-                          <span className="truncate text-[12.5px] font-medium text-foreground hover:underline">
-                            {displayTitle}
-                          </span>
-                          <span className="shrink-0 rounded bg-black/[0.05] px-1.5 py-0.25 font-mono text-[10.5px] text-muted-foreground">
-                            @{ref.alias}
-                          </span>
-                        </button>
-
-                        <div className="flex shrink-0 items-center gap-1">
-                          {outdated && onSyncRef && !locked ? (
-                            <button
-                              type="button"
-                              disabled={syncing || saving || busy}
-                              onClick={() => void onSyncRef(outdated)}
-                              title={t('refs.updateBadge', { rev: outdated.currentRevision })}
-                              className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md bg-accent-soft px-2 text-[11px] font-medium text-accent transition-colors hover:bg-accent/15 disabled:opacity-45"
-                            >
-                              <Icon icon="heroicons:arrow-path" className="h-3 w-3" />
-                              <span>{t('refs.syncNow')}</span>
-                            </button>
-                          ) : null}
-
-                          {!locked ? (
-                            <button
-                              type="button"
-                              disabled={saving || syncing || busy}
-                              aria-label={t('refs.unlinkAria', { title: displayTitle })}
-                              onClick={() => void handleUnlinkRef(ref.artifactId)}
-                              className="inline-grid h-6 w-6 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors hover:bg-black/[0.07] hover:text-foreground disabled:opacity-45"
-                            >
-                              <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Available Lower-Tier Artifacts in Project */}
-            <div className="border-t border-border pt-2.5">
-              <div className="mb-1.5 px-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-subtle-foreground">
-                {t('refs.availableSection', { project: project.name })}
-              </div>
-              {availableByKind.length === 0 ? (
-                <div className="px-1 py-1.5 text-[12px] text-muted-foreground">
-                  {t('refs.noAvailableTargets')}
-                </div>
-              ) : (
-                <div className="ae-scroll-y max-h-48 space-y-2">
-                  {availableByKind.map((group) => {
-                    const visual = ARTIFACT_KIND_VISUALS[group.kind];
-                    return (
-                      <div key={group.kind} className="space-y-1">
-                        <div className="flex items-center justify-between px-1 text-[11px] font-medium text-muted-foreground">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Icon
-                              icon={visual.icon}
-                              className={`h-3 w-3 ${visual.iconColorClass}`}
-                            />
-                            <span>{t(visual.labelKey)}</span>
-                          </span>
-                          <span className="text-[10px] text-subtle-foreground">
-                            {group.limit === 1
-                              ? t('refs.singleSlotHint')
-                              : t('refs.multiSlotHint')}
-                          </span>
-                        </div>
-                        <div className="space-y-0.5">
-                          {group.items.map((candidate) => {
-                            const isBound = currentRefs.some(
-                              (r) => r.artifactId === candidate.id,
-                            );
-                            return (
-                              <button
-                                key={candidate.id}
-                                type="button"
-                                disabled={locked || saving || syncing || busy}
-                                onClick={() => void handleToggleTarget(candidate)}
-                                className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12.5px] transition-colors disabled:cursor-default disabled:opacity-55 ${
-                                  isBound
-                                    ? 'bg-accent-soft font-medium text-accent'
-                                    : 'text-foreground hover:bg-surface-hover'
-                                }`}
-                              >
-                                <span className="truncate">{candidate.title}</span>
-                                {isBound ? (
-                                  <Icon
-                                    icon="heroicons:check"
-                                    className="h-3.5 w-3.5 shrink-0 text-accent"
-                                  />
-                                ) : (
-                                  <Icon
-                                    icon="heroicons:plus"
-                                    className="h-3.5 w-3.5 shrink-0 text-subtle-foreground"
-                                  />
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* Inbound Reverse-Reference Visibility */}
-        {inboundReferencingArtifacts.length > 0 ? (
-          <div className="border-t border-border pt-2.5">
-            <div className="mb-1.5 px-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-subtle-foreground">
+        ) : inboundReferencingArtifacts.length > 0 ? (
+          <div className="mt-4 rounded-[14px] bg-[#f6f8fb] p-4">
+            <div className="mb-2 text-[12px] font-medium text-[#6c7585]">
               {t('refs.referencedBySection', { count: inboundReferencingArtifacts.length })}
             </div>
-            <div className="ae-scroll-y max-h-28 space-y-0.5">
+            <div className="space-y-1">
               {inboundReferencingArtifacts.map((consumer) => {
                 const visual = ARTIFACT_KIND_VISUALS[normalizeArtifactKind(consumer.kind)];
                 return (
@@ -469,23 +450,66 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
                       setOpen(false);
                       onOpenArtifactTab(project.id, consumer.id);
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[12px] text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] bg-white px-3 py-2 text-left text-[13px] font-medium text-[#15171d] shadow-2xs transition-colors hover:bg-[#eef3ff] hover:text-[#2864eb]"
                   >
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <Icon
-                        icon={visual.icon}
-                        className={`h-3.5 w-3.5 shrink-0 ${visual.iconColorClass}`}
-                      />
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Icon icon={visual.icon} className="h-4 w-4 shrink-0 text-[#576379]" />
                       <span className="truncate">{consumer.title}</span>
                     </span>
-                    <Icon icon="heroicons:chevron-right" className="h-3 w-3 shrink-0" />
+                    <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5 shrink-0 text-[#8a93a4]" />
                   </button>
                 );
               })}
             </div>
           </div>
-        ) : null}
-      </PopoverContent>
-    </Popover>
+        ) : (
+          <div className="mt-4 rounded-[14px] bg-[#f6f8fb] px-4 py-6 text-center text-[12.5px] text-[#6c7585]">
+            {allowedTargetKinds.length === 0
+              ? t('refs.leafTierNotice', { kind: t(ARTIFACT_KIND_VISUALS[sourceKind].labelKey) })
+              : t('refs.noAvailableTargets')}
+          </div>
+        )}
+
+        {/* Footer: [取消] + [保存关联] */}
+        <div className="mt-3 flex items-center justify-end gap-2.5 border-t border-[#eef0f5] pt-4">
+          <button
+            type="button"
+            disabled={saving || syncing}
+            onClick={() => setOpen(false)}
+            className="h-9 cursor-pointer rounded-[10px] bg-[#f3f5f9] px-4 text-[13px] font-medium text-[#2b3342] transition-all duration-140 hover:bg-[#e9edf4] active:scale-[0.98] disabled:opacity-45"
+          >
+            {t('common.cancel')}
+          </button>
+          {candidateRows.length > 0 && !locked ? (
+            <button
+              type="button"
+              disabled={saving || syncing || busy}
+              onClick={() => void handleSaveLinks()}
+              className="h-9 cursor-pointer rounded-[10px] bg-[#15171c] px-4 text-[13px] font-medium text-white transition-all duration-140 hover:bg-[#2a2e38] active:scale-[0.98] disabled:opacity-40"
+            >
+              {saving ? t('common.saving') : isZh ? '保存关联' : 'Save Links'}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  return (
+    <>
+      {variant === 'icon' ? (
+        <Tooltip>
+          <TooltipTrigger asChild>{triggerButton}</TooltipTrigger>
+          <TooltipContent>{t('refs.buttonLabel')}</TooltipContent>
+        </Tooltip>
+      ) : (
+        triggerButton
+      )}
+      {modalNode
+        ? typeof document !== 'undefined'
+          ? createPortal(modalNode, document.body)
+          : modalNode
+        : null}
+    </>
   );
 };
