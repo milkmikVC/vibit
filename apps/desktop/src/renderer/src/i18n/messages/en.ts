@@ -150,7 +150,7 @@ export const enMessages = {
   'home.allProjects': 'All Projects',
   'home.switchProjectAria': 'Switch or manage project',
   'home.searchPlaceholder': 'Search assets',
-  'home.newCtaButton': 'New / Import',
+  'home.newCtaButton': 'New',
   'home.newAssetSection': 'Create Asset',
   'home.customTitleOptional': 'Optional title…',
   'home.importFileAction': 'Import File / Folder…',

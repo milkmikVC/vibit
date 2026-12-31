@@ -36,23 +36,49 @@ export interface ProjectGroupSection {
 export const HOME_TYPE_FILTER_ORDER: readonly HomeTypeFilter[] = [
   'any',
   'design',
-  'motion',
   'design-system',
   'icon',
-  'palette',
   'font',
+  'palette',
   'logo',
+  'motion',
 ] as const;
 
 export const HOME_CREATE_KIND_ORDER: readonly ExtendedArtifactKind[] = [
   'design',
-  'motion',
   'design-system',
   'icon',
-  'palette',
   'font',
+  'palette',
   'logo',
+  'motion',
 ] as const;
+
+export function getHomeKindLabel(
+  kind: HomeTypeFilter,
+  locale: string,
+  t: Translator<DesktopMessages>,
+): string {
+  const isZh = locale.toLowerCase().startsWith('zh');
+  switch (kind) {
+    case 'any':
+      return isZh ? '全部资产' : 'All Assets';
+    case 'design':
+      return t('common.design');
+    case 'design-system':
+      return t('common.designSystem');
+    case 'icon':
+      return isZh ? t('common.kindIcon') : t('home.typeIcon');
+    case 'font':
+      return isZh ? t('common.kindFont') : t('home.typeFont');
+    case 'palette':
+      return t('common.kindPalette');
+    case 'logo':
+      return t('common.kindLogo');
+    case 'motion':
+      return isZh ? t('common.kindMotion') : t('home.typeMotion');
+  }
+}
 
 export function filterProjectsBySelection(
   projects: ProjectManifest[],

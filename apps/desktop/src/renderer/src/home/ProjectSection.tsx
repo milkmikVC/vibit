@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { Icon } from '@iconify/react';
 import type { AgentActivityState, ArtifactMeta, ProjectManifest } from '@antielement/shared';
 import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
-import { useI18n, type DesktopMessageKey } from '../i18n';
-import { ARTIFACT_KIND_VISUALS } from '../workbenches/registry';
+import { useI18n } from '../i18n';
 import type { ExtendedArtifactKind, PolymorphicArtifactMeta } from '../workbenches/types';
 import { ArtifactCoverCard } from './ArtifactCoverCard';
+import { HOME_KIND_SOLID_ICON, HomeSolidIcon } from './HomeSolidIcons';
 import {
   formatCompactWorkspacePath,
   getDefaultStarterTitle,
+  getHomeKindLabel,
   getNewArtifactPlaceholder,
   getProjectLinkedWorkspaces,
   HOME_CREATE_KIND_ORDER,
@@ -16,16 +16,6 @@ import {
   type HomeLayoutView,
   type ProjectGroupSection,
 } from './homeGrouping';
-
-const SECTION_KIND_LABELS: Record<ExtendedArtifactKind, DesktopMessageKey> = {
-  design: 'home.typeDesign',
-  motion: 'home.typeMotion',
-  'design-system': 'home.typeDesignSystem',
-  icon: 'home.typeIcon',
-  palette: 'home.typePalette',
-  font: 'home.typeFont',
-  logo: 'home.typeLogo',
-};
 
 export interface ProjectSectionProps {
   section: ProjectGroupSection;
@@ -88,7 +78,7 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
   onMoveToProject,
   onOpenDelete,
 }) => {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { project, entries } = section;
   const [collapsed, setCollapsed] = useState(false);
   const [newPopoverOpen, setNewPopoverOpen] = useState(false);
@@ -133,24 +123,24 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
 
   return (
     <section className="mb-10 last:mb-0">
-      {/* Clean Collapsible Project Header */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
+      {/* Clean Collapsible Project Header (zero negative-margin self-clipping) */}
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <button
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             aria-expanded={!collapsed}
             aria-label={t('home.projectCollapseAria', { project: project.name })}
-            className="group -ml-2 inline-flex min-w-0 cursor-pointer items-center gap-2 rounded-[10px] px-2 py-1 text-left transition-colors hover:bg-[#111827]/[0.04]"
+            className="group inline-flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-[10px] py-1 text-left transition-colors active:scale-[0.99]"
           >
-            <Icon
-              icon={collapsed ? 'heroicons:chevron-right' : 'heroicons:chevron-down'}
-              className="h-4 w-4 shrink-0 text-[#9096a1] transition-colors group-hover:text-[#2864eb]"
+            <HomeSolidIcon
+              name={collapsed ? 'chevron-right' : 'chevron-down'}
+              className="h-3.5 w-3.5 shrink-0 text-[#9096a1] transition-colors group-hover:text-[#2864eb]"
             />
-            <span className="truncate text-[17px] font-semibold tracking-[-0.02em] text-[#15171d]">
+            <span className="min-w-0 truncate text-[17px] font-semibold tracking-[-0.02em] whitespace-nowrap text-[#15171d]">
               {project.name}
             </span>
-            <span className="rounded-full bg-[#f3f5f9] px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-[#7a8190]">
+            <span className="shrink-0 rounded-full bg-[#f3f5f9] px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-[#7a8190]">
               {entries.length}
             </span>
           </button>
@@ -158,12 +148,12 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
           {primaryWorkspace ? (
             <span
               title={workspaces.map((w) => w.path).join('\n')}
-              className="inline-flex max-w-[260px] items-center gap-1.5 rounded-full bg-[#f5f6f8] px-2.5 py-0.5 font-mono text-[11px] text-[#6a717e]"
+              className="hidden max-w-[240px] shrink-0 items-center gap-1.5 rounded-full bg-[#f5f6f8] px-2.5 py-0.5 font-mono text-[11px] text-[#6a717e] sm:inline-flex"
             >
-              <Icon icon="lucide:folder-open" className="h-3 w-3 shrink-0 text-[#8a909b]" />
+              <HomeSolidIcon name="folder-open" className="h-3 w-3 shrink-0 text-[#8a909b]" />
               <span className="truncate">{formatCompactWorkspacePath(primaryWorkspace.path)}</span>
               {workspaces.length > 1 ? (
-                <span className="rounded-full bg-black/[0.06] px-1.5 text-[10px]">
+                <span className="shrink-0 rounded-full bg-black/[0.06] px-1.5 text-[10px]">
                   +{workspaces.length - 1}
                 </span>
               ) : null}
@@ -173,9 +163,9 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
               type="button"
               disabled={linkingRepo}
               onClick={() => void handlePickRepo()}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#f5f6f8] px-2.5 py-0.5 text-[11.5px] text-[#7a8190] transition-colors hover:bg-[#eceff5] hover:text-[#2864eb] disabled:opacity-50"
+              className="hidden shrink-0 cursor-pointer items-center gap-1 rounded-full bg-[#f5f6f8] px-2.5 py-0.5 text-[11.5px] whitespace-nowrap text-[#7a8190] transition-all hover:bg-[#eceff5] hover:text-[#2864eb] active:scale-[0.98] disabled:opacity-50 sm:inline-flex"
             >
-              <Icon icon="lucide:folder-open" className="h-3 w-3" />
+              <HomeSolidIcon name="folder-open" className="h-3 w-3" />
               <span>{t('home.projectLinkRepo')}</span>
             </button>
           ) : null}
@@ -185,40 +175,39 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[11px] bg-[#f5f6f8] px-3 text-[12.5px] font-medium text-[#2b3342] transition-colors hover:bg-[#eceff5] hover:text-[#2864eb]"
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[11px] bg-[#f5f6f8] px-3 text-[12.5px] font-medium whitespace-nowrap text-[#2b3342] transition-all hover:bg-[#eceff5] hover:text-[#2864eb] active:scale-[0.98]"
             >
-              <Icon icon="heroicons:plus" className="h-3.5 w-3.5" />
+              <HomeSolidIcon name="plus" className="h-3 w-3" />
               <span>{t('home.projectNewButton')}</span>
             </button>
           </PopoverTrigger>
           <PopoverContent
             align="end"
-            className="w-[316px] space-y-3 rounded-[18px] border-[#0f172a]/[0.09] bg-white p-3.5 text-[#15171d] shadow-[0_20px_52px_-12px_rgba(15,26,48,0.18)]"
+            className="w-[324px] space-y-3 rounded-[18px] border-[#141f35]/[0.08] bg-white p-3.5 text-[#15171d] shadow-[0_18px_48px_-12px_rgba(17,28,52,0.18)]"
           >
-            <div className="text-[13px] font-semibold text-[#15171d]">
+            <div className="truncate text-[13px] font-semibold text-[#15171d]">
               {t('home.projectNewTitle', { project: project.name })}
             </div>
 
             <div className="grid grid-cols-3 gap-1.5">
               {HOME_CREATE_KIND_ORDER.map((kind) => {
-                const visual = ARTIFACT_KIND_VISUALS[kind];
                 const isSelected = selectedKind === kind;
                 return (
                   <button
                     key={kind}
                     type="button"
                     onClick={() => setSelectedKind(kind)}
-                    className={`flex cursor-pointer flex-col items-center gap-1 rounded-[11px] px-2 py-2 text-[11.5px] font-medium transition-all ${
+                    className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-[11px] px-2 py-2 text-[11.5px] font-medium whitespace-nowrap transition-all active:scale-[0.98] ${
                       isSelected
                         ? 'bg-[#eef3ff] font-semibold text-[#2864eb] shadow-[inset_0_0_0_1.5px_#2864eb]'
                         : 'bg-[#f5f6f8] text-[#6a717e] hover:bg-[#eceff5] hover:text-[#15171d]'
                     }`}
                   >
-                    <Icon
-                      icon={visual.icon}
-                      className={`h-4 w-4 ${isSelected ? 'text-[#2864eb]' : 'text-[#6a717e]'}`}
+                    <HomeSolidIcon
+                      name={HOME_KIND_SOLID_ICON[kind]}
+                      className={`h-4 w-4 shrink-0 ${isSelected ? 'text-[#2864eb]' : 'text-[#6a717e]'}`}
                     />
-                    <span className="truncate">{t(SECTION_KIND_LABELS[kind])}</span>
+                    <span>{getHomeKindLabel(kind, locale, t)}</span>
                   </button>
                 );
               })}
@@ -236,14 +225,14 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => setNewPopoverOpen(false)}
-                  className="h-8 cursor-pointer rounded-[9px] bg-[#f3f5f9] px-3 text-[12.5px] font-medium text-[#3c4556] hover:bg-[#e9edf4]"
+                  className="h-8 cursor-pointer rounded-[9px] bg-[#f3f5f9] px-3 text-[12.5px] font-medium whitespace-nowrap text-[#3c4556] transition-all hover:bg-[#e9edf4] active:scale-[0.98]"
                 >
                   {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={busyAction}
-                  className="h-8 cursor-pointer rounded-[9px] bg-[#15171c] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
+                  className="h-8 cursor-pointer rounded-[9px] bg-[#15171c] px-3.5 text-[12.5px] font-medium whitespace-nowrap text-white transition-all hover:bg-[#2c303a] active:scale-[0.98] disabled:opacity-45"
                 >
                   {busyAction ? t('common.creating') : t('common.create')}
                 </button>
@@ -264,28 +253,25 @@ export const ProjectSection: React.FC<ProjectSectionProps> = ({
               {t('home.projectEmptyDesc')}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {HOME_CREATE_KIND_ORDER.map((kind) => {
-                const visual = ARTIFACT_KIND_VISUALS[kind];
-                return (
-                  <button
-                    key={kind}
-                    type="button"
-                    disabled={busyAction}
-                    onClick={() => void handleQuickCreateKind(kind)}
-                    className="group inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[12px] bg-white px-3 text-[12.5px] font-medium text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.08),0_1px_2px_rgba(15,26,48,0.03)] transition-all hover:text-[#2864eb] hover:shadow-[inset_0_0_0_1px_rgba(40,100,235,0.35)] disabled:opacity-50"
-                  >
-                    <Icon
-                      icon={visual.icon}
-                      className="h-3.5 w-3.5 text-[#6a717e] group-hover:text-[#2864eb]"
-                    />
-                    <span>+ {t(SECTION_KIND_LABELS[kind])}</span>
-                  </button>
-                );
-              })}
+              {HOME_CREATE_KIND_ORDER.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  disabled={busyAction}
+                  onClick={() => void handleQuickCreateKind(kind)}
+                  className="group inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[12px] bg-white px-3 text-[12.5px] font-medium whitespace-nowrap text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.08),0_1px_2px_rgba(15,26,48,0.03)] transition-all hover:text-[#2864eb] hover:shadow-[inset_0_0_0_1px_rgba(40,100,235,0.35)] active:scale-[0.98] disabled:opacity-50"
+                >
+                  <HomeSolidIcon
+                    name={HOME_KIND_SOLID_ICON[kind]}
+                    className="h-3.5 w-3.5 text-[#6a717e] group-hover:text-[#2864eb]"
+                  />
+                  <span>+ {getHomeKindLabel(kind, locale, t)}</span>
+                </button>
+              ))}
             </div>
           </div>
         ) : layoutView === 'grid' ? (
-          <div className="grid grid-cols-1 gap-x-7 gap-y-[29px] sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-[clamp(17px,1.75vw,32px)] gap-y-[29px] sm:grid-cols-2 lg:grid-cols-3">
             {entries.map((entry) => {
               const artMeta = entry.artifact as ArtifactMeta;
               return (

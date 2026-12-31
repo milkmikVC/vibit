@@ -3,6 +3,7 @@ import { Icon } from '@iconify/react';
 import type { ProjectManifest } from '@antielement/shared';
 import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
 import { useI18n } from '../i18n';
+import { HomeSolidIcon } from './HomeSolidIcons';
 import {
   formatCompactWorkspacePath,
   getProjectLinkedWorkspaces,
@@ -160,35 +161,38 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
     : [];
   const repoWorkspaces = repoProject ? getProjectLinkedWorkspaces(repoProject) : [];
 
+  const headingLabel =
+    projects.length === 0
+      ? t('tabs.homeTab')
+      : singleOrSelectedProject
+        ? singleOrSelectedProject.name
+        : t('home.allProjects');
+
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-3">
-      <h1 className="min-w-0 text-[32px] leading-[1.25] font-semibold tracking-[-1.15px] text-[#15171d]">
+    <div className="flex min-w-0 flex-1 items-center">
+      <h1 className="min-w-0 max-w-full text-[26px] leading-[1.25] font-semibold tracking-[-1.15px] text-[#15171d] lg:text-[32px] lg:tracking-[-1.25px]">
         <Popover open={open} onOpenChange={handleMenuOpenChange}>
           <PopoverTrigger asChild>
             <button
               type="button"
               aria-label={t('home.switchProjectAria')}
               title={t('home.switchProjectAria')}
-              className="group -ml-2 inline-flex max-w-full cursor-pointer items-center gap-2.5 rounded-[12px] px-2.5 py-1 text-left transition-colors hover:bg-[#111827]/[0.045]"
+              className="group inline-flex max-w-full cursor-pointer items-center gap-[11px] rounded-[12px] py-0.5 text-left whitespace-nowrap transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2864eb]/65 active:scale-[0.99]"
             >
-              <span className="truncate">
-                {projects.length === 0
-                  ? t('home.artifacts')
-                  : singleOrSelectedProject
-                    ? singleOrSelectedProject.name
-                    : t('home.allProjects')}
-              </span>
-              <Icon
-                icon="heroicons:chevron-down"
-                className="h-5 w-5 shrink-0 text-[#9096a1] transition-all duration-150 group-hover:translate-y-[1px] group-hover:text-[#2864eb]"
+              <span className="min-w-0 truncate whitespace-nowrap">{headingLabel}</span>
+              <HomeSolidIcon
+                name="chevron-down"
+                className={`h-[18px] w-[18px] shrink-0 transition-all duration-150 group-hover:translate-y-[1px] group-hover:text-[#2864eb] ${
+                  open ? 'text-[#2864eb]' : 'text-[#9096a1]'
+                }`}
               />
             </button>
           </PopoverTrigger>
 
           <PopoverContent
             align="start"
-            sideOffset={6}
-            className="w-[312px] rounded-[18px] border-[#0f172a]/[0.09] bg-white p-2 text-[#15171d] shadow-[0_20px_52px_-12px_rgba(15,26,48,0.18),0_2px_8px_rgba(15,23,42,0.06)]"
+            sideOffset={8}
+            className="w-[304px] rounded-[18px] border-[#141f35]/[0.08] bg-white p-2 text-[#15171d] shadow-[0_14px_38px_-10px_rgba(17,28,52,0.16),0_1px_4px_rgba(24,34,57,0.06)]"
           >
             {view === 'list' ? (
               <div className="space-y-1">
@@ -203,21 +207,25 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                       onSelectProjectId('__all__');
                       handleMenuOpenChange(false);
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-2.5 py-2 text-left text-[13.5px] font-medium text-[#15171d] transition-colors hover:bg-[#f5f6fa]"
+                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[11px] px-2.5 py-2 text-left text-[13.5px] font-medium transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] active:scale-[0.99] ${
+                      selectedProjectId === '__all__' ? 'text-[#2864eb]' : 'text-[#15171d]'
+                    }`}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <Icon
-                        icon="heroicons:squares-2x2"
-                        className="h-4 w-4 shrink-0 text-[#6a717e]"
+                      <HomeSolidIcon
+                        name="grid"
+                        className={`h-4 w-4 shrink-0 ${
+                          selectedProjectId === '__all__' ? 'text-[#2864eb]' : 'text-[#6a717e]'
+                        }`}
                       />
-                      <span className="truncate">{t('home.allProjects')}</span>
+                      <span className="whitespace-nowrap">{t('home.allProjects')}</span>
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                       <span className="text-[12px] tabular-nums text-[#8a909b]">
                         {totalArtifactsCount}
                       </span>
                       {selectedProjectId === '__all__' ? (
-                        <Icon icon="heroicons:check" className="h-4 w-4 text-[#2864eb]" />
+                        <HomeSolidIcon name="check" className="h-3.5 w-3.5 text-[#2864eb]" />
                       ) : null}
                     </span>
                   </button>
@@ -231,7 +239,7 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                     return (
                       <div
                         key={proj.id}
-                        className="flex items-center justify-between gap-1 rounded-[10px] pr-1 transition-colors hover:bg-[#f5f6fa]"
+                        className="flex items-center justify-between gap-1 rounded-[11px] pr-1 transition-colors hover:bg-[#f5f6fa]"
                       >
                         <button
                           type="button"
@@ -239,11 +247,13 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                             onSelectProjectId(proj.id);
                             handleMenuOpenChange(false);
                           }}
-                          className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 py-2 pr-1.5 pl-2.5 text-left text-[13.5px] font-medium text-[#15171d]"
+                          className={`flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 py-2 pr-1.5 pl-2.5 text-left text-[13.5px] font-medium active:scale-[0.99] ${
+                            isSelected ? 'text-[#2864eb]' : 'text-[#15171d]'
+                          }`}
                         >
                           <span className="flex min-w-0 items-center gap-2.5">
-                            <Icon
-                              icon="heroicons:folder"
+                            <HomeSolidIcon
+                              name="folder"
                               className={`h-4 w-4 shrink-0 ${isSelected ? 'text-[#2864eb]' : 'text-[#6a717e]'}`}
                             />
                             <span className="truncate">{proj.name}</span>
@@ -253,7 +263,7 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                               {activeCount}
                             </span>
                             {isSelected ? (
-                              <Icon icon="heroicons:check" className="h-4 w-4 text-[#2864eb]" />
+                              <HomeSolidIcon name="check" className="h-3.5 w-3.5 text-[#2864eb]" />
                             ) : null}
                           </span>
                         </button>
@@ -267,9 +277,9 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                             setRepoTargetId(proj.id);
                             onViewChange('repos');
                           }}
-                          className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-[8px] px-1.5 text-[11px] text-[#7a8190] transition-colors hover:bg-[#e9edf4] hover:text-[#2864eb]"
+                          className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-[8px] px-1.5 text-[11px] text-[#7a8190] transition-colors hover:bg-[#e9edf4] hover:text-[#2864eb] active:scale-[0.98]"
                         >
-                          <Icon icon="lucide:folder-open" className="h-3.5 w-3.5" />
+                          <HomeSolidIcon name="folder-open" className="h-3.5 w-3.5" />
                           {projRepos.length > 0 ? (
                             <span className="tabular-nums">{projRepos.length}</span>
                           ) : null}
@@ -288,15 +298,15 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                       setRepoTargetId(singleOrSelectedProject.id);
                       onViewChange('repos');
                     }}
-                    className="flex w-full cursor-pointer items-center justify-between rounded-[10px] px-2.5 py-2 text-[13px] font-medium text-[#3c4556] transition-colors hover:bg-[#f5f6fa]"
+                    className="flex w-full cursor-pointer items-center justify-between rounded-[11px] px-2.5 py-2 text-[13px] font-medium whitespace-nowrap text-[#3c4556] transition-colors hover:bg-[#f5f6fa] active:scale-[0.99]"
                   >
                     <span className="flex items-center gap-2.5">
-                      <Icon icon="lucide:folder-open" className="h-4 w-4 text-[#6a717e]" />
+                      <HomeSolidIcon name="folder-open" className="h-4 w-4 text-[#6a717e]" />
                       <span>{t('actionMenu.linkedRepos')}</span>
                     </span>
                     <span className="flex items-center gap-1 text-[12px] tabular-nums text-[#8a909b]">
                       {activeWorkspaces.length > 0 ? <span>{activeWorkspaces.length}</span> : null}
-                      <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5" />
+                      <HomeSolidIcon name="chevron-right" className="h-3 w-3" />
                     </span>
                   </button>
                 ) : null}
@@ -304,9 +314,9 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                 <button
                   type="button"
                   onClick={() => onViewChange('new')}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13px] font-medium text-[#2864eb] transition-colors hover:bg-[#eef3ff]"
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[11px] px-2.5 py-2 text-[13px] font-medium whitespace-nowrap text-[#2864eb] transition-colors hover:bg-[#eef3ff] active:scale-[0.99]"
                 >
-                  <Icon icon="heroicons:plus" className="h-4 w-4" />
+                  <HomeSolidIcon name="plus" className="h-3.5 w-3.5" />
                   <span>{t('home.newProject')}</span>
                 </button>
               </div>
@@ -315,9 +325,9 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                 <button
                   type="button"
                   onClick={() => onViewChange('list')}
-                  className="inline-flex cursor-pointer items-center gap-1 text-[12.5px] font-medium text-[#6a717e] hover:text-[#15171d]"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-[12.5px] font-medium whitespace-nowrap text-[#6a717e] hover:text-[#15171d]"
                 >
-                  <Icon icon="heroicons:chevron-left" className="h-3.5 w-3.5" />
+                  <HomeSolidIcon name="chevron-left" className="h-3 w-3" />
                   <span>{t('home.newProject')}</span>
                 </button>
                 <input
@@ -331,14 +341,14 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                   <button
                     type="button"
                     onClick={() => onViewChange('list')}
-                    className="h-8 cursor-pointer rounded-[9px] bg-[#f3f5f9] px-3 text-[12.5px] font-medium text-[#3c4556] hover:bg-[#e9edf4]"
+                    className="h-8 cursor-pointer rounded-[9px] bg-[#f3f5f9] px-3 text-[12.5px] font-medium whitespace-nowrap text-[#3c4556] transition-all hover:bg-[#e9edf4] active:scale-[0.98]"
                   >
                     {t('common.cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={busyAction}
-                    className="h-8 cursor-pointer rounded-[9px] bg-[#15171c] px-3.5 text-[12.5px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
+                    className="h-8 cursor-pointer rounded-[9px] bg-[#15171c] px-3.5 text-[12.5px] font-medium whitespace-nowrap text-white transition-all hover:bg-[#2c303a] active:scale-[0.98] disabled:opacity-45"
                   >
                     {busyAction ? t('common.creating') : t('common.create')}
                   </button>
@@ -354,11 +364,11 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                   }}
                   className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border-b border-[#eef0f5] px-2 py-1.5 text-[12.5px] font-medium text-[#6a717e] hover:bg-[#f5f6fa] hover:text-[#15171d]"
                 >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Icon icon="heroicons:chevron-left" className="h-3.5 w-3.5" />
+                  <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+                    <HomeSolidIcon name="chevron-left" className="h-3 w-3" />
                     <span>{t('actionMenu.linkedRepos')}</span>
                   </span>
-                  <span className="max-w-[120px] truncate text-[11.5px] text-[#8a909b]">
+                  <span className="max-w-[136px] truncate text-[11.5px] text-[#8a909b]">
                     {repoProject.name}
                   </span>
                 </button>
@@ -383,7 +393,7 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                           type="button"
                           disabled={updatingRepos}
                           onClick={() => setPendingTrustPath(null)}
-                          className="h-7 cursor-pointer rounded-[8px] bg-white px-2.5 text-[11.5px] font-medium text-[#3c4556] shadow-2xs"
+                          className="h-7 cursor-pointer rounded-[8px] bg-white px-2.5 text-[11.5px] font-medium whitespace-nowrap text-[#3c4556] shadow-2xs active:scale-[0.98]"
                         >
                           {t('common.cancel')}
                         </button>
@@ -391,7 +401,7 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                           type="button"
                           disabled={updatingRepos}
                           onClick={() => void handleToggleTrust(pendingTrustPath, true)}
-                          className="h-7 cursor-pointer rounded-[8px] bg-[#15171c] px-2.5 text-[11.5px] font-medium text-white hover:bg-[#2c303a]"
+                          className="h-7 cursor-pointer rounded-[8px] bg-[#15171c] px-2.5 text-[11.5px] font-medium whitespace-nowrap text-white hover:bg-[#2c303a] active:scale-[0.98]"
                         >
                           {updatingRepos
                             ? t('common.saving')
@@ -429,7 +439,7 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                                     setPendingTrustPath(entry.path);
                                   }
                                 }}
-                                className={`mt-1 inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                                className={`mt-1 inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap transition-colors ${
                                   trustInfo.trusted
                                     ? 'bg-[#eef3ff] text-[#2864eb]'
                                     : 'bg-black/[0.06] text-[#6a717e] hover:text-[#15171d]'
@@ -453,7 +463,7 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                             aria-label={t('actionMenu.removeRepoAria')}
                             className="inline-grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-[7px] text-[#7a8190] hover:bg-black/[0.06] hover:text-[#15171d]"
                           >
-                            <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
+                            <HomeSolidIcon name="close" className="h-3 w-3" />
                           </button>
                         </div>
                       );
@@ -466,9 +476,9 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                     type="button"
                     disabled={updatingRepos}
                     onClick={() => void handleAddRepo(repoProject)}
-                    className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[9.5px] bg-[#f3f5f9] text-[12.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4] disabled:opacity-50"
+                    className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[9.5px] bg-[#f3f5f9] text-[12.5px] font-medium whitespace-nowrap text-[#2b3342] transition-all hover:bg-[#e9edf4] active:scale-[0.98] disabled:opacity-50"
                   >
-                    <Icon icon="heroicons:plus" className="h-3.5 w-3.5" />
+                    <HomeSolidIcon name="plus" className="h-3 w-3" />
                     <span>{updatingRepos ? t('common.saving') : t('actionMenu.addRepo')}</span>
                   </button>
                 ) : null}
@@ -477,29 +487,6 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
           </PopoverContent>
         </Popover>
       </h1>
-
-      {singleOrSelectedProject && activeWorkspaces[0] ? (
-        <button
-          type="button"
-          onClick={() => {
-            setRepoTargetId(singleOrSelectedProject.id);
-            onViewChange('repos');
-            onOpenChange(true);
-          }}
-          title={activeWorkspaces.map((w) => w.path).join('\n')}
-          className="inline-flex h-7 max-w-[240px] cursor-pointer items-center gap-1.5 rounded-full bg-[#f5f6f8] px-3 font-mono text-[11.5px] text-[#6a717e] transition-colors hover:bg-[#eceff5] hover:text-[#2864eb]"
-        >
-          <Icon icon="lucide:folder-open" className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">
-            {formatCompactWorkspacePath(activeWorkspaces[0].path)}
-          </span>
-          {activeWorkspaces.length > 1 ? (
-            <span className="rounded-full bg-black/[0.06] px-1.5 text-[10px]">
-              +{activeWorkspaces.length - 1}
-            </span>
-          ) : null}
-        </button>
-      ) : null}
     </div>
   );
 };

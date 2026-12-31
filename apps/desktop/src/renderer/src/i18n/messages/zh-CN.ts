@@ -151,7 +151,7 @@ export const zhCNMessages: DesktopMessages = {
   'home.allProjects': '全部项目',
   'home.switchProjectAria': '切换或管理项目',
   'home.searchPlaceholder': '搜索资产',
-  'home.newCtaButton': '新建 / 导入',
+  'home.newCtaButton': '新建',
   'home.newAssetSection': '新建资产',
   'home.customTitleOptional': '可选资产名称…',
   'home.importFileAction': '导入文件 / 动画目录…',

@@ -9,14 +9,16 @@ import type {
   ProjectManifest,
 } from '@antielement/shared';
 import { ArtifactCoverCard } from '../home/ArtifactCoverCard';
+import { HomeAssetRail } from '../home/HomeAssetRail';
+import { HOME_KIND_SOLID_ICON, HomeSolidIcon } from '../home/HomeSolidIcons';
 import { HomeTopBar } from '../home/HomeTopBar';
 import { ProjectSection } from '../home/ProjectSection';
-import { TypeFilterBar } from '../home/TypeFilterBar';
 import {
   computeTypeFilterCounts,
   filterAndSortHomeEntries,
   filterProjectsBySelection,
   getDefaultStarterTitle,
+  getHomeKindLabel,
   groupHomeEntriesByProject,
   HOME_CREATE_KIND_ORDER,
   type HomeArtifactEntry,
@@ -25,10 +27,9 @@ import {
   type HomeSortBy,
   type HomeTypeFilter,
 } from '../home/homeGrouping';
-import { useI18n, type DesktopMessageKey } from '../i18n';
+import { useI18n } from '../i18n';
 import { buildBundledBuiltinFontFaceCss } from '../lib/builtinFontsRuntime';
 import { getTitlebarPaddingClass } from '../lib/platform';
-import { ARTIFACT_KIND_VISUALS } from '../workbenches/registry';
 import type { ExtendedArtifactKind } from '../workbenches/types';
 import {
   DeleteArtifactDialog,
@@ -40,16 +41,6 @@ import {
 import { VibitBrand } from './VibitBrand';
 
 export type { HomeArtifactEntry, HomeGroupMode, HomeLayoutView, HomeSortBy, HomeTypeFilter };
-
-const EMPTY_KIND_LABELS: Record<ExtendedArtifactKind, DesktopMessageKey> = {
-  design: 'home.typeDesign',
-  motion: 'home.typeMotion',
-  'design-system': 'home.typeDesignSystem',
-  icon: 'home.typeIcon',
-  palette: 'home.typePalette',
-  font: 'home.typeFont',
-  logo: 'home.typeLogo',
-};
 
 export interface HomeViewProps {
   projects: ProjectManifest[];
@@ -123,7 +114,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenCapture,
   onOpenHostsGuide,
 }) => {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const fontFaceCss = useMemo(() => buildBundledBuiltinFontFaceCss(), []);
   const [selectedProjectId, setSelectedProjectId] = useState<string>('__all__');
   const [layoutView, setLayoutView] = useState<HomeLayoutView>('grid');
@@ -140,6 +131,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [restoreTarget, setRestoreTarget] = useState<ArtifactActionEntry | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const galleryScrollRef = useRef<HTMLDivElement | null>(null);
   const prevProjectIdsRef = useRef<Set<string>>(new Set(projects.map((p) => p.id)));
 
   useEffect(() => {
@@ -173,6 +165,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
       setToastMessage(null);
       toastTimerRef.current = null;
     }, 2200);
+  };
+
+  const handleTypeFilterChange = (next: HomeTypeFilter) => {
+    setTypeFilter(next);
+    if (galleryScrollRef.current) {
+      galleryScrollRef.current.scrollTop = 0;
+    }
   };
 
   const scopedProjects = useMemo(
@@ -317,6 +316,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     ? projectSections.length > 0
     : flatEntries.length > 0;
 
+  const galleryTransitionKey = `${selectedProjectId}:${typeFilter}:${layoutView}:${groupMode}:${pinnedOnly}:${showArchived}`;
+
   return (
     <div
       className={
@@ -346,34 +347,57 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </header>
       ) : null}
 
-      <main className="ae-window-stage relative flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
+      <main className="ae-window-stage relative flex min-h-0 flex-1 overflow-hidden bg-white">
         {dragActive ? (
           <div className="absolute inset-3 z-40 flex flex-col items-center justify-center rounded-[15px] border-2 border-dashed border-[#2864eb] bg-white/95 backdrop-blur-sm">
             <div className="mb-2.5 inline-flex h-11 w-11 items-center justify-center rounded-[14px] bg-[#eef3ff] text-[#2864eb]">
-              <Icon icon="heroicons:arrow-up-tray" className="h-5 w-5" />
+              <HomeSolidIcon name="import" className="h-5 w-5" />
             </div>
             <div className="text-[15px] font-semibold text-[#15171d]">{t('home.dropTitle')}</div>
             <div className="mt-1 text-[12.5px] text-[#7a8190]">{t('home.dropSubtitle')}</div>
           </div>
         ) : null}
 
-        <div className="ae-scroll-y-centered min-h-0 flex-1">
+        {/* Frame 01 · 资产库 Floating Frosted-Glass Left Vertical Asset Rail */}
+        <HomeAssetRail
+          typeFilter={typeFilter}
+          typeCounts={typeCounts}
+          onTypeFilterChange={handleTypeFilterChange}
+        />
+
+        {/* Scrollable Gallery with Generous Left Clearance Past .asset-rail */}
+        <div
+          ref={galleryScrollRef}
+          className="ae-scroll-y-centered min-h-0 min-w-0 flex-1 pl-[56px] sm:pl-[66px] lg:pl-[74px]"
+        >
           <div
-            className="mx-auto max-w-[1352px]"
+            className="mx-auto max-w-[1460px]"
             style={{
-              padding: 'clamp(32px, 3.25vw, 56px) clamp(32px, 4.1vw, 72px) 60px',
+              padding: 'clamp(28px, 2.8vw, 44px) clamp(28px, 3.55vw, 64px) 48px',
             }}
           >
-            {/* Frame 01 · 资产库 Top Row (.pagetop) */}
+            {/* Frame 01 · 资产库 Single-Row Top Bar (.pagetop) */}
             <HomeTopBar
               projects={projects}
               selectedProjectId={selectedProjectId}
               searchQuery={searchQuery}
+              sortBy={sortBy}
+              pinnedOnly={pinnedOnly}
+              showArchived={showArchived}
+              archivedTotalCount={archivedEntriesCount}
+              groupMode={groupMode}
+              showGroupToggle={isMultiProjectScope}
+              layoutView={layoutView}
               busyAction={busyAction}
               trustedWorkspaces={trustedWorkspaces}
               deniedWorkspaces={deniedWorkspaces}
               onSelectProjectId={setSelectedProjectId}
               onSearchQueryChange={setSearchQuery}
+              onSortByChange={setSortBy}
+              onPinnedOnlyChange={setPinnedOnly}
+              onShowArchivedChange={setShowArchived}
+              onGroupModeChange={setGroupMode}
+              onLayoutViewChange={setLayoutView}
               onCreateProject={onCreateProject}
               onCreateStarterArtifact={onCreateStarterArtifact}
               onUpdateProjectWorkspaces={handleUpdateWorkspacesWithToast}
@@ -382,83 +406,63 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onOpenCapture={onOpenCapture}
             />
 
-            {/* Frame 01 · 资产库 Underline Category Filter Bar (.filterbar) */}
-            <TypeFilterBar
-              typeFilter={typeFilter}
-              typeCounts={typeCounts}
-              sortBy={sortBy}
-              pinnedOnly={pinnedOnly}
-              showArchived={showArchived}
-              archivedTotalCount={archivedEntriesCount}
-              groupMode={groupMode}
-              showGroupToggle={isMultiProjectScope}
-              layoutView={layoutView}
-              onTypeFilterChange={setTypeFilter}
-              onSortByChange={setSortBy}
-              onPinnedOnlyChange={setPinnedOnly}
-              onShowArchivedChange={setShowArchived}
-              onGroupModeChange={setGroupMode}
-              onLayoutViewChange={setLayoutView}
-            />
-
-            {/* Main Library Body (4-States + 3-Column Gallery / List) */}
-            {projects.length === 0 ? (
-              <div className="mx-auto mt-14 max-w-[468px] rounded-[20px] border border-[#e9ebf0] bg-[#f8f9fc] p-7 text-center">
-                <div className="mx-auto mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-[14px] bg-[#eef3ff] text-[#2864eb]">
-                  <Icon icon="heroicons:folder-plus" className="h-5 w-5" />
+            {/* Main Library Body (4-States + 3-Column Gallery / List with Smooth Crossfade) */}
+            <div key={galleryTransitionKey} className="ae-fade-in">
+              {projects.length === 0 ? (
+                <div className="mx-auto mt-14 max-w-[468px] rounded-[20px] border border-[#e9ebf0] bg-[#f8f9fc] p-7 text-center">
+                  <div className="mx-auto mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-[14px] bg-[#eef3ff] text-[#2864eb]">
+                    <HomeSolidIcon name="folder" className="h-5 w-5" />
+                  </div>
+                  <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#15171d]">
+                    {t('home.emptyWorkspaceTitle')}
+                  </h2>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#707784]">
+                    {t('home.emptyWorkspaceDesc')}
+                  </p>
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={onOpenHostsGuide}
+                      className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[12px] bg-white px-3.5 text-[13px] font-medium whitespace-nowrap text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.09)] transition-all hover:bg-[#f3f5f9] active:scale-[0.98]"
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          anyHostReady ? 'bg-success' : 'bg-[#2864eb]'
+                        }`}
+                      />
+                      <span>{t('home.connectAi')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenImport()}
+                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[12px] bg-white px-3.5 text-[13px] font-medium whitespace-nowrap text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.09)] transition-all hover:bg-[#f3f5f9] active:scale-[0.98]"
+                    >
+                      <HomeSolidIcon name="import" className="h-3.5 w-3.5 text-[#6a717e]" />
+                      <span>{t('home.importHtmlZip')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyAction}
+                      onClick={() => void onCreateProject(t('home.starterProjectName'))}
+                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[14px] bg-[#15171c] px-4 text-[13px] font-medium whitespace-nowrap text-white transition-all hover:bg-[#2c303a] active:scale-[0.98] disabled:opacity-45"
+                    >
+                      <HomeSolidIcon name="plus" className="h-3.5 w-3.5" />
+                      <span>{busyAction ? t('common.creating') : t('home.newProject')}</span>
+                    </button>
+                  </div>
                 </div>
-                <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#15171d]">
-                  {t('home.emptyWorkspaceTitle')}
-                </h2>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-[#707784]">
-                  {t('home.emptyWorkspaceDesc')}
-                </p>
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={onOpenHostsGuide}
-                    className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[12px] bg-white px-3.5 text-[13px] font-medium text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.09)] transition-colors hover:bg-[#f3f5f9]"
-                  >
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        anyHostReady ? 'bg-success' : 'bg-[#2864eb]'
-                      }`}
-                    />
-                    <span>{t('home.connectAi')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenImport()}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[12px] bg-white px-3.5 text-[13px] font-medium text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.09)] transition-colors hover:bg-[#f3f5f9]"
-                  >
-                    <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4 text-[#6a717e]" />
-                    <span>{t('home.importHtmlZip')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyAction}
-                    onClick={() => void onCreateProject(t('home.starterProjectName'))}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[14px] bg-[#15171c] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#2c303a] disabled:opacity-45"
-                  >
-                    <Icon icon="heroicons:plus" className="h-4 w-4" />
-                    <span>{busyAction ? t('common.creating') : t('home.newProject')}</span>
-                  </button>
-                </div>
-              </div>
-            ) : singleFocusedProject &&
-              totalEntriesCount === 0 &&
-              !hasNarrowingFilter ? (
-              <div className="mx-auto mt-10 max-w-[640px] rounded-[20px] border border-dashed border-[#d8dee9] bg-[#f8f9fc] p-8 text-center">
-                <div className="text-[15px] font-semibold text-[#15171d]">
-                  {t('home.projectEmptyTitle', { project: singleFocusedProject.name })}
-                </div>
-                <p className="mx-auto mt-1.5 max-w-[500px] text-[13px] text-[#7a8190]">
-                  {t('home.projectEmptyDesc')}
-                </p>
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                  {HOME_CREATE_KIND_ORDER.map((kind) => {
-                    const visual = ARTIFACT_KIND_VISUALS[kind];
-                    return (
+              ) : singleFocusedProject &&
+                totalEntriesCount === 0 &&
+                !hasNarrowingFilter ? (
+                <div className="mx-auto mt-10 max-w-[640px] rounded-[20px] border border-dashed border-[#d8dee9] bg-[#f8f9fc] p-8 text-center">
+                  <div className="text-[15px] font-semibold text-[#15171d]">
+                    {t('home.projectEmptyTitle', { project: singleFocusedProject.name })}
+                  </div>
+                  <p className="mx-auto mt-1.5 max-w-[500px] text-[13px] text-[#7a8190]">
+                    {t('home.projectEmptyDesc')}
+                  </p>
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                    {HOME_CREATE_KIND_ORDER.map((kind) => (
                       <button
                         key={kind}
                         type="button"
@@ -470,230 +474,233 @@ export const HomeView: React.FC<HomeViewProps> = ({
                             getDefaultStarterTitle(kind, t),
                           )
                         }
-                        className="group inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[12px] bg-white px-3.5 text-[12.5px] font-medium text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.08),0_1px_2px_rgba(15,26,48,0.03)] transition-all hover:text-[#2864eb] hover:shadow-[inset_0_0_0_1px_rgba(40,100,235,0.35)] disabled:opacity-50"
+                        className="group inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[12px] bg-white px-3.5 text-[12.5px] font-medium whitespace-nowrap text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.08),0_1px_2px_rgba(15,26,48,0.03)] transition-all hover:text-[#2864eb] hover:shadow-[inset_0_0_0_1px_rgba(40,100,235,0.35)] active:scale-[0.98] disabled:opacity-50"
                       >
-                        <Icon
-                          icon={visual.icon}
+                        <HomeSolidIcon
+                          name={HOME_KIND_SOLID_ICON[kind]}
                           className="h-3.5 w-3.5 text-[#6a717e] group-hover:text-[#2864eb]"
                         />
-                        <span>+ {t(EMPTY_KIND_LABELS[kind])}</span>
+                        <span>+ {getHomeKindLabel(kind, locale, t)}</span>
                       </button>
+                    ))}
+                  </div>
+                </div>
+              ) : !hasMatchingItems ? (
+                <div className="mx-auto mt-12 flex min-h-[240px] max-w-[440px] flex-col items-center justify-center rounded-[20px] border border-dashed border-[#d8dee9] bg-[#fafbfd] p-7 text-center">
+                  {activeEntriesCount === 0 && archivedEntriesCount > 0 && !showArchived ? (
+                    <>
+                      <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#f3f5f9] text-[#6a717e]">
+                        <Icon icon="lucide:archive" className="h-4.5 w-4.5" />
+                      </div>
+                      <p className="text-[14px] font-semibold text-[#15171d]">
+                        {t('home.allArchivedTitle')}
+                      </p>
+                      <p className="mt-1 text-[12.5px] text-[#7a8190]">
+                        {t('home.allArchivedDesc', { count: archivedEntriesCount })}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setShowArchived(true)}
+                        className="mt-4 inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[12px] bg-[#15171c] px-4 text-[12.5px] font-medium whitespace-nowrap text-white transition-all hover:bg-[#2c303a] active:scale-[0.98]"
+                      >
+                        <Icon icon="lucide:archive" className="h-3.5 w-3.5" />
+                        <span>{t('home.showArchivedAction')}</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#f3f5f9] text-[#687386]">
+                        <HomeSolidIcon name="search" className="h-5 w-5" />
+                      </div>
+                      <p className="text-[14px] font-semibold text-[#15171d]">
+                        {t('home.noMatchingTitle')}
+                      </p>
+                      <p className="mt-1 text-[12.5px] text-[#7a8190]">
+                        {totalEntriesCount === 0
+                          ? t('home.noMatchingEmptyDesc')
+                          : t('home.noMatchingFilterDesc')}
+                      </p>
+                      <div className="mt-4 flex justify-center gap-2">
+                        {hasNarrowingFilter ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTypeFilter('any');
+                              setPinnedOnly(false);
+                              setSearchQuery('');
+                            }}
+                            className="inline-flex h-8.5 cursor-pointer items-center rounded-[12px] bg-[#f3f5f9] px-3.5 text-[12.5px] font-medium whitespace-nowrap text-[#2864eb] transition-all hover:bg-[#eef3ff] active:scale-[0.98]"
+                          >
+                            {t('home.resetFilters')}
+                          </button>
+                        ) : isMultiProjectScope ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setGroupMode('project');
+                              setTypeFilter('any');
+                            }}
+                            className="inline-flex h-8.5 cursor-pointer items-center rounded-[12px] bg-[#f3f5f9] px-3.5 text-[12.5px] font-medium whitespace-nowrap text-[#2b3342] transition-all hover:bg-[#e9edf4] active:scale-[0.98]"
+                          >
+                            {t('home.groupByProject')}
+                          </button>
+                        ) : null}
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : useGroupedSections ? (
+                <div>
+                  {projectSections.map((section) => (
+                    <ProjectSection
+                      key={section.project.id}
+                      section={section}
+                      projects={projects}
+                      layoutView={layoutView}
+                      daemonBaseUrl={daemonBaseUrl}
+                      daemonSessionToken={daemonSessionToken}
+                      fontFaceCss={fontFaceCss}
+                      agentActivity={agentActivity}
+                      busyAction={busyAction}
+                      trustedWorkspaces={trustedWorkspaces}
+                      deniedWorkspaces={deniedWorkspaces}
+                      onOpenEntry={handleOpenEntry}
+                      onCreateInProject={onCreateStarterArtifact}
+                      onTogglePin={onTogglePin}
+                      onToggleLock={onToggleLock}
+                      onToggleArchive={handleToggleArchiveEntry}
+                      onOpenRename={(entry) =>
+                        setRenameTarget({
+                          project: entry.project,
+                          artifact: entry.artifact as ArtifactMeta,
+                        })
+                      }
+                      onDuplicate={async (proj, art) => {
+                        await onDuplicateArtifact(proj.id, art);
+                        showToast(t('home.toastDuplicated', { title: art.title }));
+                      }}
+                      onCopyId={handleCopyArtifactId}
+                      onUpdateProjectWorkspaces={handleUpdateWorkspacesWithToast}
+                      onToggleWorkspaceTrust={onToggleWorkspaceTrust}
+                      onMoveToProject={async (proj, art, targetId) => {
+                        const targetName =
+                          projects.find((p) => p.id === targetId)?.name ?? targetId;
+                        await onMoveArtifact(proj.id, art, targetId);
+                        showToast(t('home.toastMovedTo', { target: targetName }));
+                      }}
+                      onOpenDelete={(entry) =>
+                        setDeleteTarget({
+                          project: entry.project,
+                          artifact: entry.artifact as ArtifactMeta,
+                        })
+                      }
+                    />
+                  ))}
+                </div>
+              ) : layoutView === 'grid' ? (
+                <div className="grid grid-cols-1 gap-x-[clamp(17px,1.75vw,32px)] gap-y-[29px] sm:grid-cols-2 lg:grid-cols-3">
+                  {flatEntries.map((entry) => {
+                    const artMeta = entry.artifact as ArtifactMeta;
+                    return (
+                      <ArtifactCoverCard
+                        key={`${entry.project.id}/${entry.artifact.id}`}
+                        variant="grid"
+                        showProjectName={isMultiProjectScope}
+                        project={entry.project}
+                        artifact={entry.artifact}
+                        projects={projects}
+                        daemonBaseUrl={daemonBaseUrl}
+                        daemonSessionToken={daemonSessionToken}
+                        fontFaceCss={fontFaceCss}
+                        agentActivity={agentActivity}
+                        busyAction={busyAction}
+                        trustedWorkspaces={trustedWorkspaces}
+                        deniedWorkspaces={deniedWorkspaces}
+                        onOpen={() => handleOpenEntry(entry)}
+                        onTogglePin={() => onTogglePin(entry.project.id, artMeta)}
+                        onToggleLock={() => onToggleLock(entry.project.id, artMeta)}
+                        onToggleArchive={() => handleToggleArchiveEntry(entry.project, artMeta)}
+                        onOpenRename={() =>
+                          setRenameTarget({ project: entry.project, artifact: artMeta })
+                        }
+                        onDuplicate={async () => {
+                          await onDuplicateArtifact(entry.project.id, artMeta);
+                          showToast(t('home.toastDuplicated', { title: artMeta.title }));
+                        }}
+                        onCopyId={() => handleCopyArtifactId(entry.project, artMeta)}
+                        onUpdateProjectWorkspaces={(nextPaths, action) =>
+                          handleUpdateWorkspacesWithToast(entry.project, nextPaths, action)
+                        }
+                        onToggleWorkspaceTrust={onToggleWorkspaceTrust}
+                        onMoveToProject={async (targetId) => {
+                          const targetName =
+                            projects.find((p) => p.id === targetId)?.name ?? targetId;
+                          await onMoveArtifact(entry.project.id, artMeta, targetId);
+                          showToast(t('home.toastMovedTo', { target: targetName }));
+                        }}
+                        onOpenDelete={() =>
+                          setDeleteTarget({ project: entry.project, artifact: artMeta })
+                        }
+                      />
                     );
                   })}
                 </div>
-              </div>
-            ) : !hasMatchingItems ? (
-              <div className="mx-auto mt-12 flex min-h-[240px] max-w-[440px] flex-col items-center justify-center rounded-[20px] border border-dashed border-[#d8dee9] bg-[#fafbfd] p-7 text-center">
-                {activeEntriesCount === 0 && archivedEntriesCount > 0 && !showArchived ? (
-                  <>
-                    <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#f3f5f9] text-[#6a717e]">
-                      <Icon icon="lucide:archive" className="h-4.5 w-4.5" />
-                    </div>
-                    <p className="text-[14px] font-semibold text-[#15171d]">
-                      {t('home.allArchivedTitle')}
-                    </p>
-                    <p className="mt-1 text-[12.5px] text-[#7a8190]">
-                      {t('home.allArchivedDesc', { count: archivedEntriesCount })}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setShowArchived(true)}
-                      className="mt-4 inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[12px] bg-[#15171c] px-4 text-[12.5px] font-medium text-white hover:bg-[#2c303a]"
-                    >
-                      <Icon icon="lucide:archive" className="h-3.5 w-3.5" />
-                      <span>{t('home.showArchivedAction')}</span>
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-[14px] font-semibold text-[#15171d]">
-                      {t('home.noMatchingTitle')}
-                    </p>
-                    <p className="mt-1 text-[12.5px] text-[#7a8190]">
-                      {totalEntriesCount === 0
-                        ? t('home.noMatchingEmptyDesc')
-                        : t('home.noMatchingFilterDesc')}
-                    </p>
-                    <div className="mt-4 flex justify-center gap-2">
-                      {hasNarrowingFilter ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTypeFilter('any');
-                            setPinnedOnly(false);
-                            setSearchQuery('');
-                          }}
-                          className="inline-flex h-8.5 cursor-pointer items-center rounded-[12px] bg-[#f3f5f9] px-3.5 text-[12.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4]"
-                        >
-                          {t('home.resetFilters')}
-                        </button>
-                      ) : isMultiProjectScope ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setGroupMode('project');
-                            setTypeFilter('any');
-                          }}
-                          className="inline-flex h-8.5 cursor-pointer items-center rounded-[12px] bg-[#f3f5f9] px-3.5 text-[12.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4]"
-                        >
-                          {t('home.groupByProject')}
-                        </button>
-                      ) : null}
-                    </div>
-                  </>
-                )}
-              </div>
-            ) : useGroupedSections ? (
-              <div>
-                {projectSections.map((section) => (
-                  <ProjectSection
-                    key={section.project.id}
-                    section={section}
-                    projects={projects}
-                    layoutView={layoutView}
-                    daemonBaseUrl={daemonBaseUrl}
-                    daemonSessionToken={daemonSessionToken}
-                    fontFaceCss={fontFaceCss}
-                    agentActivity={agentActivity}
-                    busyAction={busyAction}
-                    trustedWorkspaces={trustedWorkspaces}
-                    deniedWorkspaces={deniedWorkspaces}
-                    onOpenEntry={handleOpenEntry}
-                    onCreateInProject={onCreateStarterArtifact}
-                    onTogglePin={onTogglePin}
-                    onToggleLock={onToggleLock}
-                    onToggleArchive={handleToggleArchiveEntry}
-                    onOpenRename={(entry) =>
-                      setRenameTarget({
-                        project: entry.project,
-                        artifact: entry.artifact as ArtifactMeta,
-                      })
-                    }
-                    onDuplicate={async (proj, art) => {
-                      await onDuplicateArtifact(proj.id, art);
-                      showToast(t('home.toastDuplicated', { title: art.title }));
-                    }}
-                    onCopyId={handleCopyArtifactId}
-                    onUpdateProjectWorkspaces={handleUpdateWorkspacesWithToast}
-                    onToggleWorkspaceTrust={onToggleWorkspaceTrust}
-                    onMoveToProject={async (proj, art, targetId) => {
-                      const targetName =
-                        projects.find((p) => p.id === targetId)?.name ?? targetId;
-                      await onMoveArtifact(proj.id, art, targetId);
-                      showToast(t('home.toastMovedTo', { target: targetName }));
-                    }}
-                    onOpenDelete={(entry) =>
-                      setDeleteTarget({
-                        project: entry.project,
-                        artifact: entry.artifact as ArtifactMeta,
-                      })
-                    }
-                  />
-                ))}
-              </div>
-            ) : layoutView === 'grid' ? (
-              <div className="grid grid-cols-1 gap-x-7 gap-y-[29px] sm:grid-cols-2 lg:grid-cols-3">
-                {flatEntries.map((entry) => {
-                  const artMeta = entry.artifact as ArtifactMeta;
-                  return (
-                    <ArtifactCoverCard
-                      key={`${entry.project.id}/${entry.artifact.id}`}
-                      variant="grid"
-                      showProjectName={isMultiProjectScope}
-                      project={entry.project}
-                      artifact={entry.artifact}
-                      projects={projects}
-                      daemonBaseUrl={daemonBaseUrl}
-                      daemonSessionToken={daemonSessionToken}
-                      fontFaceCss={fontFaceCss}
-                      agentActivity={agentActivity}
-                      busyAction={busyAction}
-                      trustedWorkspaces={trustedWorkspaces}
-                      deniedWorkspaces={deniedWorkspaces}
-                      onOpen={() => handleOpenEntry(entry)}
-                      onTogglePin={() => onTogglePin(entry.project.id, artMeta)}
-                      onToggleLock={() => onToggleLock(entry.project.id, artMeta)}
-                      onToggleArchive={() => handleToggleArchiveEntry(entry.project, artMeta)}
-                      onOpenRename={() =>
-                        setRenameTarget({ project: entry.project, artifact: artMeta })
-                      }
-                      onDuplicate={async () => {
-                        await onDuplicateArtifact(entry.project.id, artMeta);
-                        showToast(t('home.toastDuplicated', { title: artMeta.title }));
-                      }}
-                      onCopyId={() => handleCopyArtifactId(entry.project, artMeta)}
-                      onUpdateProjectWorkspaces={(nextPaths, action) =>
-                        handleUpdateWorkspacesWithToast(entry.project, nextPaths, action)
-                      }
-                      onToggleWorkspaceTrust={onToggleWorkspaceTrust}
-                      onMoveToProject={async (targetId) => {
-                        const targetName =
-                          projects.find((p) => p.id === targetId)?.name ?? targetId;
-                        await onMoveArtifact(entry.project.id, artMeta, targetId);
-                        showToast(t('home.toastMovedTo', { target: targetName }));
-                      }}
-                      onOpenDelete={() =>
-                        setDeleteTarget({ project: entry.project, artifact: artMeta })
-                      }
-                    />
-                  );
-                })}
-              </div>
-            ) : (
-              <div>
-                <div className="grid grid-cols-[2.2fr_1.1fr_0.9fr_0.7fr_96px] border-b border-[#e9ebf0] px-2 pb-2.5 text-[11.5px] font-medium tracking-wide text-[#8a909b]">
-                  <span>{t('home.tableColArtifact')}</span>
-                  <span>{t('home.tableColProject')}</span>
-                  <span>{t('home.tableColType')}</span>
-                  <span>{t('home.tableColUpdated')}</span>
-                  <span className="text-right">{t('home.tableColAction')}</span>
+              ) : (
+                <div>
+                  <div className="grid grid-cols-[2.2fr_1.1fr_0.9fr_0.7fr_96px] border-b border-[#e9ebf0] px-2 pb-2.5 text-[11.5px] font-medium tracking-wide text-[#8a909b]">
+                    <span>{t('home.tableColArtifact')}</span>
+                    <span>{t('home.tableColProject')}</span>
+                    <span>{t('home.tableColType')}</span>
+                    <span>{t('home.tableColUpdated')}</span>
+                    <span className="text-right">{t('home.tableColAction')}</span>
+                  </div>
+                  {flatEntries.map((entry) => {
+                    const artMeta = entry.artifact as ArtifactMeta;
+                    return (
+                      <ArtifactCoverCard
+                        key={`${entry.project.id}/${entry.artifact.id}`}
+                        variant="list"
+                        project={entry.project}
+                        artifact={entry.artifact}
+                        projects={projects}
+                        daemonBaseUrl={daemonBaseUrl}
+                        daemonSessionToken={daemonSessionToken}
+                        fontFaceCss={fontFaceCss}
+                        agentActivity={agentActivity}
+                        busyAction={busyAction}
+                        trustedWorkspaces={trustedWorkspaces}
+                        deniedWorkspaces={deniedWorkspaces}
+                        onOpen={() => handleOpenEntry(entry)}
+                        onTogglePin={() => onTogglePin(entry.project.id, artMeta)}
+                        onToggleLock={() => onToggleLock(entry.project.id, artMeta)}
+                        onToggleArchive={() => handleToggleArchiveEntry(entry.project, artMeta)}
+                        onOpenRename={() =>
+                          setRenameTarget({ project: entry.project, artifact: artMeta })
+                        }
+                        onDuplicate={async () => {
+                          await onDuplicateArtifact(entry.project.id, artMeta);
+                          showToast(t('home.toastDuplicated', { title: artMeta.title }));
+                        }}
+                        onCopyId={() => handleCopyArtifactId(entry.project, artMeta)}
+                        onUpdateProjectWorkspaces={(nextPaths, action) =>
+                          handleUpdateWorkspacesWithToast(entry.project, nextPaths, action)
+                        }
+                        onToggleWorkspaceTrust={onToggleWorkspaceTrust}
+                        onMoveToProject={async (targetId) => {
+                          const targetName =
+                            projects.find((p) => p.id === targetId)?.name ?? targetId;
+                          await onMoveArtifact(entry.project.id, artMeta, targetId);
+                          showToast(t('home.toastMovedTo', { target: targetName }));
+                        }}
+                        onOpenDelete={() =>
+                          setDeleteTarget({ project: entry.project, artifact: artMeta })
+                        }
+                      />
+                    );
+                  })}
                 </div>
-                {flatEntries.map((entry) => {
-                  const artMeta = entry.artifact as ArtifactMeta;
-                  return (
-                    <ArtifactCoverCard
-                      key={`${entry.project.id}/${entry.artifact.id}`}
-                      variant="list"
-                      project={entry.project}
-                      artifact={entry.artifact}
-                      projects={projects}
-                      daemonBaseUrl={daemonBaseUrl}
-                      daemonSessionToken={daemonSessionToken}
-                      fontFaceCss={fontFaceCss}
-                      agentActivity={agentActivity}
-                      busyAction={busyAction}
-                      trustedWorkspaces={trustedWorkspaces}
-                      deniedWorkspaces={deniedWorkspaces}
-                      onOpen={() => handleOpenEntry(entry)}
-                      onTogglePin={() => onTogglePin(entry.project.id, artMeta)}
-                      onToggleLock={() => onToggleLock(entry.project.id, artMeta)}
-                      onToggleArchive={() => handleToggleArchiveEntry(entry.project, artMeta)}
-                      onOpenRename={() =>
-                        setRenameTarget({ project: entry.project, artifact: artMeta })
-                      }
-                      onDuplicate={async () => {
-                        await onDuplicateArtifact(entry.project.id, artMeta);
-                        showToast(t('home.toastDuplicated', { title: artMeta.title }));
-                      }}
-                      onCopyId={() => handleCopyArtifactId(entry.project, artMeta)}
-                      onUpdateProjectWorkspaces={(nextPaths, action) =>
-                        handleUpdateWorkspacesWithToast(entry.project, nextPaths, action)
-                      }
-                      onToggleWorkspaceTrust={onToggleWorkspaceTrust}
-                      onMoveToProject={async (targetId) => {
-                        const targetName =
-                          projects.find((p) => p.id === targetId)?.name ?? targetId;
-                        await onMoveArtifact(entry.project.id, artMeta, targetId);
-                        showToast(t('home.toastMovedTo', { target: targetName }));
-                      }}
-                      onOpenDelete={() =>
-                        setDeleteTarget({ project: entry.project, artifact: artMeta })
-                      }
-                    />
-                  );
-                })}
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </main>
@@ -728,7 +735,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="ae-toast-in pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#15171c] px-4 py-1.5 text-[12.5px] font-medium text-white shadow-[0_12px_32px_rgba(15,23,42,0.22)]"
+          className="ae-toast-in pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#15171c] px-4 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-white shadow-[0_12px_32px_rgba(15,23,42,0.22)]"
         >
           {toastMessage}
         </div>

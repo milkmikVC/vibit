@@ -2,26 +2,15 @@ import React from 'react';
 import { Icon } from '@iconify/react';
 import type { AgentActivityState, ArtifactMeta, ProjectManifest } from '@antielement/shared';
 import { ArtifactActionMenu } from '../components/ArtifactActionMenu';
-import { useI18n, type DesktopMessageKey } from '../i18n';
-import { ARTIFACT_KIND_VISUALS } from '../workbenches/registry';
+import { useI18n } from '../i18n';
 import {
   normalizeArtifactKind,
-  type ExtendedArtifactKind,
   type PolymorphicArtifactMeta,
 } from '../workbenches/types';
 import { ArtifactBespokeCover } from './ArtifactBespokeCovers';
+import { HOME_KIND_SOLID_ICON, HomeSolidIcon } from './HomeSolidIcons';
 import { ArchivedArtifactPreview, HtmlCanvasThumbnail } from './HtmlCanvasThumbnail';
-import { formatRelativeTime } from './homeGrouping';
-
-const CARD_KIND_LABEL_KEYS: Record<ExtendedArtifactKind, DesktopMessageKey> = {
-  design: 'home.typeDesign',
-  motion: 'home.typeMotion',
-  'design-system': 'home.typeDesignSystem',
-  icon: 'home.typeIcon',
-  palette: 'home.typePalette',
-  font: 'home.typeFont',
-  logo: 'home.typeLogo',
-};
+import { formatRelativeTime, getHomeKindLabel } from './homeGrouping';
 
 export interface ArtifactCoverCardProps {
   variant: 'grid' | 'list';
@@ -74,10 +63,9 @@ export const ArtifactCoverCard: React.FC<ArtifactCoverCardProps> = ({
   onMoveToProject,
   onOpenDelete,
 }) => {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const kind = normalizeArtifactKind(artifact.kind);
-  const visual = ARTIFACT_KIND_VISUALS[kind];
-  const kindLabel = t(CARD_KIND_LABEL_KEYS[kind]);
+  const kindLabel = getHomeKindLabel(kind, locale, t);
   const isArchived = Boolean(artifact.archived);
   const isCardAgentWorking = Boolean(
     !isArchived &&
@@ -133,21 +121,24 @@ export const ArtifactCoverCard: React.FC<ArtifactCoverCardProps> = ({
           ) : null}
         </div>
 
-        <span className="truncate text-[13px] text-[#7a8190]">{project.name}</span>
+        <span className="truncate pr-2 text-[13px] text-[#7a8190]">{project.name}</span>
 
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#f3f5f9] px-2 py-0.5 text-[11.5px] font-medium text-[#4e5768]">
-            <Icon icon={visual.icon} className="h-3 w-3 text-[#6a717e]" />
+          <span className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#f3f5f9] px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap text-[#4e5768]">
+            <HomeSolidIcon
+              name={HOME_KIND_SOLID_ICON[kind]}
+              className="h-3 w-3 shrink-0 text-[#6a717e]"
+            />
             <span>{kindLabel}</span>
           </span>
         </div>
 
-        <span className="text-[12.5px] tabular-nums text-[#7a8190]">
+        <span className="text-[12.5px] whitespace-nowrap tabular-nums text-[#7a8190]">
           {formatRelativeTime(artifact.updatedAt, t)}
         </span>
 
         <div className="flex items-center justify-end gap-1.5">
-          <span className="text-[12px] font-medium text-[#2864eb] opacity-0 transition-opacity group-hover:opacity-100">
+          <span className="text-[12px] font-medium whitespace-nowrap text-[#2864eb] opacity-0 transition-opacity group-hover:opacity-100">
             {isArchived ? t('home.restoreArrow') : t('home.openArrow')}
           </span>
           <ArtifactActionMenu
@@ -181,9 +172,9 @@ export const ArtifactCoverCard: React.FC<ArtifactCoverCardProps> = ({
         isArchived ? 'opacity-85' : ''
       }`}
     >
-      {/* 1.81 Aspect Ratio Rounded-15px Cover with Subtle Inset Ring & Hover Lift */}
+      {/* 1.81 Aspect Ratio Rounded-15px Cover with Subtle Inset Ring & 220ms Hover Lift */}
       <div
-        className={`relative isolate aspect-[1.81] w-full overflow-hidden rounded-[15px] bg-[#f7f8fa] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[0_6px_16px_rgba(25,41,86,0.055),0_1px_3px_rgba(29,37,50,0.067)] ${
+        className={`relative isolate aspect-[1.81] w-full overflow-hidden rounded-[15px] bg-[#f7f8fa] transition-[transform,box-shadow] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 group-hover:shadow-[0_6px_16px_rgba(25,41,86,0.055),0_1px_3px_rgba(29,37,50,0.067)] motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 ${
           isCardAgentWorking ? 'ring-3 ring-[#2864eb]/18' : ''
         }`}
       >
@@ -196,7 +187,7 @@ export const ArtifactCoverCard: React.FC<ArtifactCoverCardProps> = ({
           }`}
         />
         {isCardAgentWorking ? (
-          <div className="pointer-events-none absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium text-[#15171d] shadow-[0_2px_8px_rgba(15,26,48,0.12)] backdrop-blur-sm">
+          <div className="pointer-events-none absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-[#15171d] shadow-[0_2px_8px_rgba(15,26,48,0.12)] backdrop-blur-sm">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#2864eb]" />
             <span>{t('agent.homeWorkingBadge')}</span>
           </div>
@@ -225,7 +216,7 @@ export const ArtifactCoverCard: React.FC<ArtifactCoverCardProps> = ({
           </div>
 
           <div className="mt-1 flex items-center gap-[7px] text-[12.5px] font-normal text-[#7a8190]">
-            <span className="shrink-0">{kindLabel}</span>
+            <span className="shrink-0 whitespace-nowrap">{kindLabel}</span>
             {showProjectName ? (
               <>
                 <i className="not-italic">·</i>
@@ -233,13 +224,15 @@ export const ArtifactCoverCard: React.FC<ArtifactCoverCardProps> = ({
               </>
             ) : null}
             <i className="not-italic">·</i>
-            <span className="shrink-0 tabular-nums">
+            <span className="shrink-0 whitespace-nowrap tabular-nums">
               {formatRelativeTime(artifact.updatedAt, t)}
             </span>
             {isArchived ? (
               <>
                 <i className="not-italic">·</i>
-                <span className="shrink-0 font-medium text-[#5d6471]">{t('common.archived')}</span>
+                <span className="shrink-0 font-medium whitespace-nowrap text-[#5d6471]">
+                  {t('common.archived')}
+                </span>
               </>
             ) : null}
           </div>
