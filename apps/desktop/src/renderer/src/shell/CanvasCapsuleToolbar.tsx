@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
 import type {
   CanvasFrameInfo,
@@ -42,89 +42,145 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
   playingFrameId,
   toolMode,
   onSelectToolMode,
-  zoom,
+  zoom: _zoom,
   historyCounts,
   onHistoryAction,
   onSendCanvasCommand,
 }) => {
   const { t } = useI18n();
   const [frameMenuOpen, setFrameMenuOpen] = useState(false);
-  const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
+
+  const activeFrame = useMemo(() => {
+    if (focusedFrameId) {
+      return frames.find((f) => f.id === focusedFrameId) ?? frames[0] ?? null;
+    }
+    return frames[0] ?? null;
+  }, [frames, focusedFrameId]);
+
+  const activeDeviceIcon =
+    activeFrame && activeFrame.width <= 520 ? 'lucide:smartphone' : 'lucide:monitor';
+
+  const isOverview = canvasViewMode === 'overview';
+  const isSingleFit = canvasViewMode === 'single' && singleFitMode === 'fit';
+  const isSingleFill = canvasViewMode === 'single' && singleFitMode === 'fill';
 
   return (
-    <div className="inline-flex h-[34px] items-center gap-1.5 rounded-full border border-border bg-surface pr-2.5 pl-3 shadow-[0_2px_6px_rgba(17,19,24,0.045),0_8px_20px_rgba(17,19,24,0.05)]">
+    <div
+      role="toolbar"
+      aria-label="Canvas controls"
+      onPointerDown={(e) => e.stopPropagation()}
+      className="inline-flex h-[38px] items-center gap-1.5 rounded-full border border-slate-900/[0.08] bg-white/95 px-2 text-[#151923] shadow-[0_10px_28px_-8px_rgba(15,26,48,0.14),0_2px_6px_rgba(15,23,42,0.05)] backdrop-blur-xl"
+    >
+      {/* Left: Frame Selector Button with #2864eb monitor/device icon + bold frame title + chevron */}
       {frames.length > 0 ? (
         <Popover open={frameMenuOpen} onOpenChange={setFrameMenuOpen}>
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="inline-flex h-7 max-w-[160px] cursor-pointer items-center gap-1 rounded-lg px-1.5 text-[12.5px] font-medium text-foreground hover:bg-black/[0.045]"
+              className="inline-flex h-[30px] max-w-[176px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold text-[#151923] transition-colors hover:bg-[#eef1f6]"
             >
+              <Icon icon={activeDeviceIcon} className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
               <span className="truncate">{activeFrameLabel}</span>
               <Icon
                 icon="heroicons:chevron-down"
-                className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                className="h-3.5 w-3.5 shrink-0 text-[#7a8292]"
               />
             </button>
           </PopoverTrigger>
-          <PopoverContent align="center" className="w-64 rounded-2xl p-1.5">
+          <PopoverContent
+            align="start"
+            sideOffset={10}
+            className="w-60 rounded-[14px] border-slate-900/[0.085] bg-white/98 p-1.5 shadow-[0_14px_34px_-10px_rgba(15,26,48,0.16),0_2px_6px_rgba(15,23,42,0.05)]"
+          >
             <button
               type="button"
               onClick={() => {
                 onSendCanvasCommand({ cmd: 'set-view-mode', viewMode: 'overview' });
                 setFrameMenuOpen(false);
               }}
-              className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-[13.5px] ${
-                canvasViewMode === 'overview' && !focusedFrameId
-                  ? 'bg-[#e8f0fe] font-medium text-[#1a73e8]'
-                  : 'hover:bg-surface-hover'
+              className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[9px] px-2.5 py-1.5 text-[12.5px] transition-colors ${
+                isOverview && !focusedFrameId
+                  ? 'bg-[#eef3ff] font-semibold text-[#2864eb]'
+                  : 'text-[#181e29] hover:bg-[#f3f5f9]'
               }`}
             >
-              <span>{t('canvas.allFramesOverview')}</span>
-              <span className="text-[12px] tabular-nums opacity-75">{frames.length}</span>
-            </button>
-            <div className="my-1 h-px bg-border" />
-            {frames.map((frame) => {
-              const frameLocked = Boolean(artifactDetail?.locks?.frames.includes(frame.id));
-              return (
-                <button
-                  key={frame.id}
-                  type="button"
-                  onClick={() => {
-                    onSendCanvasCommand({ cmd: 'select-frame', frameId: frame.id });
-                    setFrameMenuOpen(false);
-                  }}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13.5px] ${
-                    focusedFrameId === frame.id
-                      ? 'bg-[#e8f0fe] font-medium text-[#1a73e8]'
-                      : 'hover:bg-surface-hover'
+              <span className="flex min-w-0 items-center gap-2">
+                <Icon
+                  icon="lucide:layout-grid"
+                  className={`h-3.5 w-3.5 shrink-0 ${
+                    isOverview && !focusedFrameId ? 'text-[#2864eb]' : 'text-[#6c7586]'
                   }`}
-                >
-                  <span className="truncate">{frame.title}</span>
-                  {frameLocked ? (
-                    <Icon icon="lucide:lock" className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-                  ) : null}
-                </button>
-              );
-            })}
+                />
+                <span className="truncate">{t('canvas.allFramesOverview')}</span>
+              </span>
+              <span className="text-[11px] tabular-nums text-[#8a93a4]">{frames.length}</span>
+            </button>
+            <div className="my-1 h-px bg-[#eef0f5]" />
+            <div className="ae-scroll-y max-h-60 space-y-0.5">
+              {frames.map((frame) => {
+                const frameLocked = Boolean(artifactDetail?.locks?.frames.includes(frame.id));
+                const isCurrent = focusedFrameId === frame.id;
+                const frameIcon =
+                  frame.width <= 520 ? 'lucide:smartphone' : 'lucide:monitor';
+                return (
+                  <button
+                    key={frame.id}
+                    type="button"
+                    onClick={() => {
+                      onSendCanvasCommand({ cmd: 'select-frame', frameId: frame.id });
+                      setFrameMenuOpen(false);
+                    }}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[9px] px-2.5 py-1.5 text-left text-[12.5px] transition-colors ${
+                      isCurrent
+                        ? 'bg-[#eef3ff] font-semibold text-[#2864eb]'
+                        : 'text-[#181e29] hover:bg-[#f3f5f9]'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Icon
+                        icon={frameIcon}
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          isCurrent ? 'text-[#2864eb]' : 'text-[#6c7586]'
+                        }`}
+                      />
+                      <span className="truncate">{frame.title}</span>
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      {frameLocked ? (
+                        <Icon icon="lucide:lock" className="h-3.5 w-3.5 text-amber-600" />
+                      ) : null}
+                      {isCurrent ? (
+                        <Icon icon="heroicons:check" className="h-3.5 w-3.5 text-[#2864eb]" />
+                      ) : null}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </PopoverContent>
         </Popover>
       ) : null}
 
-      <div className="inline-flex items-center rounded-[8px] bg-black/[0.05] p-0.5">
+      {/* View & Fit Segmented Capsule: [ ⊞ 网格总览 | ⛶ 适应 | ⤢ 填充 ] */}
+      <div
+        role="group"
+        className="inline-flex h-[30px] items-center gap-0.5 rounded-full bg-[#eef1f6] p-0.5"
+      >
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               type="button"
-              onClick={() => onSendCanvasCommand({ cmd: 'set-view-mode', viewMode: 'overview' })}
-              className={`inline-grid h-6 w-6.5 cursor-pointer place-items-center rounded-[6px] ${
-                canvasViewMode === 'overview'
-                  ? 'bg-surface text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
+              aria-pressed={isOverview}
               aria-label={t('canvas.canvasOverviewAria')}
+              onClick={() => onSendCanvasCommand({ cmd: 'set-view-mode', viewMode: 'overview' })}
+              className={`inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12px] transition-all ${
+                isOverview
+                  ? 'bg-white font-semibold text-[#151923] shadow-[0_1px_3px_rgba(15,26,48,0.1)]'
+                  : 'font-medium text-[#687285] hover:text-[#151923]'
+              }`}
             >
-              <Icon icon="heroicons:squares-2x2" className="h-3.5 w-3.5" />
+              <Icon icon="lucide:layout-grid" className="h-3.5 w-3.5 shrink-0" />
+              <span className="whitespace-nowrap">{t('canvas.gridOverview')}</span>
             </button>
           </TooltipTrigger>
           <TooltipContent>{t('canvas.canvasOverviewTooltip')}</TooltipContent>
@@ -134,275 +190,206 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
           <TooltipTrigger asChild>
             <button
               type="button"
-              onClick={() => onSendCanvasCommand({ cmd: 'set-view-mode', viewMode: 'single' })}
-              className={`inline-grid h-6 w-6.5 cursor-pointer place-items-center rounded-[6px] ${
-                canvasViewMode === 'single'
-                  ? 'bg-surface text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
+              aria-pressed={isSingleFit}
+              onClick={() => onSendCanvasCommand({ cmd: 'set-single-fit', fitMode: 'fit' })}
+              className={`inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12px] transition-all ${
+                isSingleFit
+                  ? 'bg-white font-semibold text-[#151923] shadow-[0_1px_3px_rgba(15,26,48,0.1)]'
+                  : 'font-medium text-[#687285] hover:text-[#151923]'
               }`}
-              aria-label={t('canvas.singlePageAria')}
             >
-              <Icon icon="heroicons:stop" className="h-3.5 w-3.5" />
+              <Icon icon="lucide:scan" className="h-3.5 w-3.5 shrink-0" />
+              <span className="whitespace-nowrap">{t('canvas.fit')}</span>
             </button>
           </TooltipTrigger>
-          <TooltipContent>{t('canvas.singlePageTooltip')}</TooltipContent>
+          <TooltipContent>{t('canvas.fitArtboard')}</TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-pressed={isSingleFill}
+              onClick={() => onSendCanvasCommand({ cmd: 'set-single-fit', fitMode: 'fill' })}
+              className={`inline-flex h-[26px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12px] transition-all ${
+                isSingleFill
+                  ? 'bg-white font-semibold text-[#151923] shadow-[0_1px_3px_rgba(15,26,48,0.1)]'
+                  : 'font-medium text-[#687285] hover:text-[#151923]'
+              }`}
+            >
+              <Icon icon="lucide:maximize-2" className="h-3 w-3 shrink-0" />
+              <span className="whitespace-nowrap">{t('canvas.fill')}</span>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{t('canvas.fillViewport')}</TooltipContent>
         </Tooltip>
       </div>
 
-      <div className="mx-0.5 h-3.5 w-px bg-border" />
+      <div className="mx-0.5 h-4 w-px bg-slate-900/[0.09]" />
 
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            onClick={() => onSelectToolMode('interact')}
-            className={`inline-grid h-6.5 w-6.5 cursor-pointer place-items-center rounded-[8px] transition-colors ${
-              toolMode === 'interact'
-                ? 'bg-[#e8f0fe] text-[#1a73e8]'
-                : 'text-foreground hover:bg-black/[0.055]'
-            }`}
-            aria-label={t('canvas.browseToolAria')}
-          >
-            <Icon icon="lucide:mouse-pointer-2" className="h-3.5 w-3.5" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent>{t('canvas.selectTooltip')}</TooltipContent>
-      </Tooltip>
+      {/* Tool Modes: circular #2864eb solid active button */}
+      <div className="inline-flex items-center gap-0.5">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-pressed={toolMode === 'interact'}
+              aria-label={t('canvas.browseToolAria')}
+              onClick={() => onSelectToolMode('interact')}
+              className={`inline-grid h-[28px] w-[28px] cursor-pointer place-items-center rounded-full transition-all ${
+                toolMode === 'interact'
+                  ? 'bg-[#2864eb] text-white shadow-[0_2px_7px_rgba(40,100,235,0.36)]'
+                  : 'text-[#4b5568] hover:bg-[#eef1f6] hover:text-[#151923]'
+              }`}
+            >
+              <Icon icon="lucide:mouse-pointer-2" className="h-3.5 w-3.5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{t('canvas.selectTooltip')}</TooltipContent>
+        </Tooltip>
 
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            onClick={() => onSelectToolMode('hand')}
-            className={`inline-grid h-6.5 w-6.5 cursor-pointer place-items-center rounded-[8px] transition-colors ${
-              toolMode === 'hand'
-                ? 'bg-[#e8f0fe] text-[#1a73e8]'
-                : 'text-foreground hover:bg-black/[0.055]'
-            }`}
-            aria-label={t('canvas.handToolAria')}
-          >
-            <Icon icon="lucide:hand" className="h-3.5 w-3.5" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent>{t('canvas.panTooltip')}</TooltipContent>
-      </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-pressed={toolMode === 'hand'}
+              aria-label={t('canvas.handToolAria')}
+              onClick={() => onSelectToolMode('hand')}
+              className={`inline-grid h-[28px] w-[28px] cursor-pointer place-items-center rounded-full transition-all ${
+                toolMode === 'hand'
+                  ? 'bg-[#2864eb] text-white shadow-[0_2px_7px_rgba(40,100,235,0.36)]'
+                  : 'text-[#4b5568] hover:bg-[#eef1f6] hover:text-[#151923]'
+              }`}
+            >
+              <Icon icon="lucide:hand" className="h-3.5 w-3.5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{t('canvas.panTooltip')}</TooltipContent>
+        </Tooltip>
 
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            onClick={() => onSelectToolMode('comment')}
-            className={`inline-grid h-6.5 w-6.5 cursor-pointer place-items-center rounded-[8px] transition-colors ${
-              toolMode === 'comment'
-                ? 'bg-[#e8f0fe] text-[#1a73e8]'
-                : 'text-foreground hover:bg-black/[0.055]'
-            }`}
-            aria-label={t('canvas.commentToolAria')}
-          >
-            <Icon icon="lucide:message-circle" className="h-3.5 w-3.5" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent>{t('canvas.addCommentTooltip')}</TooltipContent>
-      </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-pressed={toolMode === 'comment'}
+              aria-label={t('canvas.commentToolAria')}
+              onClick={() => onSelectToolMode('comment')}
+              className={`inline-grid h-[28px] w-[28px] cursor-pointer place-items-center rounded-full transition-all ${
+                toolMode === 'comment'
+                  ? 'bg-[#2864eb] text-white shadow-[0_2px_7px_rgba(40,100,235,0.36)]'
+                  : 'text-[#4b5568] hover:bg-[#eef1f6] hover:text-[#151923]'
+              }`}
+            >
+              <Icon icon="lucide:message-circle" className="h-3.5 w-3.5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{t('canvas.addCommentTooltip')}</TooltipContent>
+        </Tooltip>
+      </div>
 
+      {/* History: [ ↶ 撤销 | ↷ 重做 ] */}
       {!isDesignSystem ? (
         <>
-          <div className="mx-0.5 h-3.5 w-px bg-border" />
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                disabled={historyCounts.undo === 0 || isArtifactLocked}
-                onClick={() => onHistoryAction('undo')}
-                className={`inline-grid h-6.5 w-6.5 place-items-center rounded-[8px] transition-colors ${
-                  historyCounts.undo === 0 || isArtifactLocked
-                    ? 'cursor-default text-subtle-foreground/45'
-                    : 'cursor-pointer text-foreground hover:bg-black/[0.055]'
-                }`}
-                aria-label={t('canvas.undoAria')}
-              >
-                <Icon icon="lucide:undo-2" className="h-3.5 w-3.5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {t('canvas.undoTooltip', { shortcut: getShortcutLabel('undo') })}
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                disabled={historyCounts.redo === 0 || isArtifactLocked}
-                onClick={() => onHistoryAction('redo')}
-                className={`inline-grid h-6.5 w-6.5 place-items-center rounded-[8px] transition-colors ${
-                  historyCounts.redo === 0 || isArtifactLocked
-                    ? 'cursor-default text-subtle-foreground/45'
-                    : 'cursor-pointer text-foreground hover:bg-black/[0.055]'
-                }`}
-                aria-label={t('canvas.redoAria')}
-              >
-                <Icon icon="lucide:redo-2" className="h-3.5 w-3.5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {t('canvas.redoTooltip', { shortcut: getShortcutLabel('redo') })}
-            </TooltipContent>
-          </Tooltip>
-        </>
-      ) : null}
+          <div className="mx-0.5 h-4 w-px bg-slate-900/[0.09]" />
+          <div className="inline-flex items-center gap-0.5">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  disabled={historyCounts.undo === 0 || isArtifactLocked}
+                  onClick={() => onHistoryAction('undo')}
+                  aria-label={t('canvas.undoAria')}
+                  className={`inline-grid h-[28px] w-[28px] place-items-center rounded-full transition-colors ${
+                    historyCounts.undo === 0 || isArtifactLocked
+                      ? 'cursor-default text-[#b0b8c7]'
+                      : 'cursor-pointer text-[#4b5568] hover:bg-[#eef1f6] hover:text-[#151923]'
+                  }`}
+                >
+                  <Icon icon="lucide:undo-2" className="h-3.5 w-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {t('canvas.undoTooltip', { shortcut: getShortcutLabel('undo') })}
+              </TooltipContent>
+            </Tooltip>
 
-      <div className="mx-0.5 h-3.5 w-px bg-border" />
-
-      {canvasViewMode === 'single' ? (
-        <>
-          <div className="inline-flex items-center rounded-[8px] bg-black/[0.05] p-0.5">
-            <button
-              type="button"
-              onClick={() => onSendCanvasCommand({ cmd: 'set-single-fit', fitMode: 'fill' })}
-              className={`h-5.5 cursor-pointer rounded-[6px] px-2 text-[11.5px] font-medium transition-all ${
-                singleFitMode === 'fill'
-                  ? 'bg-surface text-[#1a73e8] shadow-xs ring-1 ring-[#1a73e8]/35'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {t('canvas.fill')}
-            </button>
-            <button
-              type="button"
-              onClick={() => onSendCanvasCommand({ cmd: 'set-single-fit', fitMode: 'fit' })}
-              className={`h-5.5 cursor-pointer rounded-[6px] px-2 text-[11.5px] font-medium transition-all ${
-                singleFitMode === 'fit'
-                  ? 'bg-surface text-[#1a73e8] shadow-xs ring-1 ring-[#1a73e8]/35'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {t('canvas.fit')}
-            </button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  disabled={historyCounts.redo === 0 || isArtifactLocked}
+                  onClick={() => onHistoryAction('redo')}
+                  aria-label={t('canvas.redoAria')}
+                  className={`inline-grid h-[28px] w-[28px] place-items-center rounded-full transition-colors ${
+                    historyCounts.redo === 0 || isArtifactLocked
+                      ? 'cursor-default text-[#b0b8c7]'
+                      : 'cursor-pointer text-[#4b5568] hover:bg-[#eef1f6] hover:text-[#151923]'
+                  }`}
+                >
+                  <Icon icon="lucide:redo-2" className="h-3.5 w-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {t('canvas.redoTooltip', { shortcut: getShortcutLabel('redo') })}
+              </TooltipContent>
+            </Tooltip>
           </div>
+        </>
+      ) : null}
 
+      <div className="mx-0.5 h-4 w-px bg-slate-900/[0.09]" />
+
+      {/* Play Prototype: [ ▶ 演示 ] (#2864eb play triangle + bold label) */}
+      <div className="inline-flex items-center gap-0.5">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-pressed={Boolean(playingFrameId)}
+              aria-label={
+                playingFrameId ? t('canvas.exitPlayAria') : t('canvas.playPrototypeAria')
+              }
+              onClick={() => onSendCanvasCommand({ cmd: 'toggle-play' })}
+              className={`inline-flex h-[28px] cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold transition-all ${
+                playingFrameId
+                  ? 'bg-[#2864eb] text-white shadow-[0_2px_7px_rgba(40,100,235,0.34)]'
+                  : 'text-[#151923] hover:bg-[#eef3ff]'
+              }`}
+            >
+              <Icon
+                icon={playingFrameId ? 'heroicons:stop-solid' : 'heroicons:play-solid'}
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  playingFrameId ? 'text-white' : 'text-[#2864eb]'
+                }`}
+              />
+              <span className="whitespace-nowrap">
+                {playingFrameId ? t('canvas.exitPlayLabel') : t('canvas.playLabel')}
+              </span>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {playingFrameId ? t('canvas.exitPlayTooltip') : t('canvas.playPrototypeTooltip')}
+          </TooltipContent>
+        </Tooltip>
+
+        {playingFrameId ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <button
                 type="button"
-                onClick={() => onSendCanvasCommand({ cmd: 'toggle-play' })}
-                className={`inline-grid h-6.5 w-6.5 cursor-pointer place-items-center rounded-[8px] transition-colors ${
-                  playingFrameId
-                    ? 'bg-[#e8f0fe] text-[#1a73e8]'
-                    : 'text-foreground hover:bg-black/[0.055]'
-                }`}
-                aria-label={
-                  playingFrameId ? t('canvas.exitPlayAria') : t('canvas.playPrototypeAria')
+                aria-label={t('canvas.replayAria')}
+                onClick={() =>
+                  onSendCanvasCommand({ cmd: 'replay-frame', frameId: playingFrameId })
                 }
+                className="inline-grid h-[28px] w-[28px] cursor-pointer place-items-center rounded-full text-[#4b5568] transition-colors hover:bg-[#eef3ff] hover:text-[#2864eb]"
               >
-                <Icon
-                  icon={playingFrameId ? 'lucide:square' : 'lucide:play'}
-                  className="h-3.5 w-3.5"
-                />
+                <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5" />
               </button>
             </TooltipTrigger>
-            <TooltipContent>
-              {playingFrameId ? t('canvas.exitPlayTooltip') : t('canvas.playPrototypeTooltip')}
-            </TooltipContent>
+            <TooltipContent>{t('canvas.replayTooltip')}</TooltipContent>
           </Tooltip>
-
-          <div className="mx-0.5 h-3.5 w-px bg-border" />
-        </>
-      ) : null}
-
-      <Popover open={zoomMenuOpen} onOpenChange={setZoomMenuOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className="inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-lg px-1.5 text-[12px] font-medium tabular-nums text-muted-foreground hover:bg-black/[0.045] hover:text-foreground"
-          >
-            <span>{Math.round(zoom * 100)}%</span>
-            <Icon icon="heroicons:chevron-down" className="h-3 w-3" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="center" className="w-44 rounded-xl p-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              onSendCanvasCommand({ cmd: 'zoom-in' });
-              setZoomMenuOpen(false);
-            }}
-            className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-[13.5px] hover:bg-surface-hover"
-          >
-            <span>{t('canvas.zoomIn')}</span>
-            <span className="text-[12px] text-subtle-foreground">+</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onSendCanvasCommand({ cmd: 'zoom-out' });
-              setZoomMenuOpen(false);
-            }}
-            className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-[13.5px] hover:bg-surface-hover"
-          >
-            <span>{t('canvas.zoomOut')}</span>
-            <span className="text-[12px] text-subtle-foreground">−</span>
-          </button>
-          {canvasViewMode === 'single' ? (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  onSendCanvasCommand({ cmd: 'set-single-fit', fitMode: 'fill' });
-                  setZoomMenuOpen(false);
-                }}
-                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-[13.5px] hover:bg-surface-hover"
-              >
-                <span>{t('canvas.fillViewport')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onSendCanvasCommand({ cmd: 'set-single-fit', fitMode: 'fit' });
-                  setZoomMenuOpen(false);
-                }}
-                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-[13.5px] hover:bg-surface-hover"
-              >
-                <span>{t('canvas.fitArtboard')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onSendCanvasCommand({ cmd: 'zoom-actual' });
-                  setZoomMenuOpen(false);
-                }}
-                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-[13.5px] hover:bg-surface-hover"
-              >
-                <span>100%</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  onSendCanvasCommand({ cmd: 'set-view-mode', viewMode: 'overview' });
-                  setZoomMenuOpen(false);
-                }}
-                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-[13.5px] hover:bg-surface-hover"
-              >
-                <span>{t('canvas.fitAll')}</span>
-                <span className="text-[12px] text-subtle-foreground">0</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onSendCanvasCommand({ cmd: 'set-view-mode', viewMode: 'single' });
-                  setZoomMenuOpen(false);
-                }}
-                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-[13.5px] hover:bg-surface-hover"
-              >
-                <span>{t('canvas.singlePage')}</span>
-                <span className="text-[12px] text-subtle-foreground">1</span>
-              </button>
-            </>
-          )}
-        </PopoverContent>
-      </Popover>
+        ) : null}
+      </div>
     </div>
   );
 };

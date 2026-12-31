@@ -75,12 +75,12 @@ const MenuItemRow: React.FC<MenuItemRowProps> = ({
     role="menuitem"
     disabled={disabled}
     onClick={onClick}
-    className={`flex w-full items-center justify-between gap-5 rounded-[8px] px-2.5 py-[6px] text-left text-[13px] leading-[1.3] transition-colors ${
+    className={`flex w-full items-center justify-between gap-5 rounded-[8px] px-2.5 py-[6px] text-left text-[12.5px] leading-[1.3] transition-colors ${
       disabled
-        ? 'cursor-default text-subtle-foreground/60'
+        ? 'cursor-default text-[#9ba5b6]'
         : danger
           ? 'cursor-pointer text-red-600 hover:bg-red-500/[0.08]'
-          : 'cursor-pointer text-foreground hover:bg-black/[0.055]'
+          : 'cursor-pointer text-[#181e29] hover:bg-[#eef3ff] hover:text-[#2864eb]'
     }`}
   >
     <span className="truncate font-normal">{label}</span>
@@ -176,7 +176,7 @@ export const CanvasContextMenu: React.FC<CanvasContextMenuProps> = ({
       onClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}
       style={{ left: `${pos.left}px`, top: `${pos.top}px` }}
-      className="ae-glass ae-pop-in absolute z-40 max-h-[calc(100%-24px)] min-w-[232px] overflow-y-auto rounded-[14px] border border-border-strong bg-surface/98 p-1.5 text-foreground shadow-[var(--ae-shadow-pop)] backdrop-blur-md"
+      className="ae-pop-in absolute z-40 max-h-[calc(100%-24px)] min-w-[228px] overflow-y-auto rounded-[13px] border border-slate-900/[0.085] bg-white/98 p-1.5 text-[#181e29] shadow-[0_14px_34px_-8px_rgba(15,26,48,0.16),0_2px_6px_rgba(15,23,42,0.05)] backdrop-blur-xl"
     >
       {isMinimalLockedOrDs ? (
         <>
