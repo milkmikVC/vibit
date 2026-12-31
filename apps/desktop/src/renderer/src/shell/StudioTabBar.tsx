@@ -321,7 +321,7 @@ export const StudioTabBar: React.FC<StudioTabBarProps> = ({
                     aria-selected={isHomeActive}
                     aria-current={isHomeActive ? 'page' : undefined}
                     onClick={onSelectHome}
-                    className={`inline-flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-tl-[11px] pl-3.5 text-[13.5px] tracking-[-0.01em] ${
+                    className={`inline-flex h-full flex-1 cursor-pointer items-center gap-2 rounded-t-[11px] px-3.5 text-[13.5px] tracking-[-0.01em] whitespace-nowrap transition-colors duration-160 ${
                       isHomeActive ? 'font-semibold' : 'font-medium'
                     }`}
                   >
@@ -329,13 +329,13 @@ export const StudioTabBar: React.FC<StudioTabBarProps> = ({
                       viewBox="0 0 24 24"
                       fill="currentColor"
                       aria-hidden="true"
-                      className={`h-4 w-4 shrink-0 ${
+                      className={`h-4 w-4 shrink-0 transition-colors duration-160 ${
                         isHomeActive ? 'text-accent' : 'text-[#6c7585] dark:text-muted-foreground'
                       }`}
                     >
                       <path d="M17.49 3.76C17.84 3.76 18.18 3.95 18.39 4.22L18.52 4.44C18.64 4.62 18.66 4.97 18.71 5.18L19.15 7.05L19.67 9.29L20.38 12.26L20.87 14.39L21.2 15.79C21.35 16.43 21.51 17.05 21.64 17.69C21.69 17.96 21.78 18.22 21.8 18.5C21.81 18.63 21.79 18.76 21.75 18.89C21.68 19.16 21.48 19.45 21.24 19.59C20.87 19.8 20.09 19.88 19.66 19.98C19.25 20.07 18.83 20.21 18.41 20.24C17.97 20.26 17.55 19.99 17.37 19.6C17.26 19.37 17.23 19.11 17.17 18.86L16.72 16.99L14.88 9.17L14.3 6.72C14.22 6.38 14.03 5.73 14.05 5.4C14.1 4.53 14.84 4.34 15.54 4.18L16.47 3.97C16.8 3.9 17.14 3.77 17.49 3.76ZM3.37 3.81L6.61 3.81C7.15 3.81 7.75 4.41 7.75 4.95L7.75 19.08C7.75 19.64 7.2 20.22 6.63 20.22L3.33 20.22C3.3 20.22 3.23 20.19 3.2 20.18C2.72 20.08 2.3 19.66 2.23 19.18L2.2 19.05L2.2 4.92C2.2 4.42 2.79 3.81 3.29 3.81L3.37 3.81ZM9.97 3.8L12.36 3.8C12.86 3.8 13.47 4.37 13.47 4.88L13.47 19.16C13.47 19.71 12.85 20.23 12.32 20.23L9.97 20.23C9.45 20.23 8.84 19.69 8.84 19.16L8.84 4.88C8.84 4.35 9.46 3.8 9.97 3.8ZM3.36 7.08C3.35 7.36 3.58 7.67 3.88 7.67L6.04 7.67C6.34 7.67 6.61 7.42 6.61 7.12C6.61 6.83 6.34 6.55 6.04 6.55L3.88 6.55C3.61 6.55 3.36 6.82 3.36 7.08Z" />
                     </svg>
-                    <span className="truncate">{t('tabs.homeTab')}</span>
+                    <span className="whitespace-nowrap">{t('tabs.homeTab')}</span>
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -386,13 +386,13 @@ export const StudioTabBar: React.FC<StudioTabBarProps> = ({
                   }`}
                 >
                   <div
-                    className={`flex h-full min-w-0 flex-1 items-center gap-2 pl-3.5 text-[13.5px] tracking-[-0.01em] ${
+                    className={`flex h-full min-w-0 flex-1 items-center gap-2 pl-3.5 text-[13.5px] tracking-[-0.01em] transition-colors duration-160 ${
                       isActive ? 'font-semibold' : 'font-medium'
                     }`}
                   >
                     <Icon
                       icon={visual.icon}
-                      className={`h-4 w-4 shrink-0 ${
+                      className={`h-4 w-4 shrink-0 transition-colors duration-160 ${
                         isActive
                           ? visual.iconColorClass
                           : 'text-[#6c7585] group-hover:text-foreground dark:text-muted-foreground'
@@ -434,10 +434,10 @@ export const StudioTabBar: React.FC<StudioTabBarProps> = ({
                           e.stopPropagation();
                           onCloseTab(tab.key);
                         }}
-                        className={`inline-grid h-[21px] w-[21px] shrink-0 cursor-pointer place-items-center rounded-full transition-all hover:bg-[#152345]/[0.09] hover:text-foreground ${
+                        className={`inline-grid h-[21px] w-[21px] shrink-0 cursor-pointer place-items-center rounded-full transition-[opacity,background-color,color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#152345]/[0.09] hover:text-foreground active:scale-92 ${
                           isActive
                             ? 'text-[#67707b] opacity-90 hover:opacity-100'
-                            : 'text-[#818a99] opacity-42 group-hover:opacity-100 focus-visible:opacity-100'
+                            : 'text-[#818a99] opacity-38 group-hover:opacity-100 focus-visible:opacity-100'
                         }`}
                       >
                         <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />

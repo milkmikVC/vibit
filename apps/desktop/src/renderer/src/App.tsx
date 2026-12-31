@@ -4174,28 +4174,13 @@ export const App: React.FC = () => {
 
   const visibleAgentActivity = useMemo(() => {
     if (!agentActivity) return null;
-    if (
-      dismissedActivityKey &&
-      dismissedActivityKey === `${agentActivity.id}:${agentActivity.phase}`
-    ) {
-      return null;
-    }
-    return agentActivity;
+    return dismissedActivityKey === `${agentActivity.id}:${agentActivity.phase}` ? null : agentActivity;
   }, [agentActivity, dismissedActivityKey]);
 
   const activeCanvasActivity = useMemo(() => {
-    if (!visibleAgentActivity || !selectedProjectId || !selectedArtifactId) {
-      return null;
-    }
-    if (visibleAgentActivity.projectId !== selectedProjectId) {
-      return null;
-    }
-    if (
-      visibleAgentActivity.artifactId &&
-      visibleAgentActivity.artifactId !== selectedArtifactId
-    ) {
-      return null;
-    }
+    if (!visibleAgentActivity || !selectedProjectId || !selectedArtifactId) return null;
+    if (visibleAgentActivity.projectId !== selectedProjectId) return null;
+    if (visibleAgentActivity.artifactId && visibleAgentActivity.artifactId !== selectedArtifactId) return null;
     return visibleAgentActivity;
   }, [visibleAgentActivity, selectedProjectId, selectedArtifactId]);
 
@@ -4311,15 +4296,18 @@ export const App: React.FC = () => {
     );
   }
 
+  const activeExportFrame =
+    (focusedFrameId ? frames.find((f) => f.id === focusedFrameId) : frames[0]) ?? frames[0] ?? null;
   const ActiveCustomWorkbench = isCustomWorkbenchKind(activeArtifactKind)
     ? getWorkbenchComponent(activeArtifactKind)
     : null;
-
+  const isFloatingDesignCanvas = !ActiveCustomWorkbench && activeArtifactKind === 'design';
   const hasCanvasRightInspector = Boolean(
     !ActiveCustomWorkbench &&
       artifactDetail &&
       currentProject &&
-      (propertiesOpen || notesOpen || (isDesignSystemArtifact && dsSidebarOpen)),
+      isDesignSystemArtifact &&
+      (propertiesOpen || notesOpen || dsSidebarOpen),
   );
 
   const renderNotesDrawer = () =>
@@ -4339,19 +4327,63 @@ export const App: React.FC = () => {
         onClose={() => setNotesOpen(false)}
         onSelectComment={(comment) => {
           setHighlightedCommentId(comment.id);
-          if (comment.anchor.frameId) {
-            sendCanvasCommand({ cmd: 'focus-frame', frameId: comment.anchor.frameId });
-          }
+          if (comment.anchor.frameId) sendCanvasCommand({ cmd: 'focus-frame', frameId: comment.anchor.frameId });
         }}
         onToggleCommentStatus={handleToggleCommentStatus}
         onDeleteComment={handleDeleteComment}
         onReplyOrCreate={
-          artifactDetail.comments.length === 0
-            ? ({ anchor, body }) => handleCreateComment(anchor, body)
-            : undefined
+          artifactDetail.comments.length === 0 ? ({ anchor, body }) => handleCreateComment(anchor, body) : undefined
         }
       />
     ) : null;
+
+  const renderPropertiesDrawer = () => (
+    <PropertiesDrawer
+      selection={selectedElement}
+      artifactLocked={isArtifactLocked}
+      saveState={saveState}
+      saveError={saveError}
+      workspaceFonts={workspaceFonts}
+      pageFonts={pageFonts}
+      systemFonts={systemFonts}
+      fontsLoading={fontsLoading}
+      preferredTab={preferredDrawerTab.tab}
+      preferredTabSeq={preferredDrawerTab.seq}
+      tweaks={{
+        tweakState: tweaksController.tweakState,
+        schema: tweaksController.tweakSchema,
+        locked: isArtifactLocked,
+        saveState: tweaksController.tweakSaveState,
+        saveError: tweaksController.tweakSaveError,
+        conflicts: tweaksController.tweakConflicts,
+        onSetTweaks: tweaksController.setTweaks,
+        onResetTweaks: tweaksController.resetTweaks,
+        onResolveConflict: tweaksController.resolveConflict,
+        onDismissDeletedConflict: tweaksController.dismissDeletedConflict,
+        onDismissIncompatibleOverride: tweaksController.dismissIncompatibleOverride,
+        onReplay: () => sendCanvasCommand({ cmd: 'replay-frame', frameId: playingFrameId ?? focusedFrameId }),
+        onRetrySave: tweaksController.retrySaveTweaks,
+      }}
+      onApplyStyle={handleApplyElementStyle}
+      onPreviewStyle={handlePreviewElementStyle}
+      onExportWorkspaceFont={handleExportWorkspaceFont}
+      onRemoveWorkspaceFont={handleRemoveWorkspaceFont}
+      onResetElement={handleResetElementStyle}
+      onToggleLock={
+        selectedElement
+          ? () =>
+              void handleToggleElementLock({
+                frameId: selectedElement.frameId,
+                selector: selectedElement.selector,
+                dcId: selectedElement.dcId,
+                label: selectedElement.label,
+              })
+          : undefined
+      }
+      onRetrySave={() => void persistLatestHtml()}
+      onClose={() => setPropertiesOpen(false)}
+    />
+  );
 
   const topbarWorkbench =
     viewMode !== 'home'
@@ -4365,24 +4397,21 @@ export const App: React.FC = () => {
           isArtifactLocked,
           dsSidebarOpen,
           onToggleDsSidebar: () => {
-            if (propertiesOpen || notesOpen) {
-              setPropertiesOpen(false);
-              setNotesOpen(false);
-              setDsSidebarOpen(true);
-            } else {
-              setDsSidebarOpen((v) => !v);
-            }
+            if (propertiesOpen || notesOpen) { setPropertiesOpen(false); setNotesOpen(false); setDsSidebarOpen(true); }
+            else setDsSidebarOpen((v) => !v);
           },
           onOpenArtifactTab: handleOpenArtifactFromHome,
           onUpdateArtifactRefs: handleUpdateArtifactRefs,
-          onSyncOutdatedRef: (item: NonNullable<typeof linkedAssets>['outdatedRefs'][number]) =>
-            handleSyncOutdatedRefs([item]),
+          onSyncOutdatedRef: (item: NonNullable<typeof linkedAssets>['outdatedRefs'][number]) => handleSyncOutdatedRefs([item]),
           onSyncAllOutdatedRefs: handleSyncOutdatedRefs,
           onToggleArtifactLock: () => {
             const target = artifactDetail?.meta ?? currentArtifactMeta;
             if (currentProject && target) void handleToggleArtifactLock(currentProject.id, target);
           },
           framesCount: Math.max(1, frames.length),
+          activeFrameLabel,
+          activeFrameWidth: activeExportFrame?.width,
+          activeFrameHeight: activeExportFrame?.height,
           exporting,
           exportProgress,
           onExportCanvas: (format: ExportFormat) => handleExportArtifact(format),
@@ -4396,12 +4425,7 @@ export const App: React.FC = () => {
           notesOpen,
           openCommentsCount,
           showOpenComments,
-          onToggleNotes: () =>
-            setNotesOpen((prev) => {
-              const next = !prev;
-              if (next) setPropertiesOpen(false);
-              return next;
-            }),
+          onToggleNotes: () => setNotesOpen((prev) => { if (!prev) setPropertiesOpen(false); return !prev; }),
         }
       : null;
 
@@ -4478,11 +4502,7 @@ export const App: React.FC = () => {
         ) : (
           <main className="ae-window-stage ae-layered-workspace relative flex min-h-0 flex-1 overflow-hidden">
             {exportNotice || canvasNotice ? (
-              <div
-                className={`ae-glass ae-toast-in pointer-events-none absolute left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border-strong px-3.5 py-1.5 text-[12px] font-medium text-foreground shadow-lg ${
-                  !ActiveCustomWorkbench && artifactDetail && !activeDsDoc ? 'top-15' : 'top-3.5'
-                }`}
-              >
+              <div className="ae-glass ae-toast-in pointer-events-none absolute top-3.5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border-strong px-3.5 py-1.5 text-[12px] font-medium text-foreground shadow-lg">
                 <Icon
                   icon={exportNotice ? 'heroicons:check-circle' : 'lucide:lock'}
                   className={`h-4 w-4 ${exportNotice ? 'text-success' : 'text-amber-600'}`}
@@ -4557,7 +4577,7 @@ export const App: React.FC = () => {
                   }`}
                 >
                   {!activeDsDoc ? (
-                    <div className="pointer-events-auto absolute top-3.5 left-1/2 z-20 -translate-x-1/2">
+                    <div className="pointer-events-auto absolute bottom-5 left-1/2 z-20 -translate-x-1/2">
                       <CanvasCapsuleToolbar
                         artifactDetail={artifactDetail as PolymorphicArtifactDetail}
                         isDesignSystem={isDesignSystemArtifact}
@@ -4711,61 +4731,17 @@ export const App: React.FC = () => {
                       }
                     />
                   ) : null}
+                  {isFloatingDesignCanvas && (propertiesOpen || notesOpen) ? (
+                    <div className="ae-floating-canvas-drawer pointer-events-auto absolute top-3 right-3 bottom-3 z-25 flex w-[316px] max-w-[calc(100vw-24px)] flex-col">
+                      {propertiesOpen ? renderPropertiesDrawer() : renderNotesDrawer()}
+                    </div>
+                  ) : null}
                 </div>
 
                 {hasCanvasRightInspector ? (
                   <div className="ae-layered-inspector">
                     {propertiesOpen ? (
-                      <PropertiesDrawer
-                        selection={selectedElement}
-                        artifactLocked={isArtifactLocked}
-                        saveState={saveState}
-                        saveError={saveError}
-                        workspaceFonts={workspaceFonts}
-                        pageFonts={pageFonts}
-                        systemFonts={systemFonts}
-                        fontsLoading={fontsLoading}
-                        preferredTab={preferredDrawerTab.tab}
-                        preferredTabSeq={preferredDrawerTab.seq}
-                        tweaks={{
-                          tweakState: tweaksController.tweakState,
-                          schema: tweaksController.tweakSchema,
-                          locked: isArtifactLocked,
-                          saveState: tweaksController.tweakSaveState,
-                          saveError: tweaksController.tweakSaveError,
-                          conflicts: tweaksController.tweakConflicts,
-                          onSetTweaks: tweaksController.setTweaks,
-                          onResetTweaks: tweaksController.resetTweaks,
-                          onResolveConflict: tweaksController.resolveConflict,
-                          onDismissDeletedConflict: tweaksController.dismissDeletedConflict,
-                          onDismissIncompatibleOverride:
-                            tweaksController.dismissIncompatibleOverride,
-                          onReplay: () =>
-                            sendCanvasCommand({
-                              cmd: 'replay-frame',
-                              frameId: playingFrameId ?? focusedFrameId,
-                            }),
-                          onRetrySave: tweaksController.retrySaveTweaks,
-                        }}
-                        onApplyStyle={handleApplyElementStyle}
-                        onPreviewStyle={handlePreviewElementStyle}
-                        onExportWorkspaceFont={handleExportWorkspaceFont}
-                        onRemoveWorkspaceFont={handleRemoveWorkspaceFont}
-                        onResetElement={handleResetElementStyle}
-                        onToggleLock={
-                          selectedElement
-                            ? () =>
-                                void handleToggleElementLock({
-                                  frameId: selectedElement.frameId,
-                                  selector: selectedElement.selector,
-                                  dcId: selectedElement.dcId,
-                                  label: selectedElement.label,
-                                })
-                            : undefined
-                        }
-                        onRetrySave={() => void persistLatestHtml()}
-                        onClose={() => setPropertiesOpen(false)}
-                      />
+                      renderPropertiesDrawer()
                     ) : notesOpen ? (
                       renderNotesDrawer()
                     ) : isDesignSystemArtifact && dsSidebarOpen ? (
@@ -4798,21 +4774,26 @@ export const App: React.FC = () => {
           projects={projects}
           initialFile={droppedImportFile}
           defaultProjectId={selectedProjectId ?? projects[0]?.id ?? null}
-          onClose={() => {
-            setImportOpen(false);
-            setDroppedImportFile(null);
-          }}
+          onClose={() => { setImportOpen(false); setDroppedImportFile(null); }}
           onImport={handleImportSubmit}
         />
         <BrowserCaptureDialog
           open={captureOpen}
           daemonPort={daemonInfo?.port}
+          onAddCapture={(input) => {
+            const proj = currentProject ?? projects[0];
+            const target = proj
+              ? { projectId: proj.id }
+              : { projectId: 'captured-pages', createName: t('home.defaultProjectTitle') };
+            return handleImportSubmit(target, input);
+          }}
           onClose={() => setCaptureOpen(false)}
         />
         <AiHostsSetupDialog
           open={setupOpen}
           hosts={hostsStatus}
           diagnostics={daemonDiagnostics}
+          currentProjectName={currentProject?.name ?? projects[0]?.name ?? null}
           checking={setupChecking}
           installingHost={installingHost}
           uninstallingHost={uninstallingHost}

@@ -7,6 +7,7 @@ import type {
   AiHostsIntegrationStatus,
   DaemonDiagnostics,
 } from '@antielement/shared';
+import { APP_VERSION } from '@antielement/shared/version';
 import { useI18n } from '../i18n';
 import { isWindowsPlatform } from '../lib/platform';
 
@@ -14,6 +15,7 @@ interface AiHostsSetupDialogProps {
   open: boolean;
   hosts: AiHostsIntegrationStatus | null;
   diagnostics: DaemonDiagnostics | null;
+  currentProjectName?: string | null;
   checking: boolean;
   installingHost: AiHostId | null;
   uninstallingHost: AiHostId | null;
@@ -37,21 +39,21 @@ interface QuickPromptRow {
 function getHostStateVisual(
   status: AiHostIntegrationStatus | null | undefined,
   t: ReturnType<typeof useI18n>['t'],
-): { dotClass: string; textClass: string; pillClass: string; label: string } {
+): { dotClass: string; textClass: string; label: string; isOnline: boolean } {
   const state: AiHostConnectionState = status?.state ?? 'not-installed';
   if (state === 'connected') {
     return status?.pluginOutdated
       ? {
           dotClass: 'bg-amber-500',
           textClass: 'text-amber-700',
-          pillClass: 'bg-amber-500/10 text-amber-700',
           label: t('setup.badgeConnected'),
+          isOnline: true,
         }
       : {
-          dotClass: 'bg-[#16804d]',
-          textClass: 'text-[#16804d]',
-          pillClass: 'bg-[#16804d]/10 text-[#16804d]',
+          dotClass: 'bg-[#158755]',
+          textClass: 'text-[#158755]',
           label: t('setup.badgeConnected'),
+          isOnline: true,
         };
   }
   if (state === 'configured') {
@@ -59,37 +61,37 @@ function getHostStateVisual(
       ? {
           dotClass: 'bg-amber-500',
           textClass: 'text-amber-700',
-          pillClass: 'bg-amber-500/10 text-amber-700',
-          label: t('setup.badgeReady'),
+          label: t('setup.badgeConnected'),
+          isOnline: true,
         }
       : {
-          dotClass: 'bg-[#16804d]',
-          textClass: 'text-[#16804d]',
-          pillClass: 'bg-[#16804d]/10 text-[#16804d]',
-          label: t('setup.badgeReady'),
+          dotClass: 'bg-[#158755]',
+          textClass: 'text-[#158755]',
+          label: t('setup.badgeConnected'),
+          isOnline: true,
         };
   }
   if (state === 'needs-restart') {
     return {
       dotClass: 'bg-amber-500',
       textClass: 'text-amber-700',
-      pillClass: 'bg-amber-500/10 text-amber-700',
       label: t('setup.badgeNeedsRestart'),
+      isOnline: false,
     };
   }
   if (state === 'disabled') {
     return {
       dotClass: 'bg-amber-500',
       textClass: 'text-amber-700',
-      pillClass: 'bg-amber-500/10 text-amber-700',
       label: t('setup.badgeDisabled'),
+      isOnline: false,
     };
   }
   return {
-    dotClass: 'bg-[#2864eb]',
+    dotClass: 'bg-[#949db0]',
     textClass: 'text-[#767f90]',
-    pillClass: 'bg-[#eef3ff] text-[#2864eb]',
     label: t('setup.badgeNotInstalled'),
+    isOnline: false,
   };
 }
 
@@ -97,6 +99,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
   open,
   hosts,
   diagnostics,
+  currentProjectName = null,
   checking,
   installingHost,
   uninstallingHost,
@@ -109,8 +112,9 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
   onRestartDaemon,
   onClose,
 }) => {
-  const { t } = useI18n();
-  const [activeHost, setActiveHost] = useState<AiHostId>('antigravity');
+  const { locale, t } = useI18n();
+  const isZh = locale === 'zh-CN';
+  const [activeHost, setActiveHost] = useState<AiHostId>('codex');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [preparingCodexManual, setPreparingCodexManual] = useState(false);
   const [codexManualError, setCodexManualError] = useState<string | null>(null);
@@ -118,46 +122,28 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
 
   const agyStatus = hosts?.antigravity ?? null;
   const codexStatus = hosts?.codex ?? null;
-  const status = activeHost === 'codex' ? codexStatus : agyStatus;
-  const state: AiHostConnectionState = status?.state ?? 'not-installed';
-
-  const isInstallingCurrent = installingHost === activeHost;
-  const isUninstallingCurrent = uninstallingHost === activeHost;
   const isBusy =
     checking || installingHost !== null || uninstallingHost !== null || restartingDaemon;
 
   useEffect(() => {
-    if (!open) {
-      return;
-    }
+    if (!open) return;
     setCopiedKey(null);
     setPreparingCodexManual(false);
     setCodexManualError(null);
-    setDiagnosticsOpen(
-      Boolean(diagnostics?.protocolOutdated || diagnostics?.ownership === 'disconnected'),
-    );
-    if (
-      hosts &&
-      !hosts.antigravity.pluginInstalled &&
-      (hosts.codex.pluginInstalled || hosts.codex.cliPath)
-    ) {
-      setActiveHost('codex');
-    }
-  }, [open]);
+    setDiagnosticsOpen(Boolean(diagnostics?.protocolOutdated));
+  }, [open, diagnostics?.protocolOutdated]);
 
   useEffect(() => {
-    if (!open) {
-      return;
-    }
+    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !installingHost && !uninstallingHost && !restartingDaemon) {
         e.preventDefault();
         onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, installingHost, uninstallingHost, restartingDaemon, onClose]);
 
   const antigravityPrompts = useMemo<QuickPromptRow[]>(
     () => [
@@ -207,8 +193,6 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
     [t],
   );
 
-  const quickPrompts = activeHost === 'codex' ? codexPrompts : antigravityPrompts;
-
   const antigravityManualPrompt = useMemo(() => {
     const isWin = isWindowsPlatform();
     const pluginDir =
@@ -256,14 +240,12 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
         setCopiedKey((prev) => (prev === key ? null : prev));
       }, 2000);
     } catch {
-      // Clipboard blocked or unavailable.
+      // Clipboard unavailable
     }
   };
 
   const handleCopyCodexManualCli = async () => {
-    if (preparingCodexManual) {
-      return;
-    }
+    if (preparingCodexManual) return;
     setCodexManualError(null);
     if (!window.antielement?.prepareCodexMarketplace) {
       await copyText('codex-manual-cli', codexManualCliCommand);
@@ -287,109 +269,58 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
     }
   };
 
-  const activeBadge = getHostStateVisual(status, t);
+  const daemonOnline = Boolean(diagnostics?.port && diagnostics.ownership !== 'disconnected');
+  const activePrompts = activeHost === 'codex' ? codexPrompts : antigravityPrompts;
+  const focusedStatus = activeHost === 'codex' ? codexStatus : agyStatus;
+  const focusedState: AiHostConnectionState = focusedStatus?.state ?? 'not-installed';
 
-  const renderQuickPromptsList = (hintText: string) => (
-    <div className="space-y-2">
-      <p className="text-[12px] text-[#707784]">{hintText}</p>
-      <div className="space-y-1.5">
-        {quickPrompts.map((item) => {
-          const isCopied = copiedKey === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => void copyText(item.id, item.prompt)}
-              className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[11px] bg-[#f5f7fb] px-3.5 py-2.5 text-left transition-colors hover:bg-[#eef3ff]/75"
-            >
-              <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-[#15171d]">{item.title}</div>
-                <div className="mt-0.5 truncate text-[11.5px] text-[#707784]">{item.preview}</div>
-              </div>
-              <span
-                className={`inline-flex shrink-0 items-center gap-1 rounded-[7px] px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                  isCopied
-                    ? 'bg-[#eef3ff] text-[#2864eb]'
-                    : 'bg-white text-[#5c6577] shadow-2xs group-hover:text-[#2864eb]'
-                }`}
-              >
-                <Icon
-                  icon={isCopied ? 'heroicons:check' : 'heroicons:clipboard-document'}
-                  className="h-3 w-3"
-                />
-                <span>{isCopied ? t('common.copied') : t('common.copy')}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-
-  const renderVersionBanners = () => {
-    if (status?.pluginOutdated && status.pluginSourcePath) {
-      return (
-        <div className="flex items-center justify-between gap-2.5 rounded-[11px] border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-800">
-          <span className="truncate">
-            {t('setup.outdatedNotice', {
-              installed: status.pluginInstalledVersion ?? '',
-              bundled: status.pluginBundledVersion ?? '',
-            })}
-          </span>
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => void onInstallPlugin(activeHost)}
-            className="h-7 shrink-0 cursor-pointer rounded-[8px] bg-white px-2.5 text-[11.5px] font-medium text-[#15171d] shadow-2xs hover:bg-[#f3f5f9] disabled:opacity-45"
-          >
-            {isInstallingCurrent ? t('setup.updating') : t('setup.updateShort')}
-          </button>
-        </div>
-      );
-    }
-    if (status?.pluginAutoSyncedVersion) {
-      return (
-        <div className="flex items-center gap-2 rounded-[11px] bg-[#f5f7fb] px-3 py-2 text-[11.5px] text-[#5c6577]">
-          <Icon icon="heroicons:information-circle" className="h-4 w-4 shrink-0 text-[#2864eb]" />
-          <span>
-            {activeHost === 'codex'
-              ? t('setup.codexAutoSyncedNotice', { version: status.pluginAutoSyncedVersion })
-              : t('setup.autoSyncedNotice', { version: status.pluginAutoSyncedVersion })}
-          </span>
-        </div>
-      );
-    }
-    return null;
-  };
+  const hostRows: Array<{
+    id: AiHostId;
+    name: string;
+    icon: string;
+    tileClass: string;
+    hostStatus: AiHostIntegrationStatus | null;
+  }> = [
+    {
+      id: 'codex',
+      name: 'Codex',
+      icon: 'lucide:code-2',
+      tileClass: 'bg-[#181b22] text-white',
+      hostStatus: codexStatus,
+    },
+    {
+      id: 'antigravity',
+      name: 'Antigravity',
+      icon: 'lucide:sparkles',
+      tileClass: 'bg-[#edf2ff] text-[#2864eb]',
+      hostStatus: agyStatus,
+    },
+  ];
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="ae-hosts-dialog-title"
-      onClick={onClose}
-      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-[#0f172a]/28 p-4 backdrop-blur-[2px]"
+      onClick={() => {
+        if (!installingHost && !uninstallingHost && !restartingDaemon) {
+          onClose();
+        }
+      }}
+      className="ae-no-drag ae-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/24 p-4 backdrop-blur-[3px]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ae-dialog-in max-h-[90vh] w-full max-w-[508px] overflow-y-auto rounded-[20px] border border-[#0f172a]/[0.09] bg-white p-[22px] text-[#15171d] shadow-[0_24px_64px_-12px_rgba(15,26,48,0.20),0_3px_10px_rgba(15,23,42,0.06)]"
+        className="ae-dialog-in max-h-[90vh] w-[min(92vw,488px)] overflow-y-auto rounded-[22px] bg-white p-6 text-[#15171d] shadow-[0_24px_64px_-16px_rgba(15,26,48,0.22),0_2px_8px_rgba(15,23,42,0.06)]"
       >
-        {/* Header (.dialoghead) */}
-        <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-[#eef0f5] pb-3.5">
-          <div className="flex items-center gap-2.5">
-            <h2
-              id="ae-hosts-dialog-title"
-              className="text-[16.5px] font-semibold tracking-[-0.015em] text-[#15171d]"
-            >
-              {t('setup.dialogTitle')}
-            </h2>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${activeBadge.pillClass}`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${activeBadge.dotClass}`} />
-              <span>{activeBadge.label}</span>
-            </span>
-          </div>
+        {/* Header: AI 宿主 + × */}
+        <div className="flex items-center justify-between gap-3 border-b border-[#eef0f5] pb-3.5">
+          <h2
+            id="ae-hosts-dialog-title"
+            className="text-[18px] font-semibold tracking-[-0.02em] text-[#15171d]"
+          >
+            {isZh ? 'AI 宿主' : 'AI Hosts'}
+          </h2>
           <button
             type="button"
             onClick={onClose}
@@ -400,471 +331,154 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
           </button>
         </div>
 
-        {/* Frame 11 · AI 宿主 Host Rows Switcher (.vx-hostlist) */}
-        <div
-          role="tablist"
-          aria-label={t('setup.dialogTitle')}
-          className="mb-4 grid grid-cols-2 gap-2"
-        >
-          {(
-            [
-              {
-                id: 'antigravity' as const,
-                label: t('setup.tabAntigravity'),
-                hostStatus: agyStatus,
-                icon: 'lucide:sparkles',
-                tileClass: 'bg-[#1d222d] text-white',
-              },
-              {
-                id: 'codex' as const,
-                label: t('setup.tabCodex'),
-                hostStatus: codexStatus,
-                icon: 'lucide:code-2',
-                tileClass: 'bg-[#ebf1ff] text-[#2864eb]',
-              },
-            ] as const
-          ).map((item) => {
-            const selected = activeHost === item.id;
-            const hostVis = getHostStateVisual(item.hostStatus, t);
-            const ver = item.hostStatus?.pluginInstalledVersion;
+        {/* 1-Line Subtitle */}
+        <p className="mt-3.5 text-[13px] leading-relaxed text-[#6c7585]">
+          {isZh
+            ? '通过已连接的宿主，在当前项目中创建和更新设计资产。'
+            : 'Create and update design assets in the current project through connected AI hosts.'}
+        </p>
+
+        {/* Stacked Host Rows: Codex & Antigravity */}
+        <div className="mt-2 divide-y divide-[#eef0f5]">
+          {hostRows.map((row) => {
+            const vis = getHostStateVisual(row.hostStatus, t);
+            const rowState: AiHostConnectionState = row.hostStatus?.state ?? 'not-installed';
+            const ver =
+              row.hostStatus?.pluginInstalledVersion ||
+              row.hostStatus?.pluginBundledVersion ||
+              APP_VERSION;
+            const isRowInstalling = installingHost === row.id;
+            const canInstall =
+              (rowState === 'not-installed' ||
+                rowState === 'disabled' ||
+                Boolean(row.hostStatus?.pluginOutdated)) &&
+              Boolean(row.hostStatus?.pluginSourcePath);
+
             return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => {
-                  setActiveHost(item.id);
-                  setCopiedKey(null);
-                }}
-                className={`flex cursor-pointer items-center gap-3 rounded-[13px] p-2.5 text-left transition-all ${
-                  selected
-                    ? 'bg-[#eef3ff]/75 shadow-[inset_0_0_0_1.5px_#2864eb]'
-                    : 'bg-[#f5f7fb] hover:bg-[#eceff6]'
-                }`}
-              >
+              <div key={row.id} className="flex items-center gap-3.5 py-4">
                 <span
-                  className={`inline-grid h-10 w-10 shrink-0 place-items-center rounded-[11px] ${item.tileClass}`}
+                  className={`inline-grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[12px] ${row.tileClass}`}
                 >
-                  <Icon icon={item.icon} className="h-5 w-5" />
+                  <Icon icon={row.icon} className="h-5 w-5" />
                 </span>
+
                 <div className="min-w-0 flex-1">
-                  <b className="block truncate text-[13.5px] font-semibold text-[#15171d]">
-                    {item.label}
-                  </b>
-                  <span
-                    className={`mt-0.5 inline-flex items-center gap-1.5 text-[11.5px] ${hostVis.textClass}`}
-                  >
-                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${hostVis.dotClass}`} />
-                    <span className="truncate">
-                      {hostVis.label}
-                      {ver ? ` · v${ver}` : ''}
-                    </span>
-                  </span>
+                  <div className="truncate text-[14.5px] font-semibold text-[#15171d]">
+                    {row.name}
+                  </div>
+                  <div className="mt-0.5 truncate text-[12px] text-[#7a8292] tabular-nums">
+                    {isZh ? 'Vibit 插件' : 'Vibit Plugin'}
+                    {'  ·  '}
+                    {ver}
+                  </div>
                 </div>
-              </button>
+
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-medium ${vis.textClass}`}
+                >
+                  <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${vis.dotClass}`} />
+                  <span>{vis.label}</span>
+                </span>
+
+                {canInstall ? (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => {
+                      setActiveHost(row.id);
+                      void onInstallPlugin(row.id);
+                    }}
+                    className="h-8 shrink-0 cursor-pointer rounded-[9px] bg-[#f3f5f9] px-3 text-[12.5px] font-medium text-[#242b38] transition-all duration-140 hover:bg-[#e8ecf4] active:scale-[0.98] disabled:opacity-45"
+                  >
+                    {isRowInstalling
+                      ? row.hostStatus?.pluginOutdated
+                        ? t('setup.updating')
+                        : t('setup.installing')
+                      : row.hostStatus?.pluginOutdated
+                        ? t('setup.updateShort')
+                        : t('setup.installPlugin')}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => {
+                      setActiveHost(row.id);
+                      void onRecheck();
+                    }}
+                    className="h-8 shrink-0 cursor-pointer rounded-[9px] bg-[#f3f5f9] px-3 text-[12.5px] font-medium text-[#242b38] transition-all duration-140 hover:bg-[#e8ecf4] active:scale-[0.98] disabled:opacity-45"
+                  >
+                    {checking && activeHost === row.id
+                      ? t('setup.checking')
+                      : isZh
+                        ? '检查连接'
+                        : 'Check'}
+                  </button>
+                )}
+              </div>
             );
           })}
         </div>
 
-        {/* Active Host Body */}
-        <div>
-          {activeHost === 'antigravity' ? (
-            <>
-              {state === 'not-installed' ? (
-                <div className="space-y-2.5">
-                  <p className="text-[12.5px] leading-relaxed text-[#707784]">
-                    {t('setup.notInstalledSubtitle')}
-                  </p>
+        {/* Local Service Summary Card (#f6f8fb) */}
+        <div className="mt-2 space-y-2 rounded-[14px] bg-[#f6f8fb] px-4 py-3 text-[13px]">
+          <div className="flex min-h-[26px] items-center justify-between gap-3">
+            <span className="font-semibold text-[#15171d]">
+              {isZh ? '本地服务' : 'Local Service'}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium ${
+                daemonOnline ? 'text-[#158755]' : 'text-amber-700'
+              }`}
+            >
+              <span
+                className={`h-[7px] w-[7px] rounded-full ${
+                  daemonOnline ? 'bg-[#158755]' : 'bg-amber-500'
+                }`}
+              />
+              <span>
+                {daemonOnline
+                  ? isZh
+                    ? '运行中'
+                    : 'Running'
+                  : t('setup.diagnosticsOwnershipOffline')}
+              </span>
+            </span>
+          </div>
 
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
-                      <div className="min-w-0">
-                        <div className="text-[13px] font-semibold text-[#15171d]">
-                          {t('setup.installStep1Title')}
-                        </div>
-                        <div className="mt-0.5 text-[11.5px] text-[#707784]">
-                          {t('setup.installStep1Desc')}
-                        </div>
-                      </div>
-                      {status?.pluginSourcePath ? (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void onInstallPlugin('antigravity')}
-                          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-[#15171c] px-3 text-[12px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
-                        >
-                          <Icon
-                            icon={
-                              isInstallingCurrent
-                                ? 'heroicons:arrow-path'
-                                : 'heroicons:arrow-down-tray'
-                            }
-                            className={`h-3.5 w-3.5 ${isInstallingCurrent ? 'animate-spin' : ''}`}
-                          />
-                          <span>
-                            {isInstallingCurrent ? t('setup.installing') : t('setup.installPlugin')}
-                          </span>
-                        </button>
-                      ) : null}
-                    </div>
+          <div className="flex min-h-[26px] items-center justify-between gap-3">
+            <span className="text-[#7a8292]">{isZh ? '当前项目' : 'Current Project'}</span>
+            <span className="truncate font-medium text-[#15171d]">
+              {currentProjectName || 'Antielement Design'}
+            </span>
+          </div>
 
-                    <div className="rounded-[12px] bg-[#f5f7fb] px-3.5 py-2.5">
-                      <div className="text-[12.5px] font-medium text-[#15171d]">
-                        {t('setup.installStep2Title')}
-                      </div>
-                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
-                        {t('setup.installStep2Desc')}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-0.5">
-                    <button
-                      type="button"
-                      onClick={() => void copyText('manual-setup', antigravityManualPrompt)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-medium text-[#6a717e] transition-colors hover:text-[#2864eb]"
-                    >
-                      <Icon
-                        icon={
-                          copiedKey === 'manual-setup'
-                            ? 'heroicons:check'
-                            : 'heroicons:clipboard-document'
-                        }
-                        className={`h-3.5 w-3.5 ${copiedKey === 'manual-setup' ? 'text-[#2864eb]' : ''}`}
-                      />
-                      <span>
-                        {copiedKey === 'manual-setup'
-                          ? t('setup.manualSetupCopied')
-                          : t('setup.manualSetupLink')}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              {state === 'disabled' ? (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-[#15171d]">
-                        {t('setup.disabledStep1Title')}
-                      </div>
-                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
-                        {t('setup.disabledStep1Desc')}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void copyText('disabled-help', antigravityManualPrompt)}
-                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-white px-3 text-[12px] font-medium text-[#2b3342] shadow-2xs hover:bg-[#eef3ff]"
-                    >
-                      <Icon
-                        icon={
-                          copiedKey === 'disabled-help'
-                            ? 'heroicons:check'
-                            : 'heroicons:clipboard-document'
-                        }
-                        className={`h-3.5 w-3.5 ${copiedKey === 'disabled-help' ? 'text-[#2864eb]' : ''}`}
-                      />
-                      <span>
-                        {copiedKey === 'disabled-help'
-                          ? t('common.copied')
-                          : t('setup.copyHelpPrompt')}
-                      </span>
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-[#15171d]">
-                        {t('setup.disabledStep2Title')}
-                      </div>
-                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
-                        {t('setup.disabledStep2Desc')}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void onRecheck()}
-                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-[#15171c] px-3 text-[12px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
-                    >
-                      <Icon
-                        icon="heroicons:arrow-path"
-                        className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`}
-                      />
-                      <span>{checking ? t('setup.checking') : t('setup.recheck')}</span>
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              {state === 'needs-restart' ? (
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-2.5 rounded-[11px] bg-[#f5f7fb] px-3.5 py-2.5 text-[12.5px] text-[#5c6577]">
-                    <Icon icon="heroicons:check-circle" className="h-4 w-4 shrink-0 text-[#16804d]" />
-                    <span>
-                      {t('setup.pluginInstalledLabel')}
-                      {status?.pluginInstalledVersion ? ` (v${status.pluginInstalledVersion})` : ''}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-[#15171d]">
-                        {t('setup.restartStep2Title')}
-                      </div>
-                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
-                        {t('setup.restartStep2Desc')}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void onRecheck()}
-                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-[#15171c] px-3 text-[12px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
-                    >
-                      <Icon
-                        icon="heroicons:arrow-path"
-                        className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`}
-                      />
-                      <span>{checking ? t('setup.checking') : t('setup.recheck')}</span>
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => void copyText('test-prompt', antigravityPrompts[0]!.prompt)}
-                    className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[11px] bg-[#f5f7fb] px-3.5 py-2.5 text-left transition-colors hover:bg-[#eef3ff]/75"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-[12.5px] font-semibold text-[#15171d]">
-                        {t('setup.sendTestPrompt')}
-                      </div>
-                      <div className="mt-0.5 truncate text-[11.5px] text-[#707784]">
-                        {antigravityPrompts[0]!.preview}
-                      </div>
-                    </div>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-[7px] px-2 py-0.5 text-[11px] font-medium ${
-                        copiedKey === 'test-prompt'
-                          ? 'bg-[#eef3ff] text-[#2864eb]'
-                          : 'bg-white text-[#5c6577] shadow-2xs'
-                      }`}
-                    >
-                      <Icon
-                        icon={
-                          copiedKey === 'test-prompt'
-                            ? 'heroicons:check'
-                            : 'heroicons:clipboard-document'
-                        }
-                        className="h-3 w-3"
-                      />
-                      <span>
-                        {copiedKey === 'test-prompt' ? t('common.copied') : t('common.copy')}
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              ) : null}
-
-              {state === 'connected' ? (
-                <div className="space-y-3">
-                  {renderVersionBanners()}
-                  {renderQuickPromptsList(t('setup.quickPromptsHint'))}
-                </div>
-              ) : null}
-            </>
-          ) : (
-            /* ChatGPT (Codex) Tab */
-            <>
-              {state === 'not-installed' ? (
-                <div className="space-y-2.5">
-                  <p className="text-[12.5px] leading-relaxed text-[#707784]">
-                    {t('setup.codexNotInstalledSubtitle')}
-                  </p>
-
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
-                      <div className="min-w-0">
-                        <div className="text-[13px] font-semibold text-[#15171d]">
-                          {t('setup.codexInstallStep1Title')}
-                        </div>
-                        <div className="mt-0.5 text-[11.5px] text-[#707784]">
-                          {t('setup.codexInstallStep1Desc')}
-                        </div>
-                      </div>
-                      {status?.pluginSourcePath ? (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => void onInstallPlugin('codex')}
-                          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-[#15171c] px-3 text-[12px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
-                        >
-                          <Icon
-                            icon={
-                              isInstallingCurrent
-                                ? 'heroicons:arrow-path'
-                                : 'heroicons:arrow-down-tray'
-                            }
-                            className={`h-3.5 w-3.5 ${isInstallingCurrent ? 'animate-spin' : ''}`}
-                          />
-                          <span>
-                            {isInstallingCurrent ? t('setup.installing') : t('setup.installPlugin')}
-                          </span>
-                        </button>
-                      ) : null}
-                    </div>
-
-                    <div className="rounded-[12px] bg-[#f5f7fb] px-3.5 py-2.5">
-                      <div className="text-[12.5px] font-medium text-[#15171d]">
-                        {t('setup.codexInstallStep2Title')}
-                      </div>
-                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
-                        {t('setup.codexInstallStep2Desc')}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 pt-0.5 text-[11.5px] text-[#707784]">
-                    <Icon
-                      icon={
-                        codexStatus?.cliPath
-                          ? 'heroicons:check-circle'
-                          : 'heroicons:information-circle'
-                      }
-                      className={`h-3.5 w-3.5 shrink-0 ${
-                        codexStatus?.cliPath ? 'text-[#16804d]' : 'text-amber-600'
-                      }`}
-                    />
-                    <span>
-                      {codexStatus?.cliPath
-                        ? t('setup.codexCliDetected')
-                        : t('setup.codexCliMissingHint')}
-                    </span>
-                  </div>
-
-                  <div className="space-y-1 pt-0.5">
-                    <button
-                      type="button"
-                      disabled={preparingCodexManual}
-                      onClick={() => void handleCopyCodexManualCli()}
-                      className="inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-medium text-[#6a717e] transition-colors hover:text-[#2864eb] disabled:opacity-60"
-                    >
-                      <Icon
-                        icon={
-                          preparingCodexManual
-                            ? 'heroicons:arrow-path'
-                            : copiedKey === 'codex-manual-cli'
-                              ? 'heroicons:check'
-                              : 'heroicons:clipboard-document'
-                        }
-                        className={`h-3.5 w-3.5 ${
-                          preparingCodexManual
-                            ? 'animate-spin'
-                            : copiedKey === 'codex-manual-cli'
-                              ? 'text-[#2864eb]'
-                              : ''
-                        }`}
-                      />
-                      <span>
-                        {preparingCodexManual
-                          ? t('setup.codexManualCliPreparing')
-                          : copiedKey === 'codex-manual-cli'
-                            ? t('setup.codexManualCliCopied')
-                            : t('setup.codexManualCliLink')}
-                      </span>
-                    </button>
-                    {codexManualError ? (
-                      <div className="text-[11px] text-danger">{codexManualError}</div>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-
-              {state === 'disabled' ? (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-[#15171d]">
-                        {t('setup.codexDisabledStep1Title')}
-                      </div>
-                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
-                        {t('setup.codexDisabledStep1Desc')}
-                      </div>
-                    </div>
-                    {status?.pluginSourcePath ? (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void onInstallPlugin('codex')}
-                        className="h-8 shrink-0 cursor-pointer rounded-[9px] bg-white px-3 text-[12px] font-medium text-[#2b3342] shadow-2xs hover:bg-[#eef3ff] disabled:opacity-45"
-                      >
-                        {isInstallingCurrent ? t('setup.updating') : t('setup.reinstallPlugin')}
-                      </button>
-                    ) : null}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-[#15171d]">
-                        {t('setup.codexDisabledStep2Title')}
-                      </div>
-                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
-                        {t('setup.codexDisabledStep2Desc')}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => void onRecheck()}
-                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-[#15171c] px-3 text-[12px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
-                    >
-                      <Icon
-                        icon="heroicons:arrow-path"
-                        className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`}
-                      />
-                      <span>{checking ? t('setup.checking') : t('setup.recheck')}</span>
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              {state === 'configured' || state === 'connected' ? (
-                <div className="space-y-2.5">
-                  {renderVersionBanners()}
-
-                  <div className="flex items-start gap-2.5 rounded-[11px] bg-[#f5f7fb] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#5c6577]">
-                    <Icon
-                      icon="heroicons:check-circle"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[#16804d]"
-                    />
-                    <div className="min-w-0">
-                      <div className="font-semibold text-[#15171d]">
-                        {t('setup.pluginInstalledLabel')}
-                        {status?.pluginInstalledVersion ? ` (v${status.pluginInstalledVersion})` : ''}
-                      </div>
-                      <p className="mt-0.5 text-[11.5px] text-[#707784]">
-                        {state === 'connected'
-                          ? t('setup.codexConnectedBanner')
-                          : t('setup.codexReadyBanner')}
-                      </p>
-                    </div>
-                  </div>
-
-                  {renderQuickPromptsList(t('setup.codexQuickPromptsHint'))}
-                </div>
-              ) : null}
-            </>
-          )}
+          <div className="flex min-h-[26px] items-center justify-between gap-3">
+            <span className="text-[#7a8292]">{isZh ? '服务范围' : 'Scope'}</span>
+            <span className="font-medium text-[#15171d]">
+              {isZh ? '仅此设备' : 'This device only'}
+            </span>
+          </div>
         </div>
 
-        {/* Local Daemon Summary & Diagnostics (.vx-activity) */}
-        {diagnostics ? (
-          <div className="mt-4 rounded-[12px] bg-[#f5f7fb] px-3.5 py-2.5">
-            {diagnostics.protocolOutdated ? (
-              <div className="mb-2.5 flex items-start justify-between gap-2.5 rounded-[10px] border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-800">
+        {installNotice ? (
+          <div className="mt-3 flex items-center gap-2 rounded-[10px] border border-success/30 bg-success-soft px-3 py-2 text-[12px] text-success">
+            <Icon icon="heroicons:check-circle" className="h-4 w-4 shrink-0" />
+            <span>{installNotice}</span>
+          </div>
+        ) : null}
+
+        {checkError ? (
+          <div className="mt-3 rounded-[10px] border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
+            {checkError}
+          </div>
+        ) : null}
+
+        {/* Expandable Connection Diagnostics Drawer (opened only when ⇄ 连接诊断 is clicked) */}
+        {diagnosticsOpen ? (
+          <div className="ae-pane-in mt-3.5 space-y-3 rounded-[14px] border border-[#e6eaf2] bg-[#f8f9fc] p-3.5 text-[12px]">
+            {diagnostics?.protocolOutdated ? (
+              <div className="flex items-start justify-between gap-2.5 rounded-[10px] border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-800">
                 <div className="flex items-start gap-2">
                   <Icon
                     icon="heroicons:exclamation-triangle"
@@ -889,180 +503,241 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
               </div>
             ) : null}
 
-            <button
-              type="button"
-              aria-expanded={diagnosticsOpen}
-              onClick={() => setDiagnosticsOpen((prev) => !prev)}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 py-0.5 text-[12px] font-medium text-[#3c4556] transition-colors hover:text-[#2864eb]"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <Icon
-                  icon={diagnosticsOpen ? 'heroicons:chevron-down' : 'heroicons:chevron-right'}
-                  className="h-3.5 w-3.5 shrink-0 text-[#707784]"
-                />
-                <span>{t('setup.diagnosticsToggle')}</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[#707784]">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    diagnostics.port ? 'bg-[#16804d]' : 'bg-amber-500'
-                  }`}
-                />
-                <span>
-                  {diagnostics.port
-                    ? `:${diagnostics.port}`
-                    : t('setup.diagnosticsOwnershipOffline')}
-                  {diagnostics.activeMcpClients.length > 0
-                    ? ` · ${diagnostics.activeMcpClients.length} MCP`
-                    : ''}
-                </span>
-              </span>
-            </button>
-
-            {diagnosticsOpen ? (
-              <div className="mt-2.5 space-y-2 border-t border-[#e8ecf4] pt-2.5 text-[11.5px]">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-medium text-[#15171d]">
-                      <span>{t('setup.diagnosticsDaemonLabel')}</span>
-                      <span className="rounded-[6px] bg-white px-1.5 py-0.5 text-[10.5px] font-medium text-[#5c6577] shadow-2xs">
-                        {diagnostics.ownership === 'owned'
-                          ? t('setup.diagnosticsOwnershipOwned')
-                          : diagnostics.ownership === 'shared'
-                            ? t('setup.diagnosticsOwnershipShared')
-                            : diagnostics.ownership === 'legacy'
-                              ? t('setup.diagnosticsOwnershipLegacy')
-                              : t('setup.diagnosticsOwnershipOffline')}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 font-mono text-[11px] text-[#707784]">
-                      {diagnostics.pid ? `PID ${diagnostics.pid}` : '—'}
-                      {diagnostics.port ? ` · :${diagnostics.port}` : ''}
-                      {diagnostics.version ? ` · v${diagnostics.version}` : ''}
-                      {diagnostics.protocolVersion !== null
-                        ? ` · ${t('setup.diagnosticsProtocolLabel', {
-                            protocol: diagnostics.protocolVersion,
-                          })}`
-                        : ''}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => void onRestartDaemon()}
-                    className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-[8px] bg-white px-2.5 text-[11px] font-medium text-[#2b3342] shadow-2xs hover:bg-[#eef3ff] disabled:opacity-45"
-                  >
-                    <Icon
-                      icon="heroicons:arrow-path"
-                      className={`h-3 w-3 ${restartingDaemon ? 'animate-spin' : ''}`}
-                    />
-                    <span>
-                      {restartingDaemon ? t('setup.restartingDaemon') : t('setup.restartDaemon')}
+            {diagnostics ? (
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 font-semibold text-[#15171d]">
+                    <span>{t('setup.diagnosticsDaemonLabel')}</span>
+                    <span className="rounded-[6px] bg-white px-1.5 py-0.5 text-[10.5px] font-medium text-[#5c6577] shadow-2xs">
+                      {diagnostics.ownership === 'owned'
+                        ? t('setup.diagnosticsOwnershipOwned')
+                        : diagnostics.ownership === 'shared'
+                          ? t('setup.diagnosticsOwnershipShared')
+                          : diagnostics.ownership === 'legacy'
+                            ? t('setup.diagnosticsOwnershipLegacy')
+                            : t('setup.diagnosticsOwnershipOffline')}
                     </span>
-                  </button>
+                  </div>
+                  <div className="mt-0.5 font-mono text-[11px] text-[#707784] tabular-nums">
+                    {diagnostics.pid ? `PID ${diagnostics.pid}` : '—'}
+                    {diagnostics.port ? ` · :${diagnostics.port}` : ''}
+                    {diagnostics.version ? ` · v${diagnostics.version}` : ''}
+                    {diagnostics.protocolVersion !== null
+                      ? ` · ${t('setup.diagnosticsProtocolLabel', {
+                          protocol: diagnostics.protocolVersion,
+                        })}`
+                      : ''}
+                  </div>
                 </div>
 
-                <div className="border-t border-[#e8ecf4] pt-2">
-                  <div className="text-[11px] font-medium text-[#707784]">
-                    {t('setup.diagnosticsActiveClients', {
-                      count: diagnostics.activeMcpClients.length,
-                    })}
-                  </div>
-                  {diagnostics.activeMcpClients.length === 0 ? (
-                    <div className="mt-1 text-[11px] text-[#8a909b]">
-                      {t('setup.diagnosticsNoClients')}
-                    </div>
-                  ) : (
-                    <div className="mt-1.5 space-y-1">
-                      {diagnostics.activeMcpClients.map((entry) => (
-                        <div
-                          key={`${entry.host}:${entry.instanceId}`}
-                          className="flex items-center justify-between gap-2 rounded-[8px] bg-white px-2.5 py-1.5 font-mono text-[11px] shadow-2xs"
-                        >
-                          <span className="inline-flex items-center gap-1.5 font-sans font-medium text-[#15171d]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#16804d]" />
-                            {entry.host === 'codex'
-                              ? t('agent.hostCodex')
-                              : t('agent.hostAntigravity')}
-                          </span>
-                          <span className="truncate text-[#707784]">
-                            {entry.pid ? `PID ${entry.pid}` : entry.instanceId.slice(0, 8)}
-                            {entry.version ? ` · v${entry.version}` : ''}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void onRestartDaemon()}
+                  className="inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1 rounded-[8px] bg-white px-2.5 text-[11.5px] font-medium text-[#2b3342] shadow-2xs transition-colors hover:bg-[#eef3ff] disabled:opacity-45"
+                >
+                  <Icon
+                    icon="heroicons:arrow-path"
+                    className={`h-3.5 w-3.5 ${restartingDaemon ? 'animate-spin' : ''}`}
+                  />
+                  <span>
+                    {restartingDaemon ? t('setup.restartingDaemon') : t('setup.restartDaemon')}
+                  </span>
+                </button>
               </div>
             ) : null}
+
+            {diagnostics ? (
+              <div className="border-t border-[#e8ecf4] pt-2.5">
+                <div className="text-[11px] font-medium text-[#707784]">
+                  {t('setup.diagnosticsActiveClients', {
+                    count: diagnostics.activeMcpClients.length,
+                  })}
+                </div>
+                {diagnostics.activeMcpClients.length === 0 ? (
+                  <div className="mt-1 text-[11px] text-[#8a909b]">
+                    {t('setup.diagnosticsNoClients')}
+                  </div>
+                ) : (
+                  <div className="mt-1.5 space-y-1">
+                    {diagnostics.activeMcpClients.map((entry) => (
+                      <div
+                        key={`${entry.host}:${entry.instanceId}`}
+                        className="flex items-center justify-between gap-2 rounded-[8px] bg-white px-2.5 py-1.5 font-mono text-[11px] shadow-2xs"
+                      >
+                        <span className="inline-flex items-center gap-1.5 font-sans font-medium text-[#15171d]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#158755]" />
+                          {entry.host === 'codex'
+                            ? t('agent.hostCodex')
+                            : t('agent.hostAntigravity')}
+                        </span>
+                        <span className="truncate text-[#707784]">
+                          {entry.pid ? `PID ${entry.pid}` : entry.instanceId.slice(0, 8)}
+                          {entry.version ? ` · v${entry.version}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            {/* Host Tools & Starter Prompts inside Diagnostics */}
+            <div className="border-t border-[#e8ecf4] pt-2.5">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="inline-flex h-[28px] items-center rounded-[8px] bg-[#eceff5] p-[2px]">
+                  {(['codex', 'antigravity'] as const).map((hId) => {
+                    const active = activeHost === hId;
+                    return (
+                      <button
+                        key={hId}
+                        type="button"
+                        onClick={() => setActiveHost(hId)}
+                        className={`h-[24px] cursor-pointer rounded-[6px] px-2.5 text-[11.5px] transition-all ${
+                          active
+                            ? 'bg-white font-semibold text-[#151923] shadow-2xs'
+                            : 'font-medium text-[#6c7586] hover:text-[#151923]'
+                        }`}
+                      >
+                        {hId === 'codex' ? 'Codex' : 'Antigravity'}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {focusedState !== 'not-installed' && focusedStatus?.pluginSourcePath ? (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void onInstallPlugin(activeHost)}
+                      className="h-7 cursor-pointer rounded-[7px] bg-white px-2.5 text-[11px] font-medium text-[#3c4556] shadow-2xs hover:bg-[#eef3ff] hover:text-[#2864eb] disabled:opacity-45"
+                    >
+                      {t('setup.reinstallPlugin')}
+                    </button>
+                  ) : null}
+                  {activeHost === 'codex' &&
+                  focusedState !== 'not-installed' &&
+                  codexStatus?.cliPath ? (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void onUninstallPlugin('codex')}
+                      className="h-7 cursor-pointer rounded-[7px] bg-white px-2.5 text-[11px] font-medium text-[#5c6577] shadow-2xs hover:bg-danger-soft hover:text-danger disabled:opacity-45"
+                    >
+                      {uninstallingHost === 'codex'
+                        ? t('setup.uninstalling')
+                        : t('setup.uninstallPlugin')}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                {activePrompts.map((item) => {
+                  const isCopied = copiedKey === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => void copyText(item.id, item.prompt)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-[9px] bg-white px-3 py-2 text-left shadow-2xs transition-colors hover:bg-[#eef3ff]/65"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[12px] font-semibold text-[#15171d]">{item.title}</div>
+                        <div className="truncate text-[11px] text-[#707784]">{item.preview}</div>
+                      </div>
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-[6px] px-2 py-0.5 text-[10.5px] font-medium ${
+                          isCopied
+                            ? 'bg-[#eef3ff] text-[#2864eb]'
+                            : 'bg-[#f3f5f9] text-[#5c6577]'
+                        }`}
+                      >
+                        <Icon
+                          icon={isCopied ? 'heroicons:check' : 'heroicons:clipboard-document'}
+                          className="h-3 w-3"
+                        />
+                        <span>{isCopied ? t('common.copied') : t('common.copy')}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-2 pt-0.5">
+                {activeHost === 'codex' ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={preparingCodexManual}
+                      onClick={() => void handleCopyCodexManualCli()}
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-[#6a717e] hover:text-[#2864eb] disabled:opacity-60"
+                    >
+                      <Icon
+                        icon={
+                          copiedKey === 'codex-manual-cli'
+                            ? 'heroicons:check'
+                            : 'heroicons:clipboard-document'
+                        }
+                        className="h-3.5 w-3.5"
+                      />
+                      <span>
+                        {preparingCodexManual
+                          ? t('setup.codexManualCliPreparing')
+                          : copiedKey === 'codex-manual-cli'
+                            ? t('setup.codexManualCliCopied')
+                            : t('setup.codexManualCliLink')}
+                      </span>
+                    </button>
+                    {codexManualError ? (
+                      <div className="mt-1 text-[11px] text-danger">{codexManualError}</div>
+                    ) : null}
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void copyText('manual-setup', antigravityManualPrompt)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-[#6a717e] hover:text-[#2864eb]"
+                  >
+                    <Icon
+                      icon={
+                        copiedKey === 'manual-setup'
+                          ? 'heroicons:check'
+                          : 'heroicons:clipboard-document'
+                      }
+                      className="h-3.5 w-3.5"
+                    />
+                    <span>
+                      {copiedKey === 'manual-setup'
+                        ? t('setup.manualSetupCopied')
+                        : t('setup.manualSetupLink')}
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         ) : null}
 
-        {installNotice ? (
-          <div className="mt-3 flex items-center gap-2 rounded-[10px] border border-success/30 bg-success-soft px-3 py-2 text-[12px] text-success">
-            <Icon icon="heroicons:check-circle" className="h-4 w-4 shrink-0" />
-            <span>{installNotice}</span>
-          </div>
-        ) : null}
-
-        {checkError ? (
-          <div className="mt-3 rounded-[10px] border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
-            {checkError}
-          </div>
-        ) : null}
-
-        {/* Footer (.vx-foot) */}
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#eef0f5] pt-3.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {state !== 'not-installed' && status?.pluginSourcePath ? (
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={() => void onInstallPlugin(activeHost)}
-                className="h-8 cursor-pointer rounded-[8.5px] px-2.5 text-[12px] font-medium text-[#5c6577] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
-              >
-                {isInstallingCurrent
-                  ? t('setup.updating')
-                  : status.pluginOutdated
-                    ? t('setup.updatePlugin')
-                    : t('setup.reinstallPlugin')}
-              </button>
-            ) : null}
-
-            {activeHost === 'codex' && state !== 'not-installed' && codexStatus?.cliPath ? (
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={() => void onUninstallPlugin('codex')}
-                className="h-8 cursor-pointer rounded-[8.5px] px-2.5 text-[12px] font-medium text-[#5c6577] transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-45"
-              >
-                {isUninstallingCurrent ? t('setup.uninstalling') : t('setup.uninstallPlugin')}
-              </button>
-            ) : null}
-
-            {state === 'connected' || state === 'configured' || state === 'not-installed' ? (
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={() => void onRecheck()}
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#f3f5f9] px-3 text-[12px] font-medium text-[#2b3342] transition-colors hover:bg-[#e9edf4] disabled:opacity-45"
-              >
-                <Icon
-                  icon="heroicons:arrow-path"
-                  className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`}
-                />
-                <span>{checking ? t('setup.checking') : t('setup.recheck')}</span>
-              </button>
-            ) : null}
-          </div>
+        {/* Footer: ⇄ 连接诊断 on left + [完成] on right */}
+        <div className="mt-5 flex items-center justify-between gap-3 pt-1">
+          <button
+            type="button"
+            aria-expanded={diagnosticsOpen}
+            onClick={() => setDiagnosticsOpen((prev) => !prev)}
+            className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-[#2864eb] transition-opacity hover:opacity-80"
+          >
+            <Icon icon="lucide:sliders-horizontal" className="h-4 w-4 shrink-0" />
+            <span>{isZh ? '连接诊断' : 'Diagnostics'}</span>
+          </button>
 
           <button
             type="button"
             onClick={onClose}
-            className="h-8.5 cursor-pointer rounded-[9px] bg-[#15171c] px-4 text-[12.5px] font-medium text-white transition-colors hover:bg-[#2c303a]"
+            className="h-9 cursor-pointer rounded-[10px] bg-[#15171c] px-4.5 text-[13px] font-medium text-white transition-all duration-140 hover:bg-[#2a2e38] active:scale-[0.98]"
           >
-            {state === 'connected' || state === 'configured' ? t('setup.done') : t('common.close')}
+            {t('setup.done')}
           </button>
         </div>
       </div>

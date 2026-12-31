@@ -23,7 +23,7 @@ export const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'relative inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-2 py-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:text-foreground data-[state=active]:border-accent data-[state=active]:text-foreground focus-visible:outline-none',
+      'relative inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-2 py-2.5 text-[12.5px] font-medium text-muted-foreground transition-all duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:text-foreground active:scale-[0.985] data-[state=active]:border-accent data-[state=active]:text-foreground focus-visible:outline-none',
       className,
     )}
     {...props}
@@ -37,7 +37,7 @@ export const TabsContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.Content
     ref={ref}
-    className={cn('min-h-0 flex-1 overflow-y-auto outline-none', className)}
+    className={cn('ae-pane-in min-h-0 flex-1 overflow-y-auto outline-none', className)}
     {...props}
   />
 ));
