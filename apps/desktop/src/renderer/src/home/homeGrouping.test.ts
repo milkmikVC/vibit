@@ -3,9 +3,11 @@ import type { ProjectManifest } from '@antielement/shared';
 import {
   computeTypeFilterCounts,
   filterAndSortHomeEntries,
+  filterProjectsBySelection,
   formatCompactWorkspacePath,
   getProjectLinkedWorkspaces,
   groupHomeEntriesByProject,
+  HOME_TYPE_FILTER_ORDER,
 } from './homeGrouping.js';
 
 function makeProjectsFixture(): ProjectManifest[] {
@@ -186,7 +188,7 @@ describe('homeGrouping type counts, project grouping, and flat sorting', () => {
     expect(flatByName[0]?.artifact.title).toBe('Atelier Sans');
   });
 
-  it('formats linked Git workspace paths compactly', () => {
+  it('formats linked Git workspace paths compactly and scopes selected project cleanly', () => {
     const projects = makeProjectsFixture();
     expect(getProjectLinkedWorkspaces(projects[0]!)[0]?.path).toBe(
       '/Users/dev/repos/storefront-web',
@@ -194,5 +196,18 @@ describe('homeGrouping type counts, project grouping, and flat sorting', () => {
     expect(formatCompactWorkspacePath('/Users/dev/repos/storefront-web')).toBe(
       '…/repos/storefront-web',
     );
+    expect(HOME_TYPE_FILTER_ORDER).toEqual([
+      'any',
+      'design',
+      'motion',
+      'design-system',
+      'icon',
+      'palette',
+      'font',
+      'logo',
+    ]);
+    expect(filterProjectsBySelection(projects, '__all__')).toHaveLength(3);
+    expect(filterProjectsBySelection(projects, 'brand').map((p) => p.id)).toEqual(['brand']);
+    expect(filterProjectsBySelection(projects, 'nonexistent')).toHaveLength(3);
   });
 });

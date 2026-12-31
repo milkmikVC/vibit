@@ -1,10 +1,8 @@
 import React from 'react';
 import { Icon } from '@iconify/react';
-import { Button } from '../components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '../components/ui/popover';
 import { Switch } from '../components/ui/switch';
 import { useI18n, type DesktopMessageKey } from '../i18n';
-import { ARTIFACT_KIND_VISUALS } from '../workbenches/registry';
 import {
   HOME_TYPE_FILTER_ORDER,
   type HomeGroupMode,
@@ -16,15 +14,14 @@ import {
 export interface TypeFilterBarProps {
   typeFilter: HomeTypeFilter;
   typeCounts: Record<HomeTypeFilter, number>;
-  searchQuery: string;
   sortBy: HomeSortBy;
   pinnedOnly: boolean;
   showArchived: boolean;
   archivedTotalCount: number;
   groupMode: HomeGroupMode;
+  showGroupToggle?: boolean;
   layoutView: HomeLayoutView;
   onTypeFilterChange: (next: HomeTypeFilter) => void;
-  onSearchQueryChange: (next: string) => void;
   onSortByChange: (next: HomeSortBy) => void;
   onPinnedOnlyChange: (next: boolean) => void;
   onShowArchivedChange: (next: boolean) => void;
@@ -35,26 +32,25 @@ export interface TypeFilterBarProps {
 const FILTER_LABEL_KEYS: Record<HomeTypeFilter, DesktopMessageKey> = {
   any: 'home.typeAll',
   design: 'home.typeDesign',
+  motion: 'home.typeMotion',
   'design-system': 'home.typeDesignSystem',
   icon: 'home.typeIcon',
-  font: 'home.typeFont',
   palette: 'home.typePalette',
+  font: 'home.typeFont',
   logo: 'home.typeLogo',
-  motion: 'home.typeMotion',
 };
 
 export const TypeFilterBar: React.FC<TypeFilterBarProps> = ({
   typeFilter,
   typeCounts,
-  searchQuery,
   sortBy,
   pinnedOnly,
   showArchived,
   archivedTotalCount,
   groupMode,
+  showGroupToggle = false,
   layoutView,
   onTypeFilterChange,
-  onSearchQueryChange,
   onSortByChange,
   onPinnedOnlyChange,
   onShowArchivedChange,
@@ -62,20 +58,19 @@ export const TypeFilterBar: React.FC<TypeFilterBarProps> = ({
   onLayoutViewChange,
 }) => {
   const { t } = useI18n();
-  const extraFilterCount = (pinnedOnly ? 1 : 0) + (showArchived ? 1 : 0);
+  const hasActiveFilters = pinnedOnly || showArchived;
 
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      {/* First-level Horizontal Type Pill Tabs */}
+    <div className="mt-6 mb-[26px] flex h-[51px] items-center justify-between gap-4 border-b border-[#e9ebf0]">
+      {/* Underline Category Tabs across all 7 polymorphic asset kinds */}
       <div
         role="tablist"
         aria-label={t('home.type')}
-        className="flex max-w-full items-center gap-1 overflow-x-auto rounded-[12px] border border-border bg-black/[0.035] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full min-w-0 flex-1 items-center gap-[clamp(18px,2.2vw,38px)] overflow-x-auto px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {HOME_TYPE_FILTER_ORDER.map((item) => {
           const isActive = typeFilter === item;
           const count = typeCounts[item] ?? 0;
-          const visual = item === 'any' ? null : ARTIFACT_KIND_VISUALS[item];
 
           return (
             <button
@@ -84,167 +79,155 @@ export const TypeFilterBar: React.FC<TypeFilterBarProps> = ({
               role="tab"
               aria-selected={isActive}
               onClick={() => onTypeFilterChange(item)}
-              className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] px-2.5 text-[12.5px] font-medium transition-all ${
+              className={`group relative inline-flex h-full shrink-0 cursor-pointer items-center gap-1.5 text-[14px] transition-colors ${
                 isActive
-                  ? 'bg-surface font-semibold text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:bg-surface/60 hover:text-foreground'
+                  ? 'font-semibold text-[#2864eb]'
+                  : 'font-medium text-[#6a717e] hover:text-[#2864eb]'
               }`}
             >
-              {visual ? (
-                <Icon
-                  icon={visual.icon}
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    isActive ? visual.iconColorClass : 'text-muted-foreground'
-                  }`}
-                />
-              ) : null}
               <span>{t(FILTER_LABEL_KEYS[item])}</span>
-              <span
-                className={`rounded-full px-1.5 py-0.25 text-[10.5px] tabular-nums ${
+              <small
+                className={`text-[12px] tabular-nums transition-colors ${
                   isActive
-                    ? 'bg-black/[0.06] font-semibold text-foreground'
-                    : 'bg-black/[0.04] text-subtle-foreground'
+                    ? 'font-semibold text-[#2864eb]'
+                    : 'font-normal text-[#929aa8] group-hover:text-[#2864eb]'
                 }`}
               >
                 {count}
-              </span>
+              </small>
+              {isActive ? (
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] rounded-[2px] bg-[#2864eb]" />
+              ) : null}
             </button>
           );
         })}
       </div>
 
-      {/* Right Controls: Search + Filter Popover + Grouped/Flat Toggle + Grid/List Toggle */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex h-9 items-center gap-1.5 rounded-[10px] border border-border bg-surface-elevated px-2.5 transition-colors focus-within:border-border-strong focus-within:bg-surface">
-          <Icon
-            icon="heroicons:magnifying-glass"
-            className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
-          />
-          <input
-            value={searchQuery}
-            onChange={(e) => onSearchQueryChange(e.target.value)}
-            placeholder={t('home.filterPlaceholder')}
-            aria-label={t('home.searchArtifactsAria')}
-            className="h-full w-36 bg-transparent text-[13px] text-foreground placeholder:text-subtle-foreground focus:w-44 focus:outline-none sm:w-44"
-          />
-          {searchQuery ? (
-            <button
-              type="button"
-              onClick={() => onSearchQueryChange('')}
-              className="cursor-pointer text-muted-foreground hover:text-foreground"
-              aria-label={t('home.clearSearchAria')}
-            >
-              <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
-            </button>
-          ) : null}
-        </div>
-
-        {/* Sort / Pinned / Archived Popover */}
+      {/* Right Controls: Sort + Pinned/Archived/Grouping + Grid/List */}
+      <div className="flex shrink-0 items-center gap-1.5">
         <Popover>
           <PopoverTrigger asChild>
-            <Button
-              variant={extraFilterCount > 0 ? 'active' : 'ghost'}
-              size="icon"
-              className="relative h-9 w-9 rounded-[10px] border border-border bg-surface"
-              aria-label={t('home.filterAndSortAria')}
-            >
-              <Icon icon="lucide:list-filter" className="h-4 w-4" />
-              {extraFilterCount > 0 ? (
-                <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-accent" />
-              ) : null}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-[272px] rounded-[18px] p-2">
             <button
               type="button"
-              onClick={() => onSortByChange(sortBy === 'updated' ? 'name' : 'updated')}
-              className="flex w-full cursor-pointer items-center justify-between rounded-lg border-b border-border/80 px-3 py-3 text-[13.5px] hover:bg-black/[0.035]"
+              aria-label={t('home.sortBy')}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[11px] px-2.5 text-[13px] font-medium text-[#6a717d] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb]"
             >
-              <span>{t('home.sortBy')}</span>
-              <span className="flex items-center gap-1 text-[13px] text-muted-foreground">
-                {sortBy === 'updated' ? t('home.sortUpdated') : t('home.sortName')}
-                <Icon icon="heroicons:chevron-right" className="h-4 w-4" />
-              </span>
+              <span>{sortBy === 'updated' ? t('home.sortUpdated') : t('home.sortName')}</span>
+              <Icon icon="heroicons:chevron-down" className="h-3.5 w-3.5 opacity-80" />
             </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            sideOffset={6}
+            className="w-[180px] rounded-[15px] border-[#0f172a]/[0.09] bg-white p-1.5 shadow-[0_16px_40px_-10px_rgba(15,26,48,0.16)]"
+          >
+            {(
+              [
+                { id: 'updated', label: t('home.sortUpdated') },
+                { id: 'name', label: t('home.sortName') },
+              ] as const
+            ).map((opt) => {
+              const active = sortBy === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onSortByChange(opt.id)}
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-[10px] px-2.5 py-2 text-[13px] transition-colors hover:bg-[#f5f6fa] ${
+                    active ? 'font-semibold text-[#2864eb]' : 'font-medium text-[#15171d]'
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {active ? <Icon icon="heroicons:check" className="h-4 w-4 text-[#2864eb]" /> : null}
+                </button>
+              );
+            })}
+          </PopoverContent>
+        </Popover>
 
-            <div className="flex items-center justify-between border-b border-border/80 px-3 py-3 text-[13.5px]">
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={t('home.filterAndSortAria')}
+              title={t('home.filterAndSortAria')}
+              className={`relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[11px] transition-colors ${
+                hasActiveFilters
+                  ? 'bg-[#2864eb]/[0.08] text-[#2864eb]'
+                  : 'text-[#5d6471] hover:bg-[#f3f5f9] hover:text-[#15171d]'
+              }`}
+            >
+              <Icon icon="lucide:sliders-horizontal" className="h-4 w-4" />
+              {hasActiveFilters ? (
+                <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#2864eb]" />
+              ) : null}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            sideOffset={6}
+            className="w-[248px] rounded-[16px] border-[#0f172a]/[0.09] bg-white p-2 text-[#15171d] shadow-[0_18px_44px_-10px_rgba(15,26,48,0.18)]"
+          >
+            <div className="flex items-center justify-between border-b border-[#eef0f5] px-2.5 py-2.5 text-[13px]">
               <span>{t('home.pinned')}</span>
               <Switch checked={pinnedOnly} onCheckedChange={onPinnedOnlyChange} />
             </div>
 
-            <div className="flex items-center justify-between px-3 py-3 text-[13.5px]">
+            <div
+              className={`flex items-center justify-between px-2.5 py-2.5 text-[13px] ${
+                showGroupToggle ? 'border-b border-[#eef0f5]' : ''
+              }`}
+            >
               <span className="flex items-center gap-1.5">
                 <span>{t('home.showArchived')}</span>
                 {archivedTotalCount > 0 ? (
-                  <span className="rounded-full bg-black/[0.06] px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  <span className="rounded-full bg-[#f3f5f9] px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-[#6a717e]">
                     {archivedTotalCount}
                   </span>
                 ) : null}
               </span>
               <Switch checked={showArchived} onCheckedChange={onShowArchivedChange} />
             </div>
+
+            {showGroupToggle ? (
+              <div className="flex items-center justify-between px-2.5 py-2.5 text-[13px]">
+                <span>{t('home.groupByProject')}</span>
+                <Switch
+                  checked={groupMode === 'project'}
+                  onCheckedChange={(checked) => onGroupModeChange(checked ? 'project' : 'flat')}
+                />
+              </div>
+            ) : null}
           </PopoverContent>
         </Popover>
 
-        {/* Grouped by Project vs All Flat Segmented Toggle */}
-        <div className="flex items-center gap-0.5 rounded-[10px] border border-border bg-black/[0.04] p-[3px]">
-          <button
-            type="button"
-            onClick={() => onGroupModeChange('project')}
-            title={t('home.groupByProjectTooltip')}
-            className={`inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-[7px] px-2.5 text-[12px] font-medium transition-all ${
-              groupMode === 'project'
-                ? 'bg-surface text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Icon icon="heroicons:folder" className="h-3.5 w-3.5" />
-            <span>{t('home.groupByProject')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onGroupModeChange('flat')}
-            title={t('home.groupFlatTooltip')}
-            className={`inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-[7px] px-2.5 text-[12px] font-medium transition-all ${
-              groupMode === 'flat'
-                ? 'bg-surface text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Icon icon="lucide:layout-grid" className="h-3.5 w-3.5" />
-            <span>{t('home.groupFlat')}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onLayoutViewChange('grid')}
+          title={t('home.gridView')}
+          aria-label={t('home.gridView')}
+          className={`inline-grid h-8 w-8 cursor-pointer place-items-center rounded-[11px] transition-colors ${
+            layoutView === 'grid'
+              ? 'bg-[#2864eb]/[0.08] text-[#2864eb]'
+              : 'text-[#5d6471] hover:bg-[#f3f5f9] hover:text-[#15171d]'
+          }`}
+        >
+          <Icon icon="heroicons:squares-2x2" className="h-4 w-4" />
+        </button>
 
-        {/* Grid / List View Segmented Toggle */}
-        <div className="flex items-center gap-0.5 rounded-[10px] border border-border bg-black/[0.04] p-[3px]">
-          <button
-            type="button"
-            onClick={() => onLayoutViewChange('grid')}
-            title={t('home.gridView')}
-            aria-label={t('home.gridView')}
-            className={`inline-grid h-7.5 w-8 cursor-pointer place-items-center rounded-[7px] transition-all ${
-              layoutView === 'grid'
-                ? 'bg-surface text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Icon icon="heroicons:squares-2x2" className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onLayoutViewChange('list')}
-            title={t('home.listView')}
-            aria-label={t('home.listView')}
-            className={`inline-grid h-7.5 w-8 cursor-pointer place-items-center rounded-[7px] transition-all ${
-              layoutView === 'list'
-                ? 'bg-surface text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Icon icon="heroicons:list-bullet" className="h-4 w-4" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onLayoutViewChange('list')}
+          title={t('home.listView')}
+          aria-label={t('home.listView')}
+          className={`inline-grid h-8 w-8 cursor-pointer place-items-center rounded-[11px] transition-colors ${
+            layoutView === 'list'
+              ? 'bg-[#2864eb]/[0.08] text-[#2864eb]'
+              : 'text-[#5d6471] hover:bg-[#f3f5f9] hover:text-[#15171d]'
+          }`}
+        >
+          <Icon icon="heroicons:list-bullet" className="h-4 w-4" />
+        </button>
       </div>
     </div>
   );

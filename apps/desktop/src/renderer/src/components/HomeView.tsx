@@ -9,21 +9,26 @@ import type {
   ProjectManifest,
 } from '@antielement/shared';
 import { ArtifactCoverCard } from '../home/ArtifactCoverCard';
+import { HomeTopBar } from '../home/HomeTopBar';
 import { ProjectSection } from '../home/ProjectSection';
 import { TypeFilterBar } from '../home/TypeFilterBar';
 import {
   computeTypeFilterCounts,
   filterAndSortHomeEntries,
+  filterProjectsBySelection,
+  getDefaultStarterTitle,
   groupHomeEntriesByProject,
+  HOME_CREATE_KIND_ORDER,
   type HomeArtifactEntry,
   type HomeGroupMode,
   type HomeLayoutView,
   type HomeSortBy,
   type HomeTypeFilter,
 } from '../home/homeGrouping';
-import { useI18n } from '../i18n';
+import { useI18n, type DesktopMessageKey } from '../i18n';
 import { buildBundledBuiltinFontFaceCss } from '../lib/builtinFontsRuntime';
 import { getTitlebarPaddingClass } from '../lib/platform';
+import { ARTIFACT_KIND_VISUALS } from '../workbenches/registry';
 import type { ExtendedArtifactKind } from '../workbenches/types';
 import {
   DeleteArtifactDialog,
@@ -33,11 +38,18 @@ import {
   type ArtifactActionEntry,
 } from './ArtifactActionMenu';
 import { VibitBrand } from './VibitBrand';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 
 export type { HomeArtifactEntry, HomeGroupMode, HomeLayoutView, HomeSortBy, HomeTypeFilter };
+
+const EMPTY_KIND_LABELS: Record<ExtendedArtifactKind, DesktopMessageKey> = {
+  design: 'home.typeDesign',
+  motion: 'home.typeMotion',
+  'design-system': 'home.typeDesignSystem',
+  icon: 'home.typeIcon',
+  palette: 'home.typePalette',
+  font: 'home.typeFont',
+  logo: 'home.typeLogo',
+};
 
 export interface HomeViewProps {
   projects: ProjectManifest[];
@@ -113,6 +125,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const { t } = useI18n();
   const fontFaceCss = useMemo(() => buildBundledBuiltinFontFaceCss(), []);
+  const [selectedProjectId, setSelectedProjectId] = useState<string>('__all__');
   const [layoutView, setLayoutView] = useState<HomeLayoutView>('grid');
   const [groupMode, setGroupMode] = useState<HomeGroupMode>('project');
   const [searchQuery, setSearchQuery] = useState('');
@@ -121,14 +134,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
 
-  const [newProjectOpen, setNewProjectOpen] = useState(false);
-  const [newProjectName, setNewProjectName] = useState('');
   const [dragActive, setDragActive] = useState(false);
   const [renameTarget, setRenameTarget] = useState<ArtifactActionEntry | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ArtifactActionEntry | null>(null);
   const [restoreTarget, setRestoreTarget] = useState<ArtifactActionEntry | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const prevProjectIdsRef = useRef<Set<string>>(new Set(projects.map((p) => p.id)));
 
   useEffect(() => {
     return () => {
@@ -137,6 +149,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
       }
     };
   }, []);
+
+  // Auto-select newly created projects or fall back gracefully if a project was removed
+  useEffect(() => {
+    const currentIds = new Set(projects.map((p) => p.id));
+    const newlyAdded = projects.find((p) => !prevProjectIdsRef.current.has(p.id));
+    prevProjectIdsRef.current = currentIds;
+    if (newlyAdded && projects.length > 1) {
+      setSelectedProjectId(newlyAdded.id);
+      return;
+    }
+    if (selectedProjectId !== '__all__' && !currentIds.has(selectedProjectId)) {
+      setSelectedProjectId('__all__');
+    }
+  }, [projects, selectedProjectId]);
 
   const showToast = (message: string) => {
     setToastMessage(message);
@@ -149,10 +175,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
     }, 2200);
   };
 
+  const scopedProjects = useMemo(
+    () => filterProjectsBySelection(projects, selectedProjectId),
+    [projects, selectedProjectId],
+  );
+
+  const singleFocusedProject = scopedProjects.length === 1 ? scopedProjects[0]! : null;
+  const isMultiProjectScope = scopedProjects.length > 1;
+  const hasNarrowingFilter =
+    typeFilter !== 'any' || pinnedOnly || searchQuery.trim().length > 0;
+
   const { totalEntriesCount, activeEntriesCount, archivedEntriesCount } = useMemo(() => {
     let total = 0;
     let active = 0;
-    for (const p of projects) {
+    for (const p of scopedProjects) {
       for (const a of p.artifacts) {
         total += 1;
         if (!a.archived) active += 1;
@@ -163,16 +199,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
       activeEntriesCount: active,
       archivedEntriesCount: total - active,
     };
-  }, [projects]);
+  }, [scopedProjects]);
 
   const typeCounts = useMemo(
     () =>
-      computeTypeFilterCounts(projects, {
+      computeTypeFilterCounts(scopedProjects, {
         searchQuery,
         pinnedOnly,
         showArchived,
       }),
-    [projects, searchQuery, pinnedOnly, showArchived],
+    [scopedProjects, searchQuery, pinnedOnly, showArchived],
   );
 
   const filterState = useMemo(
@@ -187,13 +223,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
   );
 
   const flatEntries = useMemo(
-    () => filterAndSortHomeEntries(projects, filterState),
-    [projects, filterState],
+    () => filterAndSortHomeEntries(scopedProjects, filterState),
+    [scopedProjects, filterState],
   );
 
   const projectSections = useMemo(
-    () => groupHomeEntriesByProject(projects, filterState),
-    [projects, filterState],
+    () => groupHomeEntriesByProject(scopedProjects, filterState),
+    [scopedProjects, filterState],
   );
 
   const handleCopyArtifactId = async (project: ProjectManifest, artifact: ArtifactMeta) => {
@@ -247,12 +283,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
     }
   };
 
-  const handleCreateProjectSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (busyAction) return;
-    await onCreateProject(newProjectName.trim() || t('home.defaultProjectTitle'));
-    setNewProjectName('');
-    setNewProjectOpen(false);
+  const handleUpdateWorkspacesWithToast = async (
+    proj: ProjectManifest,
+    nextPaths: string[],
+    action: 'add' | 'remove',
+  ) => {
+    const ok = await onUpdateProjectWorkspaces(proj.id, nextPaths);
+    if (ok) {
+      showToast(
+        action === 'add'
+          ? t('actionMenu.repoToastAdded', { name: proj.name })
+          : t('actionMenu.repoToastRemoved', { name: proj.name }),
+      );
+    }
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -269,78 +312,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
     hostsStatus?.codex.state === 'connected' ||
     hostsStatus?.codex.state === 'configured';
 
-  const actionButtons = (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        variant="default"
-        size="default"
-        className="h-8.5 rounded-[10px] bg-surface px-3 text-[13px] shadow-2xs"
-        onClick={onOpenCapture}
-      >
-        <Icon icon="lucide:scan" className="h-4 w-4" />
-        <span>{t('home.capture')}</span>
-      </Button>
-      <Button
-        variant="default"
-        size="default"
-        className="h-8.5 rounded-[10px] bg-surface px-3 text-[13px] shadow-2xs"
-        onClick={() => onOpenImport()}
-      >
-        <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4" />
-        <span>{t('home.import')}</span>
-      </Button>
-
-      <Popover open={newProjectOpen} onOpenChange={setNewProjectOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="primary"
-            size="default"
-            className="h-8.5 rounded-[10px] bg-[#14161b] px-3.5 text-[13px] text-white shadow-2xs hover:bg-[#232730] hover:brightness-100"
-          >
-            <Icon icon="heroicons:folder-plus" className="h-4 w-4" />
-            <span>{t('home.newProject')}</span>
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-72 rounded-2xl p-3">
-          <form onSubmit={(e) => void handleCreateProjectSubmit(e)} className="space-y-2.5">
-            <div className="text-[12.5px] font-semibold text-foreground">
-              {t('home.newProject')}
-            </div>
-            <Input
-              autoFocus
-              value={newProjectName}
-              onChange={(e) => setNewProjectName(e.target.value)}
-              placeholder={t('home.newProjectPlaceholder')}
-            />
-            <div className="flex justify-end gap-1.5">
-              <Button variant="ghost" size="xs" onClick={() => setNewProjectOpen(false)}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                size="xs"
-                disabled={busyAction}
-                className="bg-[#14161b] text-white hover:bg-[#232730]"
-              >
-                {busyAction ? t('common.creating') : t('common.create')}
-              </Button>
-            </div>
-          </form>
-        </PopoverContent>
-      </Popover>
-    </div>
-  );
-
-  const hasMatchingSections =
-    groupMode === 'project' ? projectSections.length > 0 : flatEntries.length > 0;
+  const useGroupedSections = isMultiProjectScope && groupMode === 'project';
+  const hasMatchingItems = useGroupedSections
+    ? projectSections.length > 0
+    : flatEntries.length > 0;
 
   return (
     <div
       className={
         embeddedInShell
-          ? 'flex min-h-0 flex-1 flex-col overflow-hidden text-foreground'
-          : 'ae-view-in flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground'
+          ? 'flex min-h-0 flex-1 flex-col overflow-hidden text-[#15171d]'
+          : 'ae-view-in flex h-screen w-screen flex-col overflow-hidden bg-[#f1f3f6] text-[#15171d]'
       }
       onDragOver={(e) => {
         e.preventDefault();
@@ -356,63 +338,62 @@ export const HomeView: React.FC<HomeViewProps> = ({
     >
       {!embeddedInShell ? (
         <header
-          className={`ae-drag-region flex h-[54px] shrink-0 items-center justify-between gap-4 ${getTitlebarPaddingClass('pr-5')}`}
+          className={`ae-drag-region flex h-[50px] shrink-0 items-center justify-between gap-4 ${getTitlebarPaddingClass('pr-5')}`}
         >
           <div className="flex items-center gap-3">
             <VibitBrand />
           </div>
-          {actionButtons}
         </header>
       ) : null}
 
-      <main className="ae-window-stage relative flex min-h-0 flex-1 flex-col overflow-hidden bg-surface">
+      <main className="ae-window-stage relative flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
         {dragActive ? (
-          <div className="absolute inset-2.5 z-40 flex flex-col items-center justify-center rounded-[8px] border-2 border-dashed border-accent bg-surface/95 backdrop-blur-sm">
-            <Icon icon="heroicons:arrow-up-tray" className="mb-2 h-6 w-6 text-accent" />
-            <div className="text-[14px] font-semibold">{t('home.dropTitle')}</div>
-            <div className="mt-1 text-[12px] text-muted-foreground">{t('home.dropSubtitle')}</div>
+          <div className="absolute inset-3 z-40 flex flex-col items-center justify-center rounded-[15px] border-2 border-dashed border-[#2864eb] bg-white/95 backdrop-blur-sm">
+            <div className="mb-2.5 inline-flex h-11 w-11 items-center justify-center rounded-[14px] bg-[#eef3ff] text-[#2864eb]">
+              <Icon icon="heroicons:arrow-up-tray" className="h-5 w-5" />
+            </div>
+            <div className="text-[15px] font-semibold text-[#15171d]">{t('home.dropTitle')}</div>
+            <div className="mt-1 text-[12.5px] text-[#7a8190]">{t('home.dropSubtitle')}</div>
           </div>
         ) : null}
 
-        <div className="ae-scroll-y-centered min-h-0 flex-1 px-8 py-6">
-          <div className="mx-auto max-w-[1320px]">
-            {/* Stage Header Row: Title + Summary Counts | Capture + Import + New Project */}
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-baseline gap-3">
-                <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-foreground">
-                  {t('home.artifacts')}
-                </h1>
-                <span className="text-[13.5px] tabular-nums text-muted-foreground">
-                  {t('home.countSummary', {
-                    projectCount: projects.length,
-                    projectUnit:
-                      projects.length === 1
-                        ? t('home.projectSingular')
-                        : t('home.projectPlural'),
-                    artifactCount: flatEntries.length,
-                    artifactUnit:
-                      flatEntries.length === 1
-                        ? t('home.artifactSingular')
-                        : t('home.artifactPlural'),
-                  })}
-                </span>
-              </div>
-              {embeddedInShell ? actionButtons : null}
-            </div>
+        <div className="ae-scroll-y-centered min-h-0 flex-1">
+          <div
+            className="mx-auto max-w-[1352px]"
+            style={{
+              padding: 'clamp(32px, 3.25vw, 56px) clamp(32px, 4.1vw, 72px) 60px',
+            }}
+          >
+            {/* Frame 01 · 资产库 Top Row (.pagetop) */}
+            <HomeTopBar
+              projects={projects}
+              selectedProjectId={selectedProjectId}
+              searchQuery={searchQuery}
+              busyAction={busyAction}
+              trustedWorkspaces={trustedWorkspaces}
+              deniedWorkspaces={deniedWorkspaces}
+              onSelectProjectId={setSelectedProjectId}
+              onSearchQueryChange={setSearchQuery}
+              onCreateProject={onCreateProject}
+              onCreateStarterArtifact={onCreateStarterArtifact}
+              onUpdateProjectWorkspaces={handleUpdateWorkspacesWithToast}
+              onToggleWorkspaceTrust={onToggleWorkspaceTrust}
+              onOpenImport={() => onOpenImport()}
+              onOpenCapture={onOpenCapture}
+            />
 
-            {/* First-level Horizontal TypeFilterBar */}
+            {/* Frame 01 · 资产库 Underline Category Filter Bar (.filterbar) */}
             <TypeFilterBar
               typeFilter={typeFilter}
               typeCounts={typeCounts}
-              searchQuery={searchQuery}
               sortBy={sortBy}
               pinnedOnly={pinnedOnly}
               showArchived={showArchived}
               archivedTotalCount={archivedEntriesCount}
               groupMode={groupMode}
+              showGroupToggle={isMultiProjectScope}
               layoutView={layoutView}
               onTypeFilterChange={setTypeFilter}
-              onSearchQueryChange={setSearchQuery}
               onSortByChange={setSortBy}
               onPinnedOnlyChange={setPinnedOnly}
               onShowArchivedChange={setShowArchived}
@@ -420,100 +401,149 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onLayoutViewChange={setLayoutView}
             />
 
-            {/* Main Content */}
+            {/* Main Library Body (4-States + 3-Column Gallery / List) */}
             {projects.length === 0 ? (
-              <div className="mx-auto mt-14 max-w-[440px] rounded-2xl border border-border bg-surface-elevated p-6 text-center shadow-xs">
-                <div className="mx-auto mb-3 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface text-accent">
-                  <Icon icon="heroicons:folder-plus" className="h-4.5 w-4.5" />
+              <div className="mx-auto mt-14 max-w-[468px] rounded-[20px] border border-[#e9ebf0] bg-[#f8f9fc] p-7 text-center">
+                <div className="mx-auto mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-[14px] bg-[#eef3ff] text-[#2864eb]">
+                  <Icon icon="heroicons:folder-plus" className="h-5 w-5" />
                 </div>
-                <h2 className="text-[15px] font-semibold tracking-[-0.015em]">
+                <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-[#15171d]">
                   {t('home.emptyWorkspaceTitle')}
                 </h2>
-                <p className="mt-1.5 text-[12.5px] text-muted-foreground">
+                <p className="mt-1.5 text-[13px] leading-relaxed text-[#707784]">
                   {t('home.emptyWorkspaceDesc')}
                 </p>
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                  <Button variant="default" onClick={onOpenHostsGuide}>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onOpenHostsGuide}
+                    className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-[12px] bg-white px-3.5 text-[13px] font-medium text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.09)] transition-colors hover:bg-[#f3f5f9]"
+                  >
                     <span
                       className={`h-2 w-2 rounded-full ${
-                        anyHostReady ? 'bg-success' : 'bg-accent'
+                        anyHostReady ? 'bg-success' : 'bg-[#2864eb]'
                       }`}
                     />
-                    {t('home.connectAi')}
-                  </Button>
-                  <Button variant="default" onClick={() => onOpenImport()}>
-                    <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4" />
-                    {t('home.importHtmlZip')}
-                  </Button>
-                  <Button
-                    variant="primary"
+                    <span>{t('home.connectAi')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenImport()}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[12px] bg-white px-3.5 text-[13px] font-medium text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.09)] transition-colors hover:bg-[#f3f5f9]"
+                  >
+                    <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4 text-[#6a717e]" />
+                    <span>{t('home.importHtmlZip')}</span>
+                  </button>
+                  <button
+                    type="button"
                     disabled={busyAction}
-                    className="bg-[#14161b] text-white hover:bg-[#232730]"
                     onClick={() => void onCreateProject(t('home.starterProjectName'))}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[14px] bg-[#15171c] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#2c303a] disabled:opacity-45"
                   >
                     <Icon icon="heroicons:plus" className="h-4 w-4" />
-                    {busyAction ? t('common.creating') : t('home.newProject')}
-                  </Button>
+                    <span>{busyAction ? t('common.creating') : t('home.newProject')}</span>
+                  </button>
                 </div>
               </div>
-            ) : !hasMatchingSections ? (
-              <div className="mx-auto mt-12 max-w-[420px] rounded-2xl border border-dashed border-border-strong p-6 text-center">
+            ) : singleFocusedProject &&
+              totalEntriesCount === 0 &&
+              !hasNarrowingFilter ? (
+              <div className="mx-auto mt-10 max-w-[640px] rounded-[20px] border border-dashed border-[#d8dee9] bg-[#f8f9fc] p-8 text-center">
+                <div className="text-[15px] font-semibold text-[#15171d]">
+                  {t('home.projectEmptyTitle', { project: singleFocusedProject.name })}
+                </div>
+                <p className="mx-auto mt-1.5 max-w-[500px] text-[13px] text-[#7a8190]">
+                  {t('home.projectEmptyDesc')}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                  {HOME_CREATE_KIND_ORDER.map((kind) => {
+                    const visual = ARTIFACT_KIND_VISUALS[kind];
+                    return (
+                      <button
+                        key={kind}
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() =>
+                          void onCreateStarterArtifact(
+                            singleFocusedProject.id,
+                            kind,
+                            getDefaultStarterTitle(kind, t),
+                          )
+                        }
+                        className="group inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[12px] bg-white px-3.5 text-[12.5px] font-medium text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.08),0_1px_2px_rgba(15,26,48,0.03)] transition-all hover:text-[#2864eb] hover:shadow-[inset_0_0_0_1px_rgba(40,100,235,0.35)] disabled:opacity-50"
+                      >
+                        <Icon
+                          icon={visual.icon}
+                          className="h-3.5 w-3.5 text-[#6a717e] group-hover:text-[#2864eb]"
+                        />
+                        <span>+ {t(EMPTY_KIND_LABELS[kind])}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : !hasMatchingItems ? (
+              <div className="mx-auto mt-12 flex min-h-[240px] max-w-[440px] flex-col items-center justify-center rounded-[20px] border border-dashed border-[#d8dee9] bg-[#fafbfd] p-7 text-center">
                 {activeEntriesCount === 0 && archivedEntriesCount > 0 && !showArchived ? (
                   <>
-                    <div className="mx-auto mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface-elevated text-muted-foreground">
+                    <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#f3f5f9] text-[#6a717e]">
                       <Icon icon="lucide:archive" className="h-4.5 w-4.5" />
                     </div>
-                    <p className="text-[13.5px] font-semibold text-foreground">
+                    <p className="text-[14px] font-semibold text-[#15171d]">
                       {t('home.allArchivedTitle')}
                     </p>
-                    <p className="mt-1 text-[12px] text-muted-foreground">
+                    <p className="mt-1 text-[12.5px] text-[#7a8190]">
                       {t('home.allArchivedDesc', { count: archivedEntriesCount })}
                     </p>
-                    <div className="mt-4 flex justify-center gap-2">
-                      <Button variant="default" onClick={() => setShowArchived(true)}>
-                        <Icon icon="lucide:archive" className="h-3.5 w-3.5" />
-                        {t('home.showArchivedAction')}
-                      </Button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowArchived(true)}
+                      className="mt-4 inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[12px] bg-[#15171c] px-4 text-[12.5px] font-medium text-white hover:bg-[#2c303a]"
+                    >
+                      <Icon icon="lucide:archive" className="h-3.5 w-3.5" />
+                      <span>{t('home.showArchivedAction')}</span>
+                    </button>
                   </>
                 ) : (
                   <>
-                    <p className="text-[13.5px] font-semibold text-foreground">
+                    <p className="text-[14px] font-semibold text-[#15171d]">
                       {t('home.noMatchingTitle')}
                     </p>
-                    <p className="mt-1 text-[12px] text-muted-foreground">
+                    <p className="mt-1 text-[12.5px] text-[#7a8190]">
                       {totalEntriesCount === 0
                         ? t('home.noMatchingEmptyDesc')
                         : t('home.noMatchingFilterDesc')}
                     </p>
                     <div className="mt-4 flex justify-center gap-2">
-                      {totalEntriesCount > 0 ? (
-                        <Button
-                          variant="outline"
+                      {hasNarrowingFilter ? (
+                        <button
+                          type="button"
                           onClick={() => {
                             setTypeFilter('any');
                             setPinnedOnly(false);
                             setSearchQuery('');
                           }}
+                          className="inline-flex h-8.5 cursor-pointer items-center rounded-[12px] bg-[#f3f5f9] px-3.5 text-[12.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4]"
                         >
                           {t('home.resetFilters')}
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="outline"
+                        </button>
+                      ) : isMultiProjectScope ? (
+                        <button
+                          type="button"
                           onClick={() => {
                             setGroupMode('project');
                             setTypeFilter('any');
                           }}
+                          className="inline-flex h-8.5 cursor-pointer items-center rounded-[12px] bg-[#f3f5f9] px-3.5 text-[12.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4]"
                         >
                           {t('home.groupByProject')}
-                        </Button>
-                      )}
+                        </button>
+                      ) : null}
                     </div>
                   </>
                 )}
               </div>
-            ) : groupMode === 'project' ? (
+            ) : useGroupedSections ? (
               <div>
                 {projectSections.map((section) => (
                   <ProjectSection
@@ -544,16 +574,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       showToast(t('home.toastDuplicated', { title: art.title }));
                     }}
                     onCopyId={handleCopyArtifactId}
-                    onUpdateProjectWorkspaces={async (proj, nextPaths, action) => {
-                      const ok = await onUpdateProjectWorkspaces(proj.id, nextPaths);
-                      if (ok) {
-                        showToast(
-                          action === 'add'
-                            ? t('actionMenu.repoToastAdded', { name: proj.name })
-                            : t('actionMenu.repoToastRemoved', { name: proj.name }),
-                        );
-                      }
-                    }}
+                    onUpdateProjectWorkspaces={handleUpdateWorkspacesWithToast}
                     onToggleWorkspaceTrust={onToggleWorkspaceTrust}
                     onMoveToProject={async (proj, art, targetId) => {
                       const targetName =
@@ -571,14 +592,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 ))}
               </div>
             ) : layoutView === 'grid' ? (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-7 gap-y-[29px] sm:grid-cols-2 lg:grid-cols-3">
                 {flatEntries.map((entry) => {
                   const artMeta = entry.artifact as ArtifactMeta;
                   return (
                     <ArtifactCoverCard
                       key={`${entry.project.id}/${entry.artifact.id}`}
                       variant="grid"
-                      showProjectName
+                      showProjectName={isMultiProjectScope}
                       project={entry.project}
                       artifact={entry.artifact}
                       projects={projects}
@@ -601,16 +622,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         showToast(t('home.toastDuplicated', { title: artMeta.title }));
                       }}
                       onCopyId={() => handleCopyArtifactId(entry.project, artMeta)}
-                      onUpdateProjectWorkspaces={async (nextPaths, action) => {
-                        const ok = await onUpdateProjectWorkspaces(entry.project.id, nextPaths);
-                        if (ok) {
-                          showToast(
-                            action === 'add'
-                              ? t('actionMenu.repoToastAdded', { name: entry.project.name })
-                              : t('actionMenu.repoToastRemoved', { name: entry.project.name }),
-                          );
-                        }
-                      }}
+                      onUpdateProjectWorkspaces={(nextPaths, action) =>
+                        handleUpdateWorkspacesWithToast(entry.project, nextPaths, action)
+                      }
                       onToggleWorkspaceTrust={onToggleWorkspaceTrust}
                       onMoveToProject={async (targetId) => {
                         const targetName =
@@ -627,7 +641,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
             ) : (
               <div>
-                <div className="grid grid-cols-[2.2fr_1.1fr_0.9fr_0.7fr_104px] border-b border-border px-3 pb-2.5 text-[12px] font-medium tracking-wide text-subtle-foreground">
+                <div className="grid grid-cols-[2.2fr_1.1fr_0.9fr_0.7fr_96px] border-b border-[#e9ebf0] px-2 pb-2.5 text-[11.5px] font-medium tracking-wide text-[#8a909b]">
                   <span>{t('home.tableColArtifact')}</span>
                   <span>{t('home.tableColProject')}</span>
                   <span>{t('home.tableColType')}</span>
@@ -662,16 +676,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         showToast(t('home.toastDuplicated', { title: artMeta.title }));
                       }}
                       onCopyId={() => handleCopyArtifactId(entry.project, artMeta)}
-                      onUpdateProjectWorkspaces={async (nextPaths, action) => {
-                        const ok = await onUpdateProjectWorkspaces(entry.project.id, nextPaths);
-                        if (ok) {
-                          showToast(
-                            action === 'add'
-                              ? t('actionMenu.repoToastAdded', { name: entry.project.name })
-                              : t('actionMenu.repoToastRemoved', { name: entry.project.name }),
-                          );
-                        }
-                      }}
+                      onUpdateProjectWorkspaces={(nextPaths, action) =>
+                        handleUpdateWorkspacesWithToast(entry.project, nextPaths, action)
+                      }
                       onToggleWorkspaceTrust={onToggleWorkspaceTrust}
                       onMoveToProject={async (targetId) => {
                         const targetName =
@@ -721,7 +728,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="ae-toast-in pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-border-strong bg-[#14161b] px-3.5 py-1.5 text-[12.5px] font-medium text-white shadow-[var(--ae-shadow-pop)]"
+          className="ae-toast-in pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#15171c] px-4 py-1.5 text-[12.5px] font-medium text-white shadow-[0_12px_32px_rgba(15,23,42,0.22)]"
         >
           {toastMessage}
         </div>
