@@ -55,6 +55,41 @@ export function formatRgbCss(hex: string): string {
   return `${r}, ${g}, ${b}`;
 }
 
+export function hexToHsl(hex: string): { h: number; s: number; l: number } {
+  const { r: rByte, g: gByte, b: bByte } = hexToRgb(hex);
+  const r = rByte / 255;
+  const g = gByte / 255;
+  const b = bByte / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  if (d === 0) {
+    return { h: 0, s: 0, l: Math.round(l * 100) };
+  }
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (max === r) {
+    h = ((g - b) / d) % 6;
+  } else if (max === g) {
+    h = (b - r) / d + 2;
+  } else {
+    h = (r - g) / d + 4;
+  }
+  h = Math.round(h * 60);
+  if (h < 0) h += 360;
+  return {
+    h,
+    s: Math.round(s * 100),
+    l: Math.round(l * 100),
+  };
+}
+
+export function formatHslCss(hex: string): string {
+  const { h, s, l } = hexToHsl(hex);
+  return `${h}°, ${s}%, ${l}%`;
+}
+
 export function oklchToHex(l: number, c: number, h: number): string {
   return convertOklch({ l, c, h });
 }

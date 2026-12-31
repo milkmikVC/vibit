@@ -1,4 +1,8 @@
-import { isRampLocked as isRampItemLocked, isSemanticLocked, itemLockKeys } from '@antielement/shared';
+import {
+  isRampLocked as isRampItemLocked,
+  isSemanticLocked,
+  itemLockKeys,
+} from '@antielement/shared';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { Button } from '../../components/ui/button';
@@ -72,7 +76,8 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
   const payload = useMemo(() => normalizePalettePayload(detail.payload), [detail.payload]);
   const lockedItems = useMemo(() => getLockedItemSet(detail.locks), [detail.locks]);
 
-  const [boardView, setBoardView] = useState<PaletteBoardView>('all');
+  // Default active tab MUST be 'ramps' (色阶) matching 03_palette.png
+  const [boardView, setBoardView] = useState<PaletteBoardView>('ramps');
   const [colorFormat, setColorFormat] = useState<'hex' | 'oklch'>('hex');
   const [selectedSwatch, setSelectedSwatch] = useState<{
     itemKey: string;
@@ -94,6 +99,9 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
     const highlighted = findHighlightedComment(detail.comments, highlightedCommentId);
     if (highlighted?.anchor.itemKey) {
       const key = highlighted.anchor.itemKey;
+      if (key.startsWith('semantic.')) {
+        setBoardView('semantic');
+      }
       setSelectedSwatch({
         itemKey: key,
         label: highlighted.anchor.label || key,
@@ -196,6 +204,7 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
         seed: seedHex,
         updateSemantic: false,
       });
+      setBoardView('ramps');
       onNotify?.(wt('wb.palette.rampGeneratedToast', { name }));
     });
   };
@@ -299,7 +308,7 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
 
   return (
     <div
-      className="relative flex h-full min-h-0 w-full flex-col bg-[#f8f9fc] text-[#15171d]"
+      className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[linear-gradient(180deg,#f8f9fc_0%,#f7f8fb_100%)] text-[#15171d] dark:bg-background dark:text-foreground"
       onDragOver={(e) => {
         if (locked) return;
         e.preventDefault();
@@ -372,11 +381,12 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
         </div>
       ) : null}
 
-      {/* Layered Workspace: Foreground White Board + Recessed Right Inspector */}
+      {/* Layered Workspace: Foreground White Board + Recessed 320px Right Inspector */}
       <div className="ae-layered-workspace flex min-h-0 flex-1 flex-col bg-[linear-gradient(180deg,#f8f9fc_0%,#f7f8fb_100%)] lg:flex-row">
-        <div className="ae-layered-board ae-scroll-y relative z-10 flex min-h-0 min-w-0 flex-1 flex-col bg-white px-6 pb-8 lg:rounded-r-[15px] lg:border-r lg:border-[rgba(15,26,48,0.07)] lg:px-9 lg:shadow-[8px_0_22px_-8px_rgba(15,26,48,0.065),2px_0_6px_-1px_rgba(15,26,48,0.035)]">
+        <div className="ae-layered-board ae-scroll-y relative z-10 flex min-h-0 min-w-0 flex-1 flex-col bg-white px-7 pt-8 pb-9 lg:rounded-r-[15px] lg:border-r lg:border-[rgba(15,26,48,0.07)] lg:px-11 lg:shadow-[8px_0_22px_-8px_rgba(15,26,48,0.065),2px_0_6px_-1px_rgba(15,26,48,0.035)] dark:bg-surface">
           <PaletteStudioToolbar
             title={detail.meta.title || 'Vibit Colors'}
+            projectName={project.name}
             payload={payload}
             boardView={boardView}
             colorFormat={colorFormat}
@@ -387,10 +397,11 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
             onChangeColorFormat={setColorFormat}
             onCopyPrompt={() => void handleCopyPrompt()}
             onClickImport={() => fileInputRef.current?.click()}
+            onExportZip={() => void handleExportZip()}
             onAddRamp={handleAddRamp}
           />
 
-          <div className="mt-6 flex-1 space-y-8">
+          <div key={boardView} className="ae-pane-in mt-6 flex-1">
             {!payload.hasExplicitContent ? (
               <div className="mx-auto my-10 flex max-w-lg flex-col items-center rounded-[18px] border border-dashed border-[#c8d0dc] bg-[#f8f9fc] p-8 text-center">
                 <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef3ff] text-[#2864eb]">
@@ -434,50 +445,38 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
                   </button>
                 </div>
               </div>
+            ) : boardView === 'ramps' ? (
+              <ColorRampEditor
+                ramps={payload.ramps}
+                colorFormat={colorFormat}
+                selectedSwatchKey={activeSwatch?.itemKey ?? null}
+                lockedItems={lockedItems}
+                comments={detail.comments}
+                locked={locked}
+                busy={effectiveBusy}
+                onSelectSwatch={(itemKey, label, hex) =>
+                  setSelectedSwatch({ itemKey, label, hex })
+                }
+                onRegenerateRamp={handleRegenerateRamp}
+                onToggleRampLock={async (rampLockKey) => {
+                  await runGuarded(() => onToggleItemLock(rampLockKey));
+                }}
+                onNotify={onNotify}
+              />
             ) : (
-              <>
-                {boardView === 'all' || boardView === 'ramps' ? (
-                  <ColorRampEditor
-                    ramps={payload.ramps}
-                    colorFormat={colorFormat}
-                    selectedSwatchKey={activeSwatch?.itemKey ?? null}
-                    lockedItems={lockedItems}
-                    comments={detail.comments}
-                    locked={locked}
-                    busy={effectiveBusy}
-                    onSelectSwatch={(itemKey, label, hex) =>
-                      setSelectedSwatch({ itemKey, label, hex })
-                    }
-                    onRegenerateRamp={handleRegenerateRamp}
-                    onToggleRampLock={async (rampLockKey) => {
-                      await runGuarded(() => onToggleItemLock(rampLockKey));
-                    }}
-                    onNotify={onNotify}
-                  />
-                ) : null}
-
-                {boardView !== 'ramps' ? (
-                  <SemanticContrastAndPreview
-                    ramps={payload.ramps}
-                    semanticTokens={payload.semanticTokens}
-                    selectedSwatchKey={activeSwatch?.itemKey ?? null}
-                    lockedItems={lockedItems}
-                    locked={locked}
-                    busy={effectiveBusy}
-                    sectionFilter={
-                      boardView === 'semantic'
-                        ? 'semantic'
-                        : boardView === 'preview'
-                          ? 'preview'
-                          : 'all'
-                    }
-                    onSelectToken={(itemKey, label, hex) =>
-                      setSelectedSwatch({ itemKey, label, hex })
-                    }
-                    onUpdateSemanticToken={handleUpdateSemanticToken}
-                  />
-                ) : null}
-              </>
+              <SemanticContrastAndPreview
+                ramps={payload.ramps}
+                semanticTokens={payload.semanticTokens}
+                selectedSwatchKey={activeSwatch?.itemKey ?? null}
+                lockedItems={lockedItems}
+                locked={locked}
+                busy={effectiveBusy}
+                sectionFilter={boardView === 'semantic' ? 'semantic' : 'preview'}
+                onSelectToken={(itemKey, label, hex) =>
+                  setSelectedSwatch({ itemKey, label, hex })
+                }
+                onUpdateSemanticToken={handleUpdateSemanticToken}
+              />
             )}
           </div>
         </div>
@@ -486,11 +485,14 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
           artifactId={detail.meta.id}
           payload={payload}
           swatch={activeSwatch}
+          colorFormat={colorFormat}
+          copiedPrompt={copiedPrompt}
           isLocked={activeSwatch ? lockedItems.has(activeSwatch.itemKey) : false}
           comments={selectedComments}
           highlightedCommentId={highlightedCommentId}
           locked={locked}
           busy={effectiveBusy}
+          onChangeColorFormat={setColorFormat}
           onToggleLock={async () => {
             if (activeSwatch) {
               await runGuarded(() => onToggleItemLock(activeSwatch.itemKey));
@@ -512,9 +514,15 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
             })
           }
           onOpenCommentsDrawer={onOpenCommentsDrawer}
+          onClickImport={() => fileInputRef.current?.click()}
+          onCopyPrompt={() => void handleCopyPrompt()}
           onCopyCssVars={() => void handleCopyCssVars()}
           onCopyTailwindTheme={() => void handleCopyTailwindTheme()}
           onExportZip={() => void handleExportZip()}
+          onSelectSemanticRef={(itemKey, label, hex) => {
+            setBoardView('semantic');
+            setSelectedSwatch({ itemKey, label, hex });
+          }}
           onNotify={onNotify}
         />
       </div>

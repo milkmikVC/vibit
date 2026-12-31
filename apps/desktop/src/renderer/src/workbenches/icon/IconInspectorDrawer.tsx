@@ -1,118 +1,140 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Icon } from '@iconify/react';
 import type { CommentItem } from '@antielement/shared';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/ui/tooltip';
+import { Input } from '../../components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
+import { Switch } from '../../components/ui/switch';
 import { copyTextToClipboard, getItemComments } from '../sharedWorkbenchTypes';
 import { useWorkbenchText } from '../workbenchMessages';
 import {
   CANDIDATE_COMPARE_SIZES,
   downloadIconPngFile,
   downloadIconSvgFile,
-  extractSvgViewBox,
+  formatDisplayIconTitle,
+  formatIconStyleLabel,
   type IconSurfaceMode,
   type NormalizedIconCandidate,
   type NormalizedIconEntry,
 } from './iconHelpers';
 import { IconPreviewGraphic } from './CandidateReviewStage';
 
+const INSPECTOR_PRESET_COLORS = [
+  '#2864eb',
+  '#15171d',
+  '#765bed',
+  '#118d75',
+  '#545f73',
+  '#e11d48',
+  '#d97706',
+];
+
 interface IconInspectorDrawerProps {
   icon: NormalizedIconEntry | null;
   pendingCandidate?: NormalizedIconCandidate | null;
+  pendingCandidatesCount: number;
   isItemLocked: boolean;
   locked: boolean;
   busy: boolean;
-  primaryColor: string;
+  inspectorColor: string;
   accentColor: string;
   surfaceMode: IconSurfaceMode;
-  showKeylineGrid: boolean;
+  showBlueprintGuides: boolean;
+  copiedPrompt: boolean;
+  hasIcons: boolean;
   comments: CommentItem[];
   highlightedCommentId?: string | null;
-  onChangeSurfaceMode: (next: IconSurfaceMode) => void;
-  onChangeKeylineGrid: (next: boolean) => void;
+  onChangeInspectorColor: (next: string) => void;
+  onChangeAccentColor: (next: string) => void;
+  onChangeBlueprintGuides: (next: boolean) => void;
   onToggleLock: (iconName: string) => Promise<void>;
   onRestoreVersion: (iconName: string, versionId: string) => Promise<void>;
-  onApproveCandidate?: (iconName: string, versionId: string) => Promise<void>;
+  onOpenCandidateModal: () => void;
+  onClickUpload: () => void;
+  onCopyPrompt: () => void;
+  onClickExport: () => void;
   onAddComment: (iconName: string, text: string) => Promise<void>;
   onOpenCommentsDrawer?: () => void;
   onNotify?: (message: string) => void;
 }
 
-function formatDisplayIconTitle(rawName: string): string {
-  const clean = rawName.replace(/^custom:/i, '');
-  return clean
-    .split(/[-_]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
-
 export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
   icon,
   pendingCandidate = null,
+  pendingCandidatesCount,
   isItemLocked,
   locked,
   busy,
-  primaryColor,
+  inspectorColor,
   accentColor,
   surfaceMode,
-  showKeylineGrid,
+  showBlueprintGuides,
+  copiedPrompt,
+  hasIcons,
   comments,
   highlightedCommentId,
-  onChangeSurfaceMode,
-  onChangeKeylineGrid,
+  onChangeInspectorColor,
+  onChangeAccentColor,
+  onChangeBlueprintGuides,
   onToggleLock,
   onRestoreVersion,
-  onApproveCandidate,
+  onOpenCandidateModal,
+  onClickUpload,
+  onCopyPrompt,
+  onClickExport,
   onAddComment,
   onOpenCommentsDrawer,
   onNotify,
 }) => {
-  const { wt } = useWorkbenchText();
+  const { locale, wt } = useWorkbenchText();
+  const isZh = locale === 'zh-CN';
+
+  const [showRawSvg, setShowRawSvg] = useState(false);
+  const [showCommentsSection, setShowCommentsSection] = useState(false);
   const [commentDraft, setCommentDraft] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
-  const [showRawSvg, setShowRawSvg] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
-  const [candidateChoice, setCandidateChoice] = useState<'primary' | 'heavier'>('primary');
+  const [copiedSvg, setCopiedSvg] = useState(false);
+
+  const itemComments = icon ? getItemComments(comments, 'icon', icon.name) : [];
+
+  useEffect(() => {
+    if (highlightedCommentId && itemComments.some((c) => c.id === highlightedCommentId)) {
+      setShowCommentsSection(true);
+    }
+  }, [highlightedCommentId, itemComments]);
 
   if (!icon) {
     return (
-      <aside className="ae-layered-inspector ae-scroll-y flex w-full shrink-0 flex-col bg-transparent px-5 pt-6 pb-6 lg:w-[320px]">
-        <div className="border-b border-[rgba(15,26,48,0.065)] pb-3.5">
-          <h2 className="text-[16px] font-semibold text-[#151923] dark:text-foreground">
+      <aside className="ae-layered-inspector ae-scroll-y flex w-full shrink-0 flex-col bg-transparent px-6 pt-8 pb-7 lg:w-[320px]">
+        <div className="flex h-[40px] items-center justify-between">
+          <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-[#151821] dark:text-foreground">
             {wt('wb.icon.inspectorTitle')}
           </h2>
         </div>
-        <div className="my-auto py-12 text-center text-[12.5px] leading-relaxed text-[#7c8494]">
+        <div className="my-auto py-12 text-center text-[13px] leading-relaxed text-[#7c8494]">
           {wt('wb.common.noSelection')}
         </div>
       </aside>
     );
   }
 
-  const itemComments = getItemComments(comments, 'icon', icon.name);
   const isDarkSurface = surfaceMode === 'dark';
-  const effectiveColor =
-    isDarkSurface && ['#111318', '#15171d'].includes(primaryColor.toLowerCase())
+  const effectivePreviewInk =
+    isDarkSurface && ['#111318', '#15171d'].includes(inspectorColor.toLowerCase())
       ? '#f3f5f8'
-      : primaryColor;
-  const heroColor =
-    ['#111318', '#15171d'].includes(primaryColor.toLowerCase()) && !isDarkSurface
-      ? '#2864eb'
-      : effectiveColor;
-  const viewBoxLabel = extractSvgViewBox(icon.currentSvg);
+      : inspectorColor;
 
   const handleCopySvg = async () => {
     const ok = await copyTextToClipboard(icon.currentSvg);
     if (ok) {
+      setCopiedSvg(true);
       onNotify?.(wt('wb.common.copied', { label: icon.name }));
+      window.setTimeout(() => setCopiedSvg(false), 1600);
     }
   };
 
   const handleDownloadPng = async () => {
-    const ok = await downloadIconPngFile(icon.currentSvg, icon.name, 128, primaryColor, accentColor);
-    if (ok) {
-      onNotify?.(wt('wb.common.exportReady'));
-    }
+    const ok = await downloadIconPngFile(icon.currentSvg, icon.name, 128, inspectorColor, accentColor);
+    if (ok) onNotify?.(wt('wb.common.exportReady'));
   };
 
   const handleSubmitComment = async (e: React.FormEvent) => {
@@ -128,429 +150,406 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
     }
   };
 
-  const selectedCandidateVersion =
-    pendingCandidate && candidateChoice === 'heavier' && pendingCandidate.heavierOption
-      ? pendingCandidate.heavierOption
-      : pendingCandidate?.primaryOption ?? null;
+  const menuRowCls =
+    'flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:cursor-not-allowed disabled:opacity-45';
 
   return (
-    <aside className="ae-layered-inspector ae-scroll-y flex w-full shrink-0 flex-col bg-transparent px-5 pt-5 pb-6 lg:w-[320px]">
-      {/* Inspector Header */}
-      <div className="flex items-start justify-between gap-2 border-b border-[rgba(15,26,48,0.065)] pb-3.5">
-        <div className="min-w-0">
-          <h2 className="truncate text-[16.5px] font-semibold tracking-[-0.015em] text-[#151821] dark:text-foreground">
+    <aside
+      data-icon-key={icon.name}
+      className="ae-layered-inspector ae-scroll-y flex w-full shrink-0 flex-col bg-transparent px-6 pt-8 pb-7 lg:w-[320px]"
+    >
+      {/* Inspector Header: Clean Capitalized Title on left + ··· Popover on right */}
+      <div className="mb-5 flex h-[40px] items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <h2
+            title={icon.name}
+            className="truncate text-[19px] font-semibold tracking-[-0.02em] text-[#151821] dark:text-foreground"
+          >
             {formatDisplayIconTitle(icon.name)}
           </h2>
-          <div className="mt-0.5 truncate font-mono text-[11.5px] text-[#868e9d]">
-            {icon.name}
-          </div>
+          {isItemLocked ? (
+            <span
+              title={wt('wb.common.lockedBadge')}
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e8f0ff] text-[#2864eb]"
+            >
+              <Icon icon="lucide:lock" className="h-3 w-3" />
+            </span>
+          ) : null}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
-          {icon.previousVersionId ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  disabled={locked || busy || isItemLocked}
-                  onClick={() => void onRestoreVersion(icon.name, icon.previousVersionId!)}
-                  aria-label={wt('wb.icon.rollback')}
-                  className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#788192] transition-colors hover:bg-white hover:text-[#151821] disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <Icon icon="heroicons:arrow-uturn-left" className="h-3.5 w-3.5" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>{wt('wb.icon.rollback')}</TooltipContent>
-            </Tooltip>
-          ) : null}
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={isZh ? '更多图标操作' : 'More icon actions'}
+              className="-mr-1.5 inline-grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-[10px] text-[#5d6471] transition-colors hover:bg-[#111827]/[0.05] hover:text-[#15171d] data-[state=open]:bg-[#2864eb]/[0.08] data-[state=open]:text-[#2864eb]"
+            >
+              <Icon icon="heroicons:ellipsis-horizontal" className="h-5 w-5" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            className="w-56 rounded-[16px] border border-[rgba(20,31,53,0.08)] bg-white p-1.5 text-[#15171d] shadow-[0_12px_35px_rgba(17,28,52,0.14),0_1px_3px_rgba(24,34,57,0.05)]"
+          >
+            <button
+              type="button"
+              onClick={onOpenCandidateModal}
+              className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-[10px] px-3 text-left text-[13px] font-medium text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb]"
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <Icon icon="lucide:layers" className="h-4 w-4 text-[#555d6d]" />
+                <span>{isZh ? '对比候选图标' : 'Compare Versions'}</span>
+              </span>
+              {pendingCandidate || pendingCandidatesCount > 0 ? (
+                <span className="rounded-full bg-[#2864eb] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                  {pendingCandidatesCount || 1}
+                </span>
+              ) : null}
+            </button>
 
-          <Tooltip>
-            <TooltipTrigger asChild>
+            <button type="button" disabled={locked || busy} onClick={() => void onToggleLock(icon.name)} className={menuRowCls}>
+              <Icon icon={isItemLocked ? 'lucide:lock-open' : 'lucide:lock'} className="h-4 w-4 text-[#555d6d]" />
+              <span>{isItemLocked ? wt('wb.common.unlockItem') : wt('wb.common.lockItem')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowCommentsSection((prev) => !prev)}
+              className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb]"
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <Icon icon="lucide:message-circle-more" className="h-4 w-4 text-[#555d6d]" />
+                <span>{wt('wb.common.addComment')}</span>
+              </span>
+              {itemComments.length > 0 ? (
+                <span className="font-mono text-[11px] text-[#2864eb]">{itemComments.length}</span>
+              ) : null}
+            </button>
+
+            {icon.previousVersionId ? (
               <button
                 type="button"
-                disabled={locked || busy}
-                onClick={() => void onToggleLock(icon.name)}
-                aria-label={isItemLocked ? wt('wb.common.unlockItem') : wt('wb.common.lockItem')}
-                className={`inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                  isItemLocked
-                    ? 'bg-[#e8f0ff] text-[#2864eb]'
-                    : 'text-[#788192] hover:bg-white hover:text-[#151821]'
-                }`}
+                disabled={locked || busy || isItemLocked}
+                onClick={() => void onRestoreVersion(icon.name, icon.previousVersionId!)}
+                className={menuRowCls}
               >
-                <Icon
-                  icon={isItemLocked ? 'lucide:lock' : 'lucide:lock-open'}
-                  className="h-3.5 w-3.5"
-                />
+                <Icon icon="heroicons:arrow-uturn-left" className="h-4 w-4 text-[#555d6d]" />
+                <span>{wt('wb.icon.rollback')}</span>
               </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {isItemLocked ? wt('wb.common.unlockItem') : wt('wb.common.lockItem')}
-            </TooltipContent>
-          </Tooltip>
-        </div>
+            ) : null}
+
+            <hr className="my-1 border-t border-[#e9ebf0]" />
+
+            <button
+              type="button"
+              onClick={() => downloadIconSvgFile(icon.currentSvg, icon.name, inspectorColor, accentColor)}
+              className={menuRowCls}
+            >
+              <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4 text-[#555d6d]" />
+              <span>{wt('wb.icon.downloadSvg')}</span>
+            </button>
+            <button type="button" onClick={() => void handleDownloadPng()} className={menuRowCls}>
+              <Icon icon="lucide:image" className="h-4 w-4 text-[#555d6d]" />
+              <span>{wt('wb.icon.downloadPng')}</span>
+            </button>
+
+            <hr className="my-1 border-t border-[#e9ebf0]" />
+
+            <button type="button" disabled={locked || busy} onClick={onClickUpload} className={menuRowCls}>
+              <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4 text-[#555d6d]" />
+              <span>{wt('wb.icon.uploadSvgs')}</span>
+            </button>
+            <button type="button" onClick={onCopyPrompt} className={menuRowCls}>
+              <Icon icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'} className="h-4 w-4 text-[#2864eb]" />
+              <span>{copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}</span>
+            </button>
+            <button type="button" disabled={busy || !hasIcons} onClick={onClickExport} className={menuRowCls}>
+              <Icon icon="lucide:archive" className="h-4 w-4 text-[#555d6d]" />
+              <span>{wt('wb.common.exportZip')}</span>
+            </button>
+          </PopoverContent>
+        </Popover>
       </div>
 
-      {/* Elevated Artwell Hero Preview + Multi-Size Strip (Frame 02 .artwell + .samples) */}
-      <div className="border-b border-[rgba(15,26,48,0.065)] py-4">
-        <div
-          className={`relative grid aspect-[1.45] w-full place-items-center overflow-hidden rounded-[13px] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.058),0_2px_7px_-2px_rgba(15,26,48,0.035)] ${
-            isDarkSurface ? 'bg-[#161a24]' : 'bg-white'
-          }`}
-          style={{
-            backgroundImage: showKeylineGrid
-              ? 'radial-gradient(circle, rgba(40,100,235,0.15) 0.9px, transparent 1px)'
-              : undefined,
-            backgroundSize: '14px 14px',
-            backgroundPosition: 'center',
-          }}
-        >
-          {showKeylineGrid ? (
-            <div className="pointer-events-none absolute h-[64%] aspect-square">
-              <div className="absolute inset-0 rounded-full border border-[#a6bfee]/60" />
-              <div className="absolute inset-[14%] rounded-full border border-dashed border-[#a6bfee]/65" />
-              <div className="absolute inset-[8%] rounded-[6px] border border-[#a6bfee]/55" />
-            </div>
-          ) : null}
+      {/* Large Square Blueprint Construction Stage (.artwell) */}
+      <div
+        className={`relative grid aspect-square w-full shrink-0 place-items-center overflow-hidden rounded-[16px] border shadow-[0_2px_7px_-2px_rgba(15,26,48,0.035)] ${
+          isDarkSurface ? 'border-white/10 bg-[#161a24]' : 'border-[#e7ebf3] bg-white'
+        }`}
+        style={
+          showBlueprintGuides
+            ? {
+                backgroundImage:
+                  'radial-gradient(circle, rgba(40,100,235,0.16) 0.85px, transparent 1px)',
+                backgroundSize: '14px 14px',
+                backgroundPosition: 'center',
+              }
+            : undefined
+        }
+      >
+        {showBlueprintGuides ? (
+          <svg
+            viewBox="0 0 100 100"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full text-[#b9cdf5]"
+          >
+            {/* Corner-to-corner diagonals & center crosshairs */}
+            <line x1="0" y1="0" x2="100" y2="100" stroke="currentColor" strokeWidth="0.45" />
+            <line x1="100" y1="0" x2="0" y2="100" stroke="currentColor" strokeWidth="0.45" />
+            <line x1="50" y1="0" x2="50" y2="100" stroke="currentColor" strokeWidth="0.4" />
+            <line x1="0" y1="50" x2="100" y2="50" stroke="currentColor" strokeWidth="0.4" />
+            {/* Full-bleed keyline grid rails */}
+            <line x1="25" y1="0" x2="25" y2="100" stroke="currentColor" strokeWidth="0.45" />
+            <line x1="75" y1="0" x2="75" y2="100" stroke="currentColor" strokeWidth="0.45" />
+            <line x1="0" y1="25" x2="100" y2="25" stroke="currentColor" strokeWidth="0.45" />
+            <line x1="0" y1="75" x2="100" y2="75" stroke="currentColor" strokeWidth="0.45" />
+            {/* Outer & dashed inner keyline circles */}
+            <circle cx="50" cy="50" r="28" fill="none" stroke="currentColor" strokeWidth="0.48" />
+            <circle
+              cx="50"
+              cy="50"
+              r="21"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="0.45"
+              strokeDasharray="1.8 1.8"
+            />
+          </svg>
+        ) : null}
+
+        <div className="relative z-10">
           <IconPreviewGraphic
             svg={icon.currentSvg}
             isRasterDataUri={icon.isRasterDataUri}
-            size={84}
-            primaryColor={heroColor}
+            size={112}
+            primaryColor={effectivePreviewInk}
             accentColor={accentColor}
           />
         </div>
-
-        <div className="mt-3.5 flex items-end justify-between px-1">
-          {CANDIDATE_COMPARE_SIZES.map((px) => (
-            <div key={px} className="flex flex-col items-center gap-1.5">
-              <div className="grid h-11 place-items-center">
-                <IconPreviewGraphic
-                  svg={icon.currentSvg}
-                  isRasterDataUri={icon.isRasterDataUri}
-                  size={px}
-                  primaryColor={heroColor}
-                  accentColor={accentColor}
-                />
-              </div>
-              <small className="font-mono text-[11px] tabular-nums text-[#7a8292]">{px}</small>
-            </div>
-          ))}
-        </div>
       </div>
 
-      {/* Section 1: Geometry & Appearance (Outer-spine heading + 10px pl-2.5 indented #eceff6 wells) */}
-      <section className="ae-inspector-sec border-b border-[rgba(15,26,48,0.065)] py-3.5">
-        <div className="ae-inspector-sectitle mb-2.5 text-[12.5px] font-semibold text-[#151923] dark:text-foreground">
-          {wt('wb.icon.sectionGeometry')}
-        </div>
-        <div className="ae-inspector-rows flex flex-col gap-2 pl-2.5">
-          <div className="grid grid-cols-[52px_minmax(0,1fr)] items-center gap-2">
-            <span className="text-[12px] text-[#7a8292]">{wt('wb.icon.styleLabel')}</span>
-            <div className="ae-inspector-well flex h-[31px] items-center justify-between rounded-[8.5px] bg-[#eceff6] px-2.5 text-[12px] font-medium capitalize text-[#181e29] dark:bg-surface-elevated dark:text-foreground">
-              <span>{icon.style}</span>
-              {icon.weight !== undefined ? (
-                <span className="font-mono text-[11px] text-[#7a8292]">
-                  {wt('wb.icon.strokeWeight', { weight: icon.weight.toFixed(2) })}
-                </span>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-[52px_minmax(0,1fr)] items-center gap-2">
-            <span className="text-[12px] text-[#7a8292]">{wt('wb.icon.gridLabel')}</span>
-            <div className="ae-inspector-well flex h-[31px] items-center justify-between rounded-[8.5px] bg-[#eceff6] px-2.5 font-mono text-[12px] text-[#181e29] dark:bg-surface-elevated dark:text-foreground">
-              <span>{viewBoxLabel}</span>
-              <span className="text-[11px] text-[#7a8292]">SVG</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-[52px_minmax(0,1fr)] items-center gap-2">
-            <span className="text-[12px] text-[#7a8292]">{wt('wb.icon.surfaceLabel')}</span>
-            <div className="flex h-[31px] items-center gap-0.5 rounded-[8.5px] bg-[#eceff6] p-[2.5px] text-[11.5px] dark:bg-surface-elevated">
-              {(['light', 'dark', 'checkerboard'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => onChangeSurfaceMode(mode)}
-                  aria-pressed={surfaceMode === mode}
-                  className={`h-[26px] flex-1 cursor-pointer rounded-[6.5px] font-medium transition-all ${
-                    surfaceMode === mode
-                      ? 'bg-white text-[#151923] shadow-[0_1px_2px_rgba(15,26,48,0.08)] dark:bg-surface dark:text-foreground'
-                      : 'text-[#6c7586] hover:text-[#151923]'
-                  }`}
-                >
-                  {wt(
-                    mode === 'light'
-                      ? 'wb.icon.surfaceLight'
-                      : mode === 'dark'
-                        ? 'wb.icon.surfaceDark'
-                        : 'wb.icon.surfaceChecker',
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex h-[30px] items-center justify-between">
-            <span className="text-[12px] text-[#7a8292]">{wt('wb.icon.keylineGrid')}</span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={showKeylineGrid}
-              onClick={() => onChangeKeylineGrid(!showKeylineGrid)}
-              className={`relative h-[19px] w-[34px] cursor-pointer rounded-full transition-colors ${
-                showKeylineGrid ? 'bg-[#2864eb]' : 'bg-[#d6dce8]'
-              }`}
-            >
-              <span
-                className={`absolute top-[2px] left-[2px] h-[15px] w-[15px] rounded-full bg-white shadow-xs transition-transform ${
-                  showKeylineGrid ? 'translate-x-[15px]' : ''
-                }`}
+      {/* 5-Size Optical Scale Strip (16  20  24  32  48) */}
+      <div className="flex items-end justify-between border-b border-[#e8ebf2] px-1 pt-5 pb-5 dark:border-border">
+        {CANDIDATE_COMPARE_SIZES.map((px) => (
+          <div key={px} className="flex flex-col items-center gap-2">
+            <div className="grid h-12 place-items-center">
+              <IconPreviewGraphic
+                svg={icon.currentSvg}
+                isRasterDataUri={icon.isRasterDataUri}
+                size={px}
+                primaryColor={effectivePreviewInk}
+                accentColor={accentColor}
               />
-            </button>
+            </div>
+            <small className="font-mono text-[12px] font-normal tabular-nums text-[#707784]">
+              {px}
+            </small>
           </div>
-        </div>
-      </section>
+        ))}
+      </div>
 
-      {/* Optional Candidate Selector inside Inspector when pendingCandidate exists */}
-      {pendingCandidate && onApproveCandidate && selectedCandidateVersion ? (
-        <section className="ae-inspector-sec border-b border-[rgba(15,26,48,0.065)] py-3.5">
-          <div className="ae-inspector-sectitle mb-2.5 text-[12.5px] font-semibold text-[#151923] dark:text-foreground">
-            {wt('wb.icon.sectionCandidates')}
-          </div>
-          <div className="ae-inspector-rows flex flex-col gap-2 pl-2.5">
-            <div className="flex h-[31px] items-center gap-0.5 rounded-[8.5px] bg-[#eceff6] p-[2.5px] text-[11.5px] dark:bg-surface-elevated">
+      {/* Clean Property Rows: 样式 / 预览颜色 / 参考线 */}
+      <div className="py-4">
+        <div className="flex h-[38px] items-center justify-between text-[13.5px]">
+          <span className="text-[#707784]">{isZh ? '样式' : 'Style'}</span>
+          <span className="font-medium text-[#15171d] dark:text-foreground">
+            {formatIconStyleLabel(icon.style, isZh)}
+          </span>
+        </div>
+
+        <div className="flex h-[38px] items-center justify-between text-[13.5px]">
+          <span className="text-[#707784]">{isZh ? '预览颜色' : 'Preview Color'}</span>
+          <Popover>
+            <PopoverTrigger asChild>
               <button
                 type="button"
-                onClick={() => setCandidateChoice('primary')}
-                aria-pressed={candidateChoice === 'primary'}
-                className={`h-[26px] flex-1 cursor-pointer rounded-[6.5px] font-medium ${
-                  candidateChoice === 'primary'
-                    ? 'bg-white text-[#151923] shadow-2xs'
-                    : 'text-[#6c7586]'
-                }`}
+                className="-mr-2 inline-flex h-[32px] cursor-pointer items-center gap-2 rounded-[10px] px-2 text-[13.5px] font-medium text-[#15171d] transition-colors hover:bg-white dark:text-foreground"
               >
-                {wt('wb.icon.colCandidate')}
+                <span
+                  className="h-4 w-4 rounded-[5px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.12)]"
+                  style={{ backgroundColor: inspectorColor }}
+                />
+                <span className="font-mono text-[13px] font-medium">
+                  {inspectorColor.toUpperCase()}
+                </span>
+                <Icon icon="heroicons:chevron-down" className="h-3.5 w-3.5 text-[#8a909b]" />
               </button>
-              {pendingCandidate.heavierOption ? (
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="w-60 space-y-2.5 rounded-[15px] border border-[rgba(20,31,53,0.08)] bg-white p-3.5 shadow-[0_12px_35px_rgba(17,28,52,0.14)]"
+            >
+              <div className="text-[12px] font-semibold text-[#15171d]">
+                {isZh ? '预览颜色' : 'Preview Color'}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {INSPECTOR_PRESET_COLORS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => onChangeInspectorColor(preset)}
+                    className={`h-6 w-6 cursor-pointer rounded-[6px] transition-transform hover:scale-105 ${
+                      inspectorColor.toLowerCase() === preset.toLowerCase()
+                        ? 'ring-2 ring-[#2864eb] ring-offset-1'
+                        : 'shadow-[inset_0_0_0_1px_rgba(15,23,42,0.14)]'
+                    }`}
+                    style={{ backgroundColor: preset }}
+                    aria-label={preset}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center gap-2 pt-0.5">
+                <input
+                  type="color"
+                  value={/^#[0-9a-f]{6}$/i.test(inspectorColor) ? inspectorColor : '#2864eb'}
+                  onChange={(e) => onChangeInspectorColor(e.target.value)}
+                  className="h-8 w-9 cursor-pointer rounded-[7px] border border-[#dfe3ec] bg-white p-0.5"
+                />
+                <Input
+                  value={inspectorColor.toUpperCase()}
+                  onChange={(e) => onChangeInspectorColor(e.target.value)}
+                  className="h-8 font-mono text-[12px]"
+                />
+              </div>
+              {icon.style === 'duotone' ? (
+                <div className="border-t border-[#e9ebf0] pt-2">
+                  <div className="mb-1 text-[11.5px] text-[#707784]">
+                    {wt('wb.icon.accentColor')}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={/^#[0-9a-f]{6}$/i.test(accentColor) ? accentColor : '#2864eb'}
+                      onChange={(e) => onChangeAccentColor(e.target.value)}
+                      className="h-7 w-8 cursor-pointer rounded-[6px] border border-[#dfe3ec] bg-white p-0.5"
+                    />
+                    <Input
+                      value={accentColor.toUpperCase()}
+                      onChange={(e) => onChangeAccentColor(e.target.value)}
+                      className="h-7 font-mono text-[11.5px]"
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        <div className="flex h-[38px] items-center justify-between text-[13.5px]">
+          <span className="text-[#707784]">{isZh ? '参考线' : 'Guides'}</span>
+          <Switch
+            checked={showBlueprintGuides}
+            onCheckedChange={onChangeBlueprintGuides}
+            aria-label={isZh ? '参考线' : 'Guides'}
+            className="data-[state=checked]:bg-[#2864eb]"
+          />
+        </div>
+      </div>
+
+      {/* Full-Width #2864eb Rounded Pill CTA: [📋 复制 SVG] */}
+      <button
+        type="button"
+        onClick={() => void handleCopySvg()}
+        className="inline-flex h-[38px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[13px] bg-[#2864eb] text-[13.5px] font-semibold text-white shadow-[0_1px_2px_rgba(20,56,145,0.16),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all hover:bg-[#1e54d4] active:scale-[0.985]"
+      >
+        <Icon icon={copiedSvg ? 'heroicons:check' : 'lucide:copy'} className="h-4 w-4" />
+        <span>{copiedSvg ? (isZh ? '已复制 SVG' : 'Copied SVG') : wt('wb.icon.copySvg')}</span>
+      </button>
+
+      {/* Bottom Collapsible & Modal Action Rows (.folds): SVG 源码 > & 版本记录 > */}
+      <div className="mt-5">
+        <div className="border-t border-[#e8ebf2] dark:border-border">
+          <button
+            type="button"
+            onClick={() => setShowRawSvg((prev) => !prev)}
+            className="flex h-[44px] w-full cursor-pointer items-center justify-between text-left text-[13.5px] font-medium text-[#3b4252] transition-colors hover:text-[#15171d] dark:text-foreground"
+          >
+            <span>{wt('wb.icon.rawSvg')}</span>
+            <Icon
+              icon={showRawSvg ? 'heroicons:chevron-down' : 'heroicons:chevron-right'}
+              className="h-4 w-4 text-[#838b99]"
+            />
+          </button>
+          {showRawSvg ? (
+            <div className="pb-3">
+              <pre className="max-h-40 overflow-auto rounded-[11px] border border-[rgba(15,26,48,0.06)] bg-white p-3 font-mono text-[11px] leading-relaxed text-[#5c6577] dark:bg-surface">
+                {icon.currentSvg}
+              </pre>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="border-t border-[#e8ebf2] dark:border-border">
+          <button
+            type="button"
+            onClick={onOpenCandidateModal}
+            className="flex h-[44px] w-full cursor-pointer items-center justify-between text-left text-[13.5px] font-medium text-[#3b4252] transition-colors hover:text-[#15171d] dark:text-foreground"
+          >
+            <span className="inline-flex items-center gap-2">
+              <span>{isZh ? '版本记录' : 'Version History'}</span>
+              {pendingCandidate || pendingCandidatesCount > 0 ? (
+                <span className="rounded-full bg-[#2864eb] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                  {pendingCandidatesCount || 1}
+                </span>
+              ) : null}
+            </span>
+            <Icon icon="heroicons:chevron-right" className="h-4 w-4 text-[#838b99]" />
+          </button>
+        </div>
+
+        {/* Pinpoint Comments fold (shown when icon has comments or opened from ··· menu) */}
+        {showCommentsSection || itemComments.length > 0 ? (
+          <div className="border-t border-[#e8ebf2] pt-3 dark:border-border">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[12.5px] font-semibold text-[#151923]">
+                {wt('wb.common.comments')} ({itemComments.length})
+              </span>
+              {onOpenCommentsDrawer && itemComments.length > 0 ? (
                 <button
                   type="button"
-                  onClick={() => setCandidateChoice('heavier')}
-                  aria-pressed={candidateChoice === 'heavier'}
-                  className={`h-[26px] flex-1 cursor-pointer rounded-[6.5px] font-medium ${
-                    candidateChoice === 'heavier'
-                      ? 'bg-white text-[#151923] shadow-2xs'
-                      : 'text-[#6c7586]'
-                  }`}
+                  onClick={onOpenCommentsDrawer}
+                  className="cursor-pointer text-[11.5px] font-medium text-[#2864eb] hover:underline"
                 >
-                  {wt('wb.icon.colHeavier', {
-                    width: (pendingCandidate.heavierOption.addedWidth ?? 0.35).toFixed(2),
-                  })}
+                  {wt('wb.common.openDrawer')}
                 </button>
               ) : null}
             </div>
-            <button
-              type="button"
-              disabled={locked || busy || isItemLocked}
-              onClick={() =>
-                void onApproveCandidate(icon.name, selectedCandidateVersion.versionId)
-              }
-              className="inline-flex h-[32px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8.5px] bg-[#e8f0ff] text-[12px] font-semibold text-[#2864eb] hover:bg-[#dce8ff] disabled:opacity-45"
-            >
-              <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
-              <span>{wt('wb.icon.approveOne')}</span>
-            </button>
-          </div>
-        </section>
-      ) : null}
-
-      {/* Section 2: Export & Delivery */}
-      <section className="ae-inspector-sec border-b border-[rgba(15,26,48,0.065)] py-3.5">
-        <div className="ae-inspector-sectitle mb-2.5 text-[12.5px] font-semibold text-[#151923] dark:text-foreground">
-          {wt('wb.icon.sectionExport')}
-        </div>
-        <div className="ae-inspector-rows flex flex-col gap-2 pl-2.5">
-          <button
-            type="button"
-            onClick={() => void handleCopySvg()}
-            className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[9.5px] bg-[#2864eb] text-[13px] font-semibold text-white shadow-[0_1px_2px_rgba(20,56,145,0.16),inset_0_1px_0_rgba(255,255,255,0.16)] transition-colors hover:bg-[#1e54d4]"
-          >
-            <Icon icon="lucide:copy" className="h-3.5 w-3.5" />
-            <span>{wt('wb.icon.copySvg')}</span>
-          </button>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => downloadIconSvgFile(icon.currentSvg, icon.name, primaryColor, accentColor)}
-              className="inline-flex h-[31px] cursor-pointer items-center justify-center gap-1.5 rounded-[8.5px] bg-[#eceff6] px-2 text-[11.5px] font-medium text-[#242b38] transition-colors hover:bg-[#e2e7f1] dark:bg-surface-elevated dark:text-foreground"
-            >
-              <Icon icon="heroicons:arrow-down-tray" className="h-3.5 w-3.5" />
-              <span>{wt('wb.icon.downloadSvg')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleDownloadPng()}
-              className="inline-flex h-[31px] cursor-pointer items-center justify-center gap-1.5 rounded-[8.5px] bg-[#eceff6] px-2 text-[11.5px] font-medium text-[#242b38] transition-colors hover:bg-[#e2e7f1] dark:bg-surface-elevated dark:text-foreground"
-            >
-              <Icon icon="lucide:image" className="h-3.5 w-3.5" />
-              <span>{wt('wb.icon.downloadPng')}</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Collapsible Folds: SVG Markup & Version History */}
-      <div className="border-b border-[rgba(15,26,48,0.065)]">
-        <button
-          type="button"
-          onClick={() => setShowRawSvg((prev) => !prev)}
-          className="flex h-10 w-full cursor-pointer items-center justify-between text-left text-[12.5px] font-semibold text-[#151923] dark:text-foreground"
-        >
-          <span>{wt('wb.icon.rawSvg')}</span>
-          <Icon
-            icon={showRawSvg ? 'heroicons:chevron-down' : 'heroicons:chevron-right'}
-            className="h-3.5 w-3.5 text-[#838b99]"
-          />
-        </button>
-        {showRawSvg ? (
-          <div className="pb-3 pl-2.5">
-            <pre className="max-h-36 overflow-auto rounded-[9.5px] bg-white p-2.5 font-mono text-[11px] leading-relaxed text-[#5c6577] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.06)] dark:bg-surface">
-              {icon.currentSvg}
-            </pre>
-          </div>
-        ) : null}
-      </div>
-
-      {icon.history.length > 0 ? (
-        <div className="border-b border-[rgba(15,26,48,0.065)]">
-          <button
-            type="button"
-            onClick={() => setShowHistory((prev) => !prev)}
-            className="flex h-10 w-full cursor-pointer items-center justify-between text-left text-[12.5px] font-semibold text-[#151923] dark:text-foreground"
-          >
-            <span>{wt('wb.icon.historyTitle', { count: icon.history.length })}</span>
-            <Icon
-              icon={showHistory ? 'heroicons:chevron-down' : 'heroicons:chevron-right'}
-              className="h-3.5 w-3.5 text-[#838b99]"
-            />
-          </button>
-          {showHistory ? (
-            <div className="space-y-1.5 pb-3 pl-2.5">
-              {icon.history.map((ver, idx) => {
-                const isActive =
-                  ver.versionId === icon.currentVersionId ||
-                  (!icon.currentVersionId && idx === icon.history.length - 1);
-                return (
-                  <div
-                    key={ver.versionId}
-                    className={`flex items-center justify-between gap-2 rounded-[8.5px] px-2.5 py-1.5 text-[11.5px] ${
-                      isActive
-                        ? 'bg-[#e8f0ff] text-[#2864eb]'
-                        : 'bg-[#eceff6] text-[#242b38] dark:bg-surface-elevated'
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      {ver.svg ? (
-                        <IconPreviewGraphic
-                          svg={ver.svg}
-                          isRasterDataUri={ver.isRasterDataUri}
-                          size={16}
-                          primaryColor={isActive ? '#2864eb' : primaryColor}
-                          accentColor={accentColor}
-                        />
-                      ) : null}
-                      <span className="truncate font-mono text-[11px]">
-                        {ver.versionId.slice(0, 12)}
-                      </span>
-                    </div>
-                    {isActive ? (
-                      <span className="text-[10.5px] font-semibold">{wt('wb.icon.currentTag')}</span>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={locked || busy || isItemLocked}
-                        onClick={() => void onRestoreVersion(icon.name, ver.versionId)}
-                        className="cursor-pointer rounded-[6px] bg-white px-2 py-0.5 text-[11px] font-medium text-[#242b38] shadow-2xs hover:text-[#2864eb] disabled:opacity-45"
-                      >
-                        {wt('wb.icon.useVersion')}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* Section 3: Pinpoint Comments */}
-      <section className="ae-inspector-sec pt-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <span className="ae-inspector-sectitle inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#151923] dark:text-foreground">
-            <span>{wt('wb.common.comments')}</span>
             {itemComments.length > 0 ? (
-              <span className="rounded-full bg-[#e8eefc] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#2864eb]">
-                {itemComments.length}
-              </span>
-            ) : null}
-          </span>
-          {onOpenCommentsDrawer && itemComments.length > 0 ? (
-            <button
-              type="button"
-              onClick={onOpenCommentsDrawer}
-              className="cursor-pointer text-[11.5px] font-medium text-[#2864eb] hover:underline"
-            >
-              {wt('wb.common.openDrawer')}
-            </button>
-          ) : null}
-        </div>
-
-        <div className="ae-inspector-rows flex flex-col gap-2 pl-2.5">
-          {itemComments.length === 0 ? (
-            <p className="text-[11.5px] text-[#868e9d]">{wt('wb.common.noComments')}</p>
-          ) : (
-            <div className="max-h-32 space-y-1.5 overflow-y-auto">
-              {itemComments.map((comment) => {
-                const highlighted = comment.id === highlightedCommentId;
-                return (
+              <div className="mb-2 max-h-28 space-y-1.5 overflow-y-auto">
+                {itemComments.map((comment) => (
                   <div
                     key={comment.id}
-                    className={`rounded-[8.5px] p-2 text-[12px] ${
-                      highlighted
+                    className={`rounded-[9px] px-2.5 py-2 text-[12px] ${
+                      comment.id === highlightedCommentId
                         ? 'bg-[#e8f0ff] text-[#151923] ring-1 ring-[#2864eb]/35'
-                        : 'bg-[#eceff6] text-[#252d3c] dark:bg-surface-elevated dark:text-foreground'
-                    } ${comment.status === 'resolved' ? 'opacity-60' : ''}`}
+                        : 'bg-white text-[#252d3c] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.06)]'
+                    }`}
                   >
-                    <p className="whitespace-pre-wrap">{comment.body}</p>
+                    {comment.body}
                   </div>
-                );
-              })}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmitComment} className="space-y-1.5">
-            <div className="rounded-[8.5px] bg-[#eceff6] p-2 transition-shadow focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb] dark:bg-surface-elevated">
-              <textarea
-                rows={2}
+                ))}
+              </div>
+            ) : null}
+            <form onSubmit={handleSubmitComment} className="flex items-center gap-1.5">
+              <input
+                type="text"
                 value={commentDraft}
                 onChange={(e) => setCommentDraft(e.target.value)}
                 placeholder={wt('wb.common.commentPlaceholder')}
                 disabled={busy || submittingComment}
-                className="w-full resize-none bg-transparent text-[12px] text-[#181e29] placeholder:text-[#8f97a7] focus:outline-none dark:text-foreground"
+                className="h-8 min-w-0 flex-1 rounded-[9px] bg-white px-2.5 text-[12px] text-[#15171d] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.08)] focus:ring-[1.5px] focus:ring-[#2864eb] focus:outline-none"
               />
-            </div>
-            <button
-              type="submit"
-              disabled={!commentDraft.trim() || busy || submittingComment}
-              className="inline-flex h-[30px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8.5px] bg-[#eceff6] text-[12px] font-medium text-[#242b38] transition-colors hover:bg-[#e2e7f1] enabled:bg-[#2864eb] enabled:font-semibold enabled:text-white enabled:hover:bg-[#1e54d4] disabled:cursor-not-allowed disabled:opacity-55"
-            >
-              <Icon icon="lucide:message-circle-more" className="h-3.5 w-3.5" />
-              <span>{wt('wb.common.addComment')}</span>
-            </button>
-          </form>
-        </div>
-      </section>
+              <button
+                type="submit"
+                disabled={!commentDraft.trim() || busy || submittingComment}
+                className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] bg-[#2864eb] px-2.5 text-[12px] font-semibold text-white hover:bg-[#1e54d4] disabled:opacity-45"
+              >
+                <Icon icon="lucide:send-horizontal" className="h-3.5 w-3.5" />
+              </button>
+            </form>
+          </div>
+        ) : null}
+      </div>
     </aside>
   );
 };
