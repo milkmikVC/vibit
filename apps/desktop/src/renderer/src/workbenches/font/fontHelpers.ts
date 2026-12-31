@@ -431,6 +431,72 @@ export function formatUnicodeHex(ch: string): string {
   return `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
 }
 
+export function buildExportableFontCss(payload: NormalizedFontPayload): string {
+  const cleanFamily = payload.family.replace(/"/g, '\\"');
+  if (payload.styles.length === 0) {
+    return `/* ${payload.family} */\n:root {\n  --font-custom: "${cleanFamily}", system-ui, sans-serif;\n}`;
+  }
+  const blocks = payload.styles.map((style) => {
+    const sources: string[] = [];
+    if (style.woff2File) {
+      sources.push(`url("./${style.woff2File.replace(/^files\//, '')}") format("woff2")`);
+    }
+    if (style.ttfFile) {
+      sources.push(`url("./${style.ttfFile.replace(/^files\//, '')}") format("truetype")`);
+    }
+    if (sources.length === 0) {
+      const slug = payload.family.replace(/\s+/g, '');
+      sources.push(`url("./${slug}-${style.styleName}.woff2") format("woff2")`);
+    }
+    return [
+      '@font-face {',
+      `  font-family: "${cleanFamily}";`,
+      `  font-style: ${style.cssStyle};`,
+      `  font-weight: ${style.weight};`,
+      '  font-display: swap;',
+      `  src: ${sources.join(', ')};`,
+      '}',
+    ].join('\n');
+  });
+  return blocks.join('\n\n');
+}
+
+export function resolveFontDownloadTarget(
+  style: NormalizedFontStyle | null,
+  format: 'woff2' | 'ttf',
+  family: string,
+  projectId: string,
+  artifactId: string,
+  daemonBaseUrl?: string,
+): { url: string | null; fileName: string } {
+  const safeFamily = family.replace(/[^a-zA-Z0-9_-]+/g, '-') || 'CustomFont';
+  const styleSlug = (style?.styleName ?? 'Regular').replace(/[^a-zA-Z0-9_-]+/g, '-');
+  const rawFile = format === 'woff2' ? style?.woff2File : style?.ttfFile;
+  const fallbackName = `${safeFamily}-${styleSlug}.${format}`;
+  const fileName = rawFile ? rawFile.replace(/^files\//, '') : fallbackName;
+
+  if (!style) {
+    return { url: null, fileName };
+  }
+  if (format === 'woff2' && style.dataUri) {
+    return { url: style.dataUri, fileName };
+  }
+  if (rawFile && daemonBaseUrl) {
+    const base = daemonBaseUrl.replace(/\/+$/, '');
+    const encProj = encodeURIComponent(projectId);
+    const encArt = encodeURIComponent(artifactId);
+    const encFile = encodeURIComponent(fileName);
+    return {
+      url: `${base}/api/projects/${encProj}/artifacts/${encArt}/files/${encFile}`,
+      fileName,
+    };
+  }
+  if (style.fileUrl && style.fileUrl.toLowerCase().endsWith(`.${format}`)) {
+    return { url: style.fileUrl, fileName };
+  }
+  return { url: null, fileName };
+}
+
 export function buildFontSummary(payload: NormalizedFontPayload): ArtifactSummary {
   return buildFontArtifactSummary({ ...payload, specimen: { sampleText: payload.sampleText } });
 }

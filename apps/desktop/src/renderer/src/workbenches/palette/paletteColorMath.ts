@@ -1,10 +1,17 @@
 import {
-  computeApcaContrast as contrastApca, computeWcagContrast as contrastWcag,
-  formatCssOklch, generateColorRamp, hexToOklch, oklchToHex as convertOklch,
+  computeApcaContrast as contrastApca,
+  computeWcagContrast as contrastWcag,
+  formatCssOklch,
+  generateColorRamp,
+  hexToOklch,
+  oklchToHex as convertOklch,
 } from '@antielement/shared';
 
 export {
-  DEFAULT_COLOR_RAMP_STEPS as RAMP_STEPS, type ColorRampStep as RampStep, type OklchColor, hexToOklch,
+  DEFAULT_COLOR_RAMP_STEPS as RAMP_STEPS,
+  type ColorRampStep as RampStep,
+  type OklchColor,
+  hexToOklch,
 } from '@antielement/shared';
 
 export function normalizeHex(input: string): string | null {
@@ -34,6 +41,20 @@ export function rgbToHex(r: number, g: number, b: number): string {
   return `#${hexByte(r)}${hexByte(g)}${hexByte(b)}`;
 }
 
+export function hexToRgb(hex: string): { r: number; g: number; b: number } {
+  const clean = (normalizeHex(hex) ?? '#2864eb').slice(1);
+  return {
+    r: Number.parseInt(clean.slice(0, 2), 16) || 0,
+    g: Number.parseInt(clean.slice(2, 4), 16) || 0,
+    b: Number.parseInt(clean.slice(4, 6), 16) || 0,
+  };
+}
+
+export function formatRgbCss(hex: string): string {
+  const { r, g, b } = hexToRgb(hex);
+  return `${r}, ${g}, ${b}`;
+}
+
 export function oklchToHex(l: number, c: number, h: number): string {
   return convertOklch({ l, c, h });
 }
@@ -43,12 +64,18 @@ export function formatOklchCss(hex: string): string {
 }
 
 export function generateClientColorRamp(seedHex: string): Record<string, string> {
-  return Object.fromEntries(generateColorRamp(seedHex).map(sw => [sw.step, sw.hex]));
+  return Object.fromEntries(generateColorRamp(seedHex).map((sw) => [sw.step, sw.hex]));
 }
 
 export function computeWcagContrast(fg: string, bg: string) {
   const result = contrastWcag(fg, bg);
-  const level = result.aaaNormal ? 'AAA' : result.aaNormal ? 'AA' : result.aaLarge ? 'AA Large' : 'Low';
+  const level = result.aaaNormal
+    ? 'AAA'
+    : result.aaNormal
+      ? 'AA'
+      : result.aaLarge
+        ? 'AA Large'
+        : 'Low';
   return { ...result, level };
 }
 

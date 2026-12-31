@@ -1,10 +1,76 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import type { DesignSystemTokenPatch, WorkspaceFontEntry } from '@antielement/shared';
 import { useI18n } from '../i18n';
 import { extractPrimaryFontName, formatFontFamilyCss } from '../lib/workspaceFonts';
 import { FontPicker, type ExtraFontOption } from './FontPicker';
 import { FloatingDismissLayer } from './ui/floating-layer';
+
+export interface LinkedPaletteSwatch {
+  label: string;
+  hex: string;
+  cssVar?: string;
+}
+
+export interface LinkedPaletteSnapshot {
+  paletteTitle: string;
+  swatches: LinkedPaletteSwatch[];
+}
+
+export interface ResolvedLinkedPaletteMatch {
+  paletteTitle: string;
+  label: string;
+  hex: string;
+}
+
+let activeLinkedPaletteSnapshot: LinkedPaletteSnapshot | null = null;
+const linkedPaletteListeners = new Set<() => void>();
+
+export function setActiveDesignSystemLinkedPalette(snapshot: LinkedPaletteSnapshot | null): void {
+  activeLinkedPaletteSnapshot = snapshot;
+  for (const listener of linkedPaletteListeners) listener();
+}
+
+export function getActiveDesignSystemLinkedPalette(): LinkedPaletteSnapshot | null {
+  return activeLinkedPaletteSnapshot;
+}
+
+export function useActiveDesignSystemLinkedPalette(): LinkedPaletteSnapshot | null {
+  const [snap, setSnap] = useState<LinkedPaletteSnapshot | null>(() => activeLinkedPaletteSnapshot);
+  useEffect(() => {
+    setSnap(activeLinkedPaletteSnapshot);
+    const onUpdate = () => setSnap(activeLinkedPaletteSnapshot);
+    linkedPaletteListeners.add(onUpdate);
+    return () => {
+      linkedPaletteListeners.delete(onUpdate);
+    };
+  }, []);
+  return snap;
+}
+
+function normalizeSixHex(input: string): string | null {
+  const trimmed = (input || '').trim();
+  const shortMatch = /^#?([0-9a-f]{3})$/i.exec(trimmed);
+  if (shortMatch?.[1]) {
+    const [r, g, b] = shortMatch[1].split('');
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+  const fullMatch = /^#?([0-9a-f]{6})$/i.exec(trimmed);
+  return fullMatch?.[1] ? `#${fullMatch[1].toLowerCase()}` : null;
+}
+
+export function resolveLinkedPaletteSwatch(
+  hex: string,
+  alpha: number,
+  linkedPalette: LinkedPaletteSnapshot | null | undefined,
+  isUnlinked = false,
+): ResolvedLinkedPaletteMatch | null {
+  if (!linkedPalette || isUnlinked || alpha < 0.995 || linkedPalette.swatches.length === 0) return null;
+  const target = normalizeSixHex(hex);
+  if (!target) return null;
+  const found = linkedPalette.swatches.find((sw) => normalizeSixHex(sw.hex) === target);
+  return found ? { paletteTitle: linkedPalette.paletteTitle, label: found.label, hex: target.toUpperCase() } : null;
+}
 
 export interface DsEditorColorState {
   editorKind: 'color';
@@ -46,6 +112,7 @@ interface DesignSystemTokenEditorPopoverProps {
   editor: DsEditorState;
   stageWidth: number;
   stageHeight: number;
+  linkedPalette?: LinkedPaletteSnapshot | null;
   workspaceFonts?: WorkspaceFontEntry[];
   pageFonts?: string[];
   systemFonts?: string[];
@@ -64,14 +131,10 @@ interface Hsva {
   a: number;
 }
 
-function clamp(n: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, n));
-}
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 function rgbaToHsva(r: number, g: number, b: number, a: number): Hsva {
-  const rn = r / 255;
-  const gn = g / 255;
-  const bn = b / 255;
+  const [rn, gn, bn] = [r / 255, g / 255, b / 255];
   const max = Math.max(rn, gn, bn);
   const min = Math.min(rn, gn, bn);
   const d = max - min;
@@ -83,17 +146,14 @@ function rgbaToHsva(r: number, g: number, b: number, a: number): Hsva {
     h *= 60;
     if (h < 0) h += 360;
   }
-  const s = max === 0 ? 0 : d / max;
-  return { h, s, v: max, a: clamp(a, 0, 1) };
+  return { h, s: max === 0 ? 0 : d / max, v: max, a: clamp(a, 0, 1) };
 }
 
-function hsvaToRgba(h: number, s: number, v: number, a: number): { r: number; g: number; b: number; a: number } {
+function hsvaToRgba(h: number, s: number, v: number, a: number) {
   const c = v * s;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   const m = v - c;
-  let rp = 0;
-  let gp = 0;
-  let bp = 0;
+  let [rp, gp, bp] = [0, 0, 0];
   if (h >= 0 && h < 60) [rp, gp, bp] = [c, x, 0];
   else if (h < 120) [rp, gp, bp] = [x, c, 0];
   else if (h < 180) [rp, gp, bp] = [0, c, x];
@@ -115,10 +175,7 @@ function rgbToHex(r: number, g: number, b: number): string {
 
 function formatColorValue(hsva: Hsva): string {
   const { r, g, b, a } = hsvaToRgba(hsva.h, hsva.s, hsva.v, hsva.a);
-  if (a >= 0.995) {
-    return rgbToHex(r, g, b).toLowerCase();
-  }
-  return `rgba(${r}, ${g}, ${b}, ${Number(a.toFixed(2))})`;
+  return a >= 0.995 ? rgbToHex(r, g, b).toLowerCase() : `rgba(${r}, ${g}, ${b}, ${Number(a.toFixed(2))})`;
 }
 
 function parseColorToHsva(input: string): Hsva {
@@ -126,33 +183,20 @@ function parseColorToHsva(input: string): Hsva {
   if (raw.startsWith('#')) {
     const clean = raw.slice(1);
     if (clean.length === 3) {
-      const r = parseInt(clean[0]! + clean[0]!, 16);
-      const g = parseInt(clean[1]! + clean[1]!, 16);
-      const b = parseInt(clean[2]! + clean[2]!, 16);
+      const [r, g, b] = [parseInt(clean[0]! + clean[0]!, 16), parseInt(clean[1]! + clean[1]!, 16), parseInt(clean[2]! + clean[2]!, 16)];
       if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) return rgbaToHsva(r, g, b, 1);
     }
     if (clean.length === 6 || clean.length === 8) {
-      const r = parseInt(clean.slice(0, 2), 16);
-      const g = parseInt(clean.slice(2, 4), 16);
-      const b = parseInt(clean.slice(4, 6), 16);
+      const [r, g, b] = [parseInt(clean.slice(0, 2), 16), parseInt(clean.slice(2, 4), 16), parseInt(clean.slice(4, 6), 16)];
       const a = clean.length === 8 ? parseInt(clean.slice(6, 8), 16) / 255 : 1;
       if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) return rgbaToHsva(r, g, b, a);
     }
   }
-  const rgbMatch = raw.match(
-    /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i,
-  );
+  const rgbMatch = raw.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
   if (rgbMatch) {
-    const r = Number(rgbMatch[1]);
-    const g = Number(rgbMatch[2]);
-    const b = Number(rgbMatch[3]);
-    let a = 1;
-    if (rgbMatch[4]) {
-      a = rgbMatch[4].endsWith('%') ? parseFloat(rgbMatch[4]) / 100 : parseFloat(rgbMatch[4]);
-    }
-    if ([r, g, b, a].every(Number.isFinite)) {
-      return rgbaToHsva(r, g, b, a);
-    }
+    const [r, g, b] = [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+    const a = rgbMatch[4] ? (rgbMatch[4].endsWith('%') ? parseFloat(rgbMatch[4]) / 100 : parseFloat(rgbMatch[4])) : 1;
+    if ([r, g, b, a].every(Number.isFinite)) return rgbaToHsva(r, g, b, a);
   }
   if (typeof document !== 'undefined') {
     try {
@@ -162,74 +206,55 @@ function parseColorToHsva(input: string): Hsva {
       document.body.appendChild(probe);
       const cs = window.getComputedStyle(probe).color;
       document.body.removeChild(probe);
-      if (cs && cs !== raw) {
-        return parseColorToHsva(cs);
-      }
+      if (cs && cs !== raw) return parseColorToHsva(cs);
     } catch {
       // Ignore fallback failure.
     }
   }
-  return { h: 210, s: 0.7, v: 0.9, a: 1 };
+  return { h: 222, s: 0.83, v: 0.92, a: 1 };
 }
 
 function splitNumUnit(raw: string, fallbackUnit: string): { num: string; unit: string } {
   const m = raw.trim().match(/^(-?\d+(?:\.\d+)?)\s*(px|rem|em|%)?$/i);
-  if (m?.[1]) {
-    return { num: m[1], unit: m[2] ?? fallbackUnit };
-  }
-  return { num: raw.trim() || '14', unit: fallbackUnit };
+  return m?.[1] ? { num: m[1], unit: m[2] ?? fallbackUnit } : { num: raw.trim() || '14', unit: fallbackUnit };
 }
 
-function resolveInitialTypeFamilyCss(editor: DsEditorTypeState): string {
-  const fromMap = editor.families?.[editor.familyKey];
-  if (fromMap) return fromMap;
-  return formatFontFamilyCss(editor.familyLabel || editor.familyKey || 'sans-serif');
-}
+const resolveInitialTypeFamilyCss = (editor: DsEditorTypeState) =>
+  editor.families?.[editor.familyKey] || formatFontFamilyCss(editor.familyLabel || editor.familyKey || 'sans-serif');
 
 export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPopoverProps> = ({
-  editor,
-  stageWidth,
-  stageHeight,
-  workspaceFonts = [],
-  pageFonts = [],
-  systemFonts = [],
-  fontsLoading = false,
-  onExportWorkspaceFont,
-  onRemoveWorkspaceFont,
-  onLiveUpdate,
-  onCommit,
-  onClose,
+  editor, stageWidth, stageHeight, linkedPalette, workspaceFonts = [], pageFonts = [],
+  systemFonts = [], fontsLoading = false, onExportWorkspaceFont, onRemoveWorkspaceFont,
+  onLiveUpdate, onCommit, onClose,
 }) => {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const storeLinkedPalette = useActiveDesignSystemLinkedPalette();
+  const activeLinkedPalette = linkedPalette !== undefined ? linkedPalette : storeLinkedPalette;
+
   const svRef = useRef<HTMLDivElement | null>(null);
   const hueRef = useRef<HTMLDivElement | null>(null);
   const alphaRef = useRef<HTMLDivElement | null>(null);
 
   const [hsva, setHsva] = useState<Hsva>(() =>
-    editor.editorKind === 'color' ? parseColorToHsva(editor.value) : { h: 210, s: 0.7, v: 0.9, a: 1 },
+    editor.editorKind === 'color' ? parseColorToHsva(editor.value) : { h: 222, s: 0.83, v: 0.92, a: 1 },
   );
   const [hexDraft, setHexDraft] = useState(() => {
-    if (editor.editorKind !== 'color') return '#339CFF';
+    if (editor.editorKind !== 'color') return '#2864EB';
     const parsed = parseColorToHsva(editor.value);
     const { r, g, b } = hsvaToRgba(parsed.h, parsed.s, parsed.v, parsed.a);
     return rgbToHex(r, g, b);
   });
-  const [alphaPctDraft, setAlphaPctDraft] = useState(() => {
-    if (editor.editorKind !== 'color') return '100';
-    return String(Math.round(parseColorToHsva(editor.value).a * 100));
-  });
-
-  // Type editor state
-  const [familyKey, setFamilyKey] = useState(
-    editor.editorKind === 'type' ? editor.familyKey : 'sans',
+  const [alphaPctDraft, setAlphaPctDraft] = useState(() =>
+    editor.editorKind === 'color' ? String(Math.round(parseColorToHsva(editor.value).a * 100)) : '100',
   );
+  const [unlinkedHex, setUnlinkedHex] = useState<string | null>(null);
+
+  const [familyKey, setFamilyKey] = useState(editor.editorKind === 'type' ? editor.familyKey : 'sans');
   const [familyCss, setFamilyCss] = useState(() =>
     editor.editorKind === 'type' ? resolveInitialTypeFamilyCss(editor) : 'sans-serif',
   );
   const [fontPickerOpen, setFontPickerOpen] = useState(false);
-  const [fontWeight, setFontWeight] = useState(
-    editor.editorKind === 'type' ? String(editor.fontWeight || '500') : '500',
-  );
+  const [fontWeight, setFontWeight] = useState(editor.editorKind === 'type' ? String(editor.fontWeight || '500') : '500');
   const [fontSizeState, setFontSizeState] = useState(() =>
     editor.editorKind === 'type' ? splitNumUnit(editor.fontSize, 'px') : { num: '14', unit: 'px' },
   );
@@ -239,12 +264,11 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
       : { num: '20', unit: 'px' },
   );
   const [letterSpacingState, setLetterSpacingState] = useState(() =>
-    editor.editorKind === 'type'
-      ? splitNumUnit(editor.letterSpacing || '0', 'em')
-      : { num: '0', unit: 'em' },
+    editor.editorKind === 'type' ? splitNumUnit(editor.letterSpacing || '0', 'em') : { num: '0', unit: 'em' },
   );
 
   const latestColorRef = useRef(editor.editorKind === 'color' ? editor.value : '');
+  const activeTokenKeyRef = useRef(editor.editorKind === 'color' ? editor.tokenName : '');
   const typeCommitTimerRef = useRef<number | null>(null);
   const pendingPatchRef = useRef<DesignSystemTokenPatch | null>(null);
 
@@ -255,6 +279,10 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     }
     pendingPatchRef.current = null;
     if (editor.editorKind === 'color') {
+      if (activeTokenKeyRef.current !== editor.tokenName) {
+        activeTokenKeyRef.current = editor.tokenName;
+        setUnlinkedHex(null);
+      }
       const parsed = parseColorToHsva(editor.value);
       const { r, g, b } = hsvaToRgba(parsed.h, parsed.s, parsed.v, parsed.a);
       setHsva(parsed);
@@ -268,23 +296,21 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
       setFontWeight(String(editor.fontWeight || '500'));
       setFontSizeState(splitNumUnit(editor.fontSize, 'px'));
       setLineHeightState(
-        splitNumUnit(
-          editor.lineHeight || '20px',
-          editor.lineHeight && !/[a-z]/i.test(editor.lineHeight) ? '' : 'px',
-        ),
+        splitNumUnit(editor.lineHeight || '20px', editor.lineHeight && !/[a-z]/i.test(editor.lineHeight) ? '' : 'px'),
       );
       setLetterSpacingState(splitNumUnit(editor.letterSpacing || '0', 'em'));
     }
   }, [editor]);
 
-  useEffect(() => {
-    return () => {
+  useEffect(
+    () => () => {
       if (typeCommitTimerRef.current !== null) {
         window.clearTimeout(typeCommitTimerRef.current);
         typeCommitTimerRef.current = null;
       }
-    };
-  }, []);
+    },
+    [],
+  );
 
   const handleClose = () => {
     if (typeCommitTimerRef.current !== null) {
@@ -299,28 +325,26 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     onClose();
   };
 
-  const popWidth = editor.editorKind === 'color' ? 276 : 292;
-  const popHeight = editor.editorKind === 'color' ? 302 : 230;
+  const hasSwatchesRow = Boolean(editor.editorKind === 'color' && activeLinkedPalette?.swatches.length);
+  const popWidth = editor.editorKind === 'color' ? 294 : 292;
+  const popHeight = editor.editorKind === 'color' ? (hasSwatchesRow ? 378 : 312) : 236;
   const left = clamp(editor.rect.left, 16, Math.max(16, stageWidth - popWidth - 16));
   const fitsBelow = editor.rect.bottom + 8 + popHeight <= stageHeight - 12;
   const top = fitsBelow
     ? editor.rect.bottom + 8
     : clamp(editor.rect.top - popHeight - 8, 12, Math.max(12, stageHeight - popHeight - 12));
 
-  // --- Color Picker Helpers ---
-  const emitColor = (next: Hsva, shouldCommit: boolean) => {
+  const emitColor = (next: Hsva, shouldCommit: boolean, forceDetach = false) => {
     if (editor.editorKind !== 'color') return;
     setHsva(next);
     const { r, g, b } = hsvaToRgba(next.h, next.s, next.v, next.a);
-    setHexDraft(rgbToHex(r, g, b));
+    const nextHex = rgbToHex(r, g, b);
+    setHexDraft(nextHex);
     setAlphaPctDraft(String(Math.round(next.a * 100)));
+    if (forceDetach) setUnlinkedHex(nextHex);
     const formatted = formatColorValue(next);
     latestColorRef.current = formatted;
-    const patch: DesignSystemTokenPatch = {
-      kind: 'color',
-      name: editor.tokenName,
-      value: formatted,
-    };
+    const patch: DesignSystemTokenPatch = { kind: 'color', name: editor.tokenName, value: formatted };
     onLiveUpdate(patch);
     if (shouldCommit) {
       pendingPatchRef.current = null;
@@ -330,11 +354,9 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     }
   };
 
-  const attachDrag = (
-    el: HTMLDivElement | null,
-    onMoveAt: (rx: number, ry: number, commit: boolean) => void,
-  ) => {
-    return (e: React.PointerEvent) => {
+  const attachDrag =
+    (el: HTMLDivElement | null, onMoveAt: (rx: number, ry: number, commit: boolean) => void) =>
+    (e: React.PointerEvent) => {
       if (!el) return;
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
@@ -347,7 +369,6 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
       };
       const start = calc(e.clientX, e.clientY);
       onMoveAt(start.rx, start.ry, false);
-
       const onMove = (me: PointerEvent) => {
         const pt = calc(me.clientX, me.clientY);
         onMoveAt(pt.rx, pt.ry, false);
@@ -361,24 +382,23 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
     };
-  };
 
   const handleEyeDropper = async () => {
-    const EyeDropperCtor = (window as unknown as { EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> } })
-      .EyeDropper;
+    const EyeDropperCtor = (
+      window as unknown as { EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> } }
+    ).EyeDropper;
     if (!EyeDropperCtor) return;
     try {
       const res = await new EyeDropperCtor().open();
       if (res?.sRGBHex) {
-        const parsed = parseColorToHsva(res.sRGBHex);
-        emitColor({ ...parsed, a: hsva.a }, true);
+        setUnlinkedHex(null);
+        emitColor({ ...parseColorToHsva(res.sRGBHex), a: hsva.a }, true);
       }
     } catch {
       // User canceled eyedropper.
     }
   };
 
-  // --- Type Editor Helpers ---
   const emitType = (
     nextVals: {
       familyKey?: string;
@@ -396,10 +416,8 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     const fs = nextVals.fontSize ?? fontSizeState;
     const lh = nextVals.lineHeight ?? lineHeightState;
     const ls = nextVals.letterSpacing ?? letterSpacingState;
-
     const famCss = nextVals.familyCss ?? editor.families[fk] ?? familyCss;
     const famLabel = extractPrimaryFontName(famCss) || fk;
-
     const fsVal = fs.num ? `${fs.num}${fs.unit || 'px'}` : editor.fontSize;
     const lhVal = lh.num ? `${lh.num}${lh.unit}` : editor.lineHeight;
     const lsVal = ls.num ? `${ls.num}${ls.unit || 'em'}` : editor.letterSpacing;
@@ -414,7 +432,6 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
       fontWeight: /^\d+$/.test(fw) ? Number(fw) : fw,
       ...(lsVal ? { letterSpacing: lsVal } : {}),
     };
-
     onLiveUpdate(patch, {
       groupName: editor.groupName,
       styleName: editor.styleName,
@@ -448,101 +465,130 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     const pureHueRgb = hsvaToRgba(hsva.h, 1, 1, 1);
     const pureHueCss = `rgb(${pureHueRgb.r}, ${pureHueRgb.g}, ${pureHueRgb.b})`;
     const curRgb = hsvaToRgba(hsva.h, hsva.s, hsva.v, 1);
+    const curHex = rgbToHex(curRgb.r, curRgb.g, curRgb.b);
     const curSolidCss = `rgb(${curRgb.r}, ${curRgb.g}, ${curRgb.b})`;
-    const hasEyeDropper = typeof (window as unknown as { EyeDropper?: unknown }).EyeDropper === 'function';
+    const hasEyeDropper =
+      typeof window !== 'undefined' && typeof (window as unknown as { EyeDropper?: unknown }).EyeDropper === 'function';
+
+    const cssVarLabel = editor.tokenName.startsWith('--') ? editor.tokenName : `--${editor.tokenName}`;
+    const isUnlinked = unlinkedHex !== null && unlinkedHex.toUpperCase() === curHex.toUpperCase();
+    const matchedSwatch = resolveLinkedPaletteSwatch(curHex, hsva.a, activeLinkedPalette, isUnlinked);
+    const paletteSwatches = activeLinkedPalette?.swatches.slice(0, 16) ?? [];
+    const isZh = locale === 'zh-CN';
 
     return (
       <FloatingDismissLayer
         onDismiss={handleClose}
-        className="ae-pop-in absolute w-[276px] rounded-[16px] border border-border-strong bg-surface p-3.5 shadow-[var(--ae-shadow-float)] select-none"
+        className="ae-pop-in absolute w-[294px] rounded-[16px] border border-[rgba(15,23,42,0.085)] bg-white/98 p-3.5 shadow-xl backdrop-blur-xl select-none"
         style={{ left: `${left}px`, top: `${top}px` }}
       >
-        {/* 2D Saturation / Value Canvas */}
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-baseline gap-1.5">
+            <span className="truncate text-[13px] font-semibold text-[#151923]">
+              {isZh ? '色彩变量' : 'Color Token'}
+            </span>
+            <code className="truncate font-mono text-[11.5px] text-[#868e9e]">{cssVarLabel}</code>
+          </div>
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label={isZh ? '关闭颜色编辑器' : 'Close color editor'}
+            className="inline-grid h-[25px] w-[25px] shrink-0 cursor-pointer place-items-center rounded-[7px] text-[#7c8596] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821]"
+          >
+            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+          </button>
+        </div>
+
         <div
           ref={svRef}
-          onPointerDown={attachDrag(svRef.current, (rx, ry, commit) => {
-            emitColor({ ...hsva, s: rx, v: 1 - ry }, commit);
-          })}
-          className="relative h-[156px] w-full cursor-crosshair overflow-hidden rounded-[10px] border border-black/10"
+          onPointerDown={attachDrag(svRef.current, (rx, ry, commit) => emitColor({ ...hsva, s: rx, v: 1 - ry }, commit, true))}
+          className="relative h-[140px] w-full cursor-crosshair overflow-hidden rounded-[9.5px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.08)]"
           style={{ backgroundColor: pureHueCss }}
         >
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(to right, #ffffff, transparent)' }} />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, #000000, transparent)' }} />
           <div
-            className="absolute inset-0"
-            style={{ background: 'linear-gradient(to right, #ffffff, transparent)' }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{ background: 'linear-gradient(to top, #000000, transparent)' }}
-          />
-          <div
-            className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_1px_4px_rgba(0,0,0,0.45)]"
-            style={{
-              left: `${hsva.s * 100}%`,
-              top: `${(1 - hsva.v) * 100}%`,
-              backgroundColor: curSolidCss,
-            }}
+            className="pointer-events-none absolute h-[13px] w-[13px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(15,23,42,0.2),0_1px_4px_rgba(15,23,42,0.24)]"
+            style={{ left: `${hsva.s * 100}%`, top: `${(1 - hsva.v) * 100}%`, backgroundColor: curSolidCss }}
           />
         </div>
 
-        {/* Hue Slider */}
         <div
           ref={hueRef}
-          onPointerDown={attachDrag(hueRef.current, (rx, _ry, commit) => {
-            emitColor({ ...hsva, h: rx * 360 }, commit);
-          })}
-          className="relative mt-3 h-3 w-full cursor-pointer rounded-full"
+          onPointerDown={attachDrag(hueRef.current, (rx, _ry, commit) => emitColor({ ...hsva, h: rx * 360 }, commit, true))}
+          className="relative mt-2.5 h-[9px] w-full cursor-pointer rounded-full"
           style={{
-            background:
-              'linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)',
+            background: 'linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)',
           }}
         >
           <div
-            className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_1px_4px_rgba(0,0,0,0.35)]"
+            className="pointer-events-none absolute top-1/2 h-[13px] w-[13px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(15,23,42,0.2),0_1px_4px_rgba(15,23,42,0.24)]"
             style={{ left: `${(hsva.h / 360) * 100}%`, backgroundColor: pureHueCss }}
           />
         </div>
 
-        {/* Alpha Checkerboard Slider */}
         <div
           ref={alphaRef}
-          onPointerDown={attachDrag(alphaRef.current, (rx, _ry, commit) => {
-            emitColor({ ...hsva, a: rx }, commit);
-          })}
-          className="relative mt-2.5 h-3 w-full cursor-pointer overflow-hidden rounded-full border border-black/10"
+          onPointerDown={attachDrag(alphaRef.current, (rx, _ry, commit) => emitColor({ ...hsva, a: rx }, commit, rx < 0.995))}
+          className="relative mt-2 h-[9px] w-full cursor-pointer overflow-hidden rounded-full shadow-[inset_0_0_0_1px_rgba(15,23,42,0.08)]"
           style={{
             backgroundImage:
-              'linear-gradient(45deg, #d8dce2 25%, transparent 25%), linear-gradient(-45deg, #d8dce2 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #d8dce2 75%), linear-gradient(-45deg, transparent 75%, #d8dce2 75%)',
-            backgroundSize: '8px 8px',
-            backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0',
+              'linear-gradient(45deg, #d8dde6 25%, transparent 25%), linear-gradient(-45deg, #d8dde6 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #d8dde6 75%), linear-gradient(-45deg, transparent 75%, #d8dde6 75%)',
+            backgroundSize: '6px 6px',
+            backgroundPosition: '0 0, 0 3px, 3px -3px, -3px 0',
           }}
         >
+          <div className="absolute inset-0" style={{ background: `linear-gradient(to right, transparent, ${curSolidCss})` }} />
           <div
-            className="absolute inset-0"
-            style={{ background: `linear-gradient(to right, transparent, ${curSolidCss})` }}
-          />
-          <div
-            className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-white shadow-[0_1px_4px_rgba(0,0,0,0.35)]"
+            className="pointer-events-none absolute top-1/2 h-[13px] w-[13px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.2),0_1px_4px_rgba(15,23,42,0.24)]"
             style={{ left: `${hsva.a * 100}%` }}
           />
         </div>
 
-        {/* Eyedropper + Hex + Alpha % Row */}
-        <div className="mt-3 flex items-center gap-2">
+        {/* Linked Palette Reference Indicator (ONLY rendered when token matches a linked palette swatch) */}
+        {matchedSwatch ? (
+          <div
+            data-linked-palette-ref={`${matchedSwatch.paletteTitle} · ${matchedSwatch.label}`}
+            className="mt-2.5 flex h-[31px] items-center justify-between gap-1.5 rounded-[8.5px] bg-[#eef3ff] pr-1 pl-2 shadow-[inset_0_0_0_1px_rgba(40,100,235,0.18)]"
+          >
+            <div className="flex min-w-0 items-center gap-1.5 text-[12px]">
+              <span
+                className="h-4 w-4 shrink-0 rounded-[4.5px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.14)]"
+                style={{ backgroundColor: matchedSwatch.hex }}
+              />
+              <Icon icon="lucide:link-2" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
+              <span className="truncate text-[#6b768b]">
+                {matchedSwatch.paletteTitle} · <b className="font-semibold text-[#172133]">{matchedSwatch.label}</b>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUnlinkedHex(curHex)}
+              title={isZh ? '解除色板关联' : 'Unlink from palette swatch'}
+              aria-label={isZh ? '解除色板关联' : 'Unlink from palette swatch'}
+              className="inline-grid h-[23px] w-[23px] shrink-0 cursor-pointer place-items-center rounded-[6px] text-[#6f7b91] transition-colors hover:bg-white hover:text-[#181e29]"
+            >
+              <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ) : null}
+
+        <div className="mt-2.5 flex items-center gap-1.5">
           <button
             type="button"
             disabled={!hasEyeDropper}
             onClick={() => void handleEyeDropper()}
-            title={
-              hasEyeDropper
-                ? t('dsTokenEditor.pickColor')
-                : t('dsTokenEditor.eyedropperUnavailable')
-            }
-            className="inline-grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-[9px] text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+            title={hasEyeDropper ? t('dsTokenEditor.pickColor') : t('dsTokenEditor.eyedropperUnavailable')}
+            className="inline-grid h-[31px] w-[31px] shrink-0 cursor-pointer place-items-center rounded-[8.5px] bg-[#f3f5f9] text-[#6c7586] transition-colors hover:bg-[#e8ecf4] hover:text-[#181e29] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Icon icon="lucide:pipette" className="h-4 w-4" />
+            <Icon icon="lucide:pipette" className="h-3.5 w-3.5" />
           </button>
 
-          <div className="flex h-8 min-w-0 flex-1 items-center rounded-[9px] bg-surface-elevated px-2.5">
+          <div className="flex h-[31px] min-w-0 flex-1 items-center rounded-[8.5px] bg-[#eceff6] px-2 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2864eb]">
+            <span
+              className="mr-1.5 h-[17px] w-[17px] shrink-0 rounded-[4.5px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.14)]"
+              style={{ backgroundColor: curSolidCss }}
+            />
             <input
               type="text"
               value={hexDraft}
@@ -550,31 +596,24 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
                 const nextHex = e.target.value;
                 setHexDraft(nextHex);
                 if (/^#?[0-9a-f]{6}$/i.test(nextHex.trim())) {
-                  const normalized = nextHex.trim().startsWith('#')
-                    ? nextHex.trim()
-                    : `#${nextHex.trim()}`;
-                  const parsed = parseColorToHsva(normalized);
-                  emitColor({ ...parsed, a: hsva.a }, false);
+                  const norm = nextHex.trim().startsWith('#') ? nextHex.trim() : `#${nextHex.trim()}`;
+                  setUnlinkedHex(null);
+                  emitColor({ ...parseColorToHsva(norm), a: hsva.a }, false);
                 }
               }}
               onBlur={() => {
                 if (/^#?[0-9a-f]{6}$/i.test(hexDraft.trim())) {
-                  const normalized = hexDraft.trim().startsWith('#')
-                    ? hexDraft.trim()
-                    : `#${hexDraft.trim()}`;
-                  const parsed = parseColorToHsva(normalized);
-                  emitColor({ ...parsed, a: hsva.a }, true);
+                  const norm = hexDraft.trim().startsWith('#') ? hexDraft.trim() : `#${hexDraft.trim()}`;
+                  emitColor({ ...parseColorToHsva(norm), a: hsva.a }, true);
                 }
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  (e.currentTarget as HTMLInputElement).blur();
-                }
+                if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur();
               }}
-              className="min-w-0 flex-1 bg-transparent font-mono text-[12px] font-medium text-foreground focus:outline-none"
+              className="min-w-0 flex-1 bg-transparent font-mono text-[12px] font-medium text-[#181e29] focus:outline-none"
               aria-label={t('dsTokenEditor.hexColorAria')}
             />
-            <div className="mx-2 h-4 w-px bg-border" />
+            <div className="mx-1.5 h-3.5 w-px bg-[rgba(15,23,42,0.1)]" />
             <input
               type="text"
               value={alphaPctDraft}
@@ -583,16 +622,54 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
                 setAlphaPctDraft(val);
                 const num = Number(val);
                 if (val && Number.isFinite(num)) {
-                  emitColor({ ...hsva, a: clamp(num / 100, 0, 1) }, false);
+                  const nextAlpha = clamp(num / 100, 0, 1);
+                  emitColor({ ...hsva, a: nextAlpha }, false, nextAlpha < 0.995);
                 }
               }}
               onBlur={() => emitColor(hsva, true)}
-              className="w-8 bg-transparent text-right font-mono text-[12px] font-medium text-foreground focus:outline-none"
+              className="w-7 bg-transparent text-right font-mono text-[12px] font-medium text-[#181e29] focus:outline-none"
               aria-label={t('dsTokenEditor.alphaPctAria')}
             />
-            <span className="ml-0.5 text-[11px] text-subtle-foreground">%</span>
+            <span className="ml-0.5 text-[11px] text-[#7c8596]">%</span>
           </div>
         </div>
+
+        {paletteSwatches.length > 0 && activeLinkedPalette ? (
+          <div className="mt-2.5 border-t border-[#eef0f5] pt-2.5">
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-[#868e9e]">
+              <span className="truncate">
+                {isZh ? `色板引用 · ${activeLinkedPalette.paletteTitle}` : `Linked Palette · ${activeLinkedPalette.paletteTitle}`}
+              </span>
+              {matchedSwatch ? (
+                <code className="shrink-0 font-mono text-[10.5px] font-medium text-[#2864eb]">{matchedSwatch.label}</code>
+              ) : null}
+            </div>
+            <div className="grid grid-cols-8 gap-1.5">
+              {paletteSwatches.map((sw) => {
+                const norm = normalizeSixHex(sw.hex) ?? sw.hex.toLowerCase();
+                const isActive = Boolean(matchedSwatch && normalizeSixHex(matchedSwatch.hex) === norm);
+                return (
+                  <button
+                    key={`${sw.label}-${norm}`}
+                    type="button"
+                    aria-pressed={isActive}
+                    title={`${activeLinkedPalette.paletteTitle} · ${sw.label} (${norm.toUpperCase()})`}
+                    onClick={() => {
+                      setUnlinkedHex(null);
+                      emitColor({ ...parseColorToHsva(norm), a: 1 }, true, false);
+                    }}
+                    className={`aspect-square w-full cursor-pointer rounded-[5.5px] transition-transform hover:scale-106 ${
+                      isActive
+                        ? 'shadow-[0_0_0_1.5px_#ffffff,0_0_0_3px_#2864eb]'
+                        : 'shadow-[inset_0_0_0_1px_rgba(15,23,42,0.12)]'
+                    }`}
+                    style={{ backgroundColor: norm }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </FloatingDismissLayer>
     );
   }
@@ -606,15 +683,12 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     { value: '800', label: t('dsTokenEditor.weightExtraBold') },
   ];
 
-  // --- Typography ("Text") Popover ---
-  const extraDsFonts: ExtraFontOption[] = Object.entries(editor.families || {}).map(
-    ([key, cssVal]) => ({
-      key,
-      family: extractPrimaryFontName(cssVal) || key,
-      cssValue: cssVal,
-      badge: key,
-    }),
-  );
+  const extraDsFonts: ExtraFontOption[] = Object.entries(editor.families || {}).map(([key, cssVal]) => ({
+    key,
+    family: extractPrimaryFontName(cssVal) || key,
+    cssValue: cssVal,
+    badge: key,
+  }));
 
   const previewTypeFont = (previewCss: string | null) => {
     if (editor.editorKind !== 'type') return;
@@ -622,27 +696,12 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     const nextLabel = extractPrimaryFontName(nextCss) || familyKey;
     const fsVal = fontSizeState.num ? `${fontSizeState.num}${fontSizeState.unit || 'px'}` : editor.fontSize;
     const lhVal = lineHeightState.num ? `${lineHeightState.num}${lineHeightState.unit}` : editor.lineHeight;
-    const lsVal = letterSpacingState.num
-      ? `${letterSpacingState.num}${letterSpacingState.unit || 'em'}`
-      : editor.letterSpacing;
+    const lsVal = letterSpacingState.num ? `${letterSpacingState.num}${letterSpacingState.unit || 'em'}` : editor.letterSpacing;
     onLiveUpdate(
+      { kind: 'type', groupName: editor.groupName, styleName: editor.styleName, family: familyKey },
       {
-        kind: 'type',
-        groupName: editor.groupName,
-        styleName: editor.styleName,
-        family: familyKey,
-      },
-      {
-        groupName: editor.groupName,
-        styleName: editor.styleName,
-        familyKey,
-        familyLabel: nextLabel,
-        familyCss: nextCss,
-        fontSize: fsVal,
-        lineHeight: lhVal,
-        fontWeight,
-        letterSpacing: lsVal,
-        preview: true,
+        groupName: editor.groupName, styleName: editor.styleName, familyKey, familyLabel: nextLabel,
+        familyCss: nextCss, fontSize: fsVal, lineHeight: lhVal, fontWeight, letterSpacing: lsVal, preview: true,
       },
     );
   };
@@ -651,12 +710,9 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     if (editor.editorKind !== 'type') return;
     const primary = extractPrimaryFontName(selectedCss);
     const matched = Object.entries(editor.families || {}).find(
-      ([k, v]) =>
-        k === selectedCss ||
-        extractPrimaryFontName(v).toLowerCase() === primary.toLowerCase(),
+      ([k, v]) => k === selectedCss || extractPrimaryFontName(v).toLowerCase() === primary.toLowerCase(),
     );
-    const nextKey = matched ? matched[0] : selectedCss;
-    const nextCss = matched ? matched[1] : selectedCss;
+    const [nextKey, nextCss] = matched ? [matched[0], matched[1]] : [selectedCss, selectedCss];
     setFamilyKey(nextKey);
     setFamilyCss(nextCss);
     emitType({ familyKey: nextKey, familyCss: nextCss }, true);
@@ -666,24 +722,21 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
     <FloatingDismissLayer
       onDismiss={handleClose}
       dismissDisabled={fontPickerOpen}
-      className="ae-pop-in absolute w-[292px] rounded-[16px] border border-border-strong bg-surface p-3.5 shadow-[var(--ae-shadow-float)] select-none"
+      className="ae-pop-in absolute w-[292px] rounded-[16px] border border-[rgba(15,23,42,0.085)] bg-white/98 p-3.5 shadow-xl backdrop-blur-xl select-none"
       style={{ left: `${left}px`, top: `${top}px` }}
     >
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-[13.5px] font-semibold text-foreground">
-          {t('dsTokenEditor.textHeading')}
-        </span>
+        <span className="text-[13.5px] font-semibold text-[#151923]">{t('dsTokenEditor.textHeading')}</span>
         <button
           type="button"
           onClick={handleClose}
           aria-label={t('dsTokenEditor.closeTypeAria')}
-          className="inline-grid h-6 w-6 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+          className="inline-grid h-[25px] w-[25px] cursor-pointer place-items-center rounded-[7px] text-[#7c8596] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821]"
         >
           <Icon icon="heroicons:x-mark" className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Font Family */}
       <div className="mb-2.5">
         <FontPicker
           value={familyCss}
@@ -695,7 +748,7 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
           side="bottom"
           align="start"
           ariaLabel={t('dsTokenEditor.fontFamilyAria')}
-          triggerClassName="flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] bg-surface-elevated px-3 text-left text-[12.5px] font-medium text-foreground outline-none transition-colors hover:bg-surface-hover focus:ring-1 focus:ring-[#1a73e8]"
+          triggerClassName="flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-[8.5px] bg-[#eceff6] px-3 text-left text-[12.5px] font-medium text-[#151923] outline-none transition-colors hover:bg-[#e3e7f1] focus:bg-white focus:ring-2 focus:ring-[#2864eb]"
           onOpenChange={setFontPickerOpen}
           onSelectFont={handleSelectTypeFont}
           onPreviewFont={previewTypeFont}
@@ -704,7 +757,6 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
         />
       </div>
 
-      {/* Weight + Font Size */}
       <div className="mb-2.5 grid grid-cols-2 gap-2">
         <div className="relative">
           <select
@@ -714,22 +766,20 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
               setFontWeight(w);
               emitType({ fontWeight: w }, true);
             }}
-            className="h-9 w-full cursor-pointer appearance-none rounded-[10px] bg-surface-elevated pr-7 pl-3 text-[12.5px] font-medium text-foreground focus:ring-1 focus:ring-[#1a73e8] focus:outline-none"
+            className="h-9 w-full cursor-pointer appearance-none rounded-[8.5px] bg-[#eceff6] pr-7 pl-3 text-[12.5px] font-medium text-[#151923] focus:bg-white focus:ring-2 focus:ring-[#2864eb] focus:outline-none"
             aria-label={t('dsTokenEditor.fontWeightAria')}
           >
             {weightOptions.map((w) => (
-              <option key={w.value} value={w.value}>
-                {w.label}
-              </option>
+              <option key={w.value} value={w.value}>{w.label}</option>
             ))}
           </select>
           <Icon
             icon="heroicons:chevron-down"
-            className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#7c8596]"
           />
         </div>
 
-        <label className="flex h-9 items-center rounded-[10px] bg-surface-elevated px-3 focus-within:ring-1 focus-within:ring-[#1a73e8]">
+        <label className="flex h-9 items-center rounded-[8.5px] bg-[#eceff6] px-3 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2864eb]">
           <input
             type="text"
             inputMode="decimal"
@@ -737,22 +787,19 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
             onChange={(e) => {
               const next = { ...fontSizeState, num: e.target.value };
               setFontSizeState(next);
-              if (/^-?\d+(?:\.\d+)?$/.test(e.target.value.trim())) {
-                emitType({ fontSize: next }, false);
-              }
+              if (/^-?\d+(?:\.\d+)?$/.test(e.target.value.trim())) emitType({ fontSize: next }, false);
             }}
             onBlur={() => emitType({ fontSize: fontSizeState }, true)}
-            className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] font-medium text-foreground focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] font-medium text-[#151923] focus:outline-none"
             aria-label={t('dsTokenEditor.fontSizeAria')}
           />
-          <span className="ml-1 text-[11.5px] text-subtle-foreground">{fontSizeState.unit || 'px'}</span>
+          <span className="ml-1 text-[11.5px] text-[#7c8596]">{fontSizeState.unit || 'px'}</span>
         </label>
       </div>
 
-      {/* Line Height + Letter Spacing */}
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex h-9 items-center gap-1.5 rounded-[10px] bg-surface-elevated px-2.5 focus-within:ring-1 focus-within:ring-[#1a73e8]">
-          <Icon icon="lucide:move-vertical" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <label className="flex h-9 items-center gap-1.5 rounded-[8.5px] bg-[#eceff6] px-2.5 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2864eb]">
+          <Icon icon="lucide:move-vertical" className="h-3.5 w-3.5 shrink-0 text-[#7c8596]" />
           <input
             type="text"
             inputMode="decimal"
@@ -760,21 +807,17 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
             onChange={(e) => {
               const next = { ...lineHeightState, num: e.target.value };
               setLineHeightState(next);
-              if (/^-?\d+(?:\.\d+)?$/.test(e.target.value.trim())) {
-                emitType({ lineHeight: next }, false);
-              }
+              if (/^-?\d+(?:\.\d+)?$/.test(e.target.value.trim())) emitType({ lineHeight: next }, false);
             }}
             onBlur={() => emitType({ lineHeight: lineHeightState }, true)}
-            className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] font-medium text-foreground focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] font-medium text-[#151923] focus:outline-none"
             aria-label={t('dsTokenEditor.lineHeightAria')}
           />
-          {lineHeightState.unit ? (
-            <span className="text-[11.5px] text-subtle-foreground">{lineHeightState.unit}</span>
-          ) : null}
+          {lineHeightState.unit ? <span className="text-[11.5px] text-[#7c8596]">{lineHeightState.unit}</span> : null}
         </label>
 
-        <label className="flex h-9 items-center gap-1.5 rounded-[10px] bg-surface-elevated px-2.5 focus-within:ring-1 focus-within:ring-[#1a73e8]">
-          <Icon icon="lucide:a-large-small" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <label className="flex h-9 items-center gap-1.5 rounded-[8.5px] bg-[#eceff6] px-2.5 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2864eb]">
+          <Icon icon="lucide:a-large-small" className="h-3.5 w-3.5 shrink-0 text-[#7c8596]" />
           <input
             type="text"
             inputMode="decimal"
@@ -782,17 +825,13 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
             onChange={(e) => {
               const next = { ...letterSpacingState, num: e.target.value };
               setLetterSpacingState(next);
-              if (/^-?\d+(?:\.\d+)?$/.test(e.target.value.trim())) {
-                emitType({ letterSpacing: next }, false);
-              }
+              if (/^-?\d+(?:\.\d+)?$/.test(e.target.value.trim())) emitType({ letterSpacing: next }, false);
             }}
             onBlur={() => emitType({ letterSpacing: letterSpacingState }, true)}
-            className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] font-medium text-foreground focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] font-medium text-[#151923] focus:outline-none"
             aria-label={t('dsTokenEditor.letterSpacingAria')}
           />
-          <span className="text-[11.5px] text-subtle-foreground">
-            {letterSpacingState.unit || 'em'}
-          </span>
+          <span className="text-[11.5px] text-[#7c8596]">{letterSpacingState.unit || 'em'}</span>
         </label>
       </div>
     </FloatingDismissLayer>
