@@ -852,17 +852,14 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
       />
 
       {onInstallVendorLib && vendorLibs.some((lib) => !lib.installed && lib.tier === 'downloadable') ? (
-        <div className="pointer-events-none absolute inset-x-0 top-[58px] z-30 flex justify-center px-4">
-          <MissingVendorLibBanner
-            missingLibs={vendorLibs}
-            onInstallLib={onInstallVendorLib}
-            className="pointer-events-auto relative top-0 left-0 w-full max-w-[508px] translate-x-0"
-          />
-        </div>
+        <MissingVendorLibBanner
+          missingLibs={vendorLibs}
+          onInstallLib={onInstallVendorLib}
+        />
       ) : null}
 
       {agentActivity ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[76px] z-30">
           <div
             role="status"
             aria-live="polite"

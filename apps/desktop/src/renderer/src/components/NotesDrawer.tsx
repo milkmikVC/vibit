@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
 import type { ArtifactKind, CommentAnchor, CommentItem } from '@antielement/shared';
 import { useI18n } from '../i18n';
-import { getShortcutLabel } from '../lib/platform';
 import {
   extractMotionNoteDisplay,
   formatMotionAnchorForAiPrompt,
@@ -37,6 +36,9 @@ interface LocalFollowUpReply {
   body: string;
   timeLabel: string;
 }
+
+const DRAWER_CARD_CLASSES =
+  'ae-drawer-in flex h-full w-full flex-col overflow-hidden rounded-[18px] border border-slate-900/[0.075] bg-white text-[#181d27] shadow-[0_14px_36px_-12px_rgba(15,26,48,0.13),0_2px_6px_rgba(15,23,42,0.04)] [.ae-layered-inspector>&]:rounded-none [.ae-layered-inspector>&]:border-0 [.ae-layered-inspector>&]:bg-transparent [.ae-layered-inspector>&]:shadow-none';
 
 function formatCommentAnchorForPrompt(c: CommentItem): string {
   const motionPrompt = formatMotionAnchorForAiPrompt(c);
@@ -231,80 +233,76 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
     }
   };
 
-  const authorDefaultLabel = t('notes.authorDefault');
-  const authorInitial = (authorDefaultLabel.trim()[0] || 'R').toUpperCase();
   const youLabel = t('notes.authorYou');
-  const youInitial = (youLabel.trim()[0] || 'Y').toUpperCase();
 
   return (
     <aside
       aria-label={t('notes.asideAria')}
       onPointerDown={(e) => e.stopPropagation()}
-      className="flex h-full w-[320px] shrink-0 flex-col overflow-hidden bg-gradient-to-b from-[#f8f9fc] to-[#f7f8fb] text-[#181d27]"
+      className={DRAWER_CARD_CLASSES}
     >
-      {/* Header: Bold 评论 + [未解决 | 已解决] Segmented Pill + × Close Button */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-900/[0.06] px-[18px] pt-[14px] pb-3">
-        <span className="text-[15px] font-semibold tracking-[-0.012em] text-[#151821]">
-          {t('notes.title')}
-        </span>
-
-        <div className="flex items-center gap-1.5">
-          <div
-            role="tablist"
-            aria-label={t('notes.visibilityGroupAria')}
-            className="inline-flex h-[28px] items-center gap-0.5 rounded-[8px] bg-[#eceff5] p-[2px]"
-          >
-            {(
-              [
-                { id: 'open', label: t('notes.statusOpen'), count: openCount },
-                { id: 'resolved', label: t('notes.statusResolved'), count: resolvedCount },
-              ] as const
-            ).map((tab) => {
-              const isSelected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  aria-pressed={isSelected}
-                  onClick={() => handleSelectTab(tab.id)}
-                  className={`inline-flex h-[24px] cursor-pointer items-center gap-1 rounded-[6px] px-2.5 text-[11.5px] transition-all ${
-                    isSelected
-                      ? 'bg-white font-semibold text-[#151923] shadow-[0_1px_2.5px_rgba(15,26,48,0.08)]'
-                      : 'font-medium text-[#6c7587] hover:text-[#151923]'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`text-[10.5px] tabular-nums ${
-                      isSelected ? 'font-semibold text-[#2864eb]' : 'text-[#8a93a4]'
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
+      {/* 1. Header: Bold 评论 + × on top, "{artifactTitle} · N 条待处理" subtitle right underneath */}
+      <div className="flex shrink-0 items-start justify-between gap-2 border-b border-[#eef0f5] px-[18px] pt-[16px] pb-[13px]">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[16.5px] leading-[1.3] font-semibold tracking-[-0.012em] text-[#151821]">
+            {t('notes.title')}
+          </h2>
+          <div className="mt-[3px] truncate text-[12px] text-[#868e9d]">
+            {artifactTitle || t('notes.fallbackSubtitle')}
+            {' · '}
+            {openCount > 0 ? t('notes.openCount', { count: openCount }) : t('notes.allDone')}
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('notes.closeAria')}
-            className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#eceff5] hover:text-[#151821]"
-          >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
-          </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('notes.closeAria')}
+          className="-mt-0.5 -mr-1 inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821]"
+        >
+          <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+        </button>
       </div>
 
-      {/* Secondary Bar: Artifact subtitle + 复制给 AI pill button */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-900/[0.06] px-[18px] py-2.5">
-        <div className="min-w-0 truncate text-[11.5px] text-[#838c9e]">
-          {artifactTitle || t('notes.fallbackSubtitle')}
-          {' · '}
-          {openCount > 0 ? t('notes.openCount', { count: openCount }) : t('notes.allDone')}
+      {/* 2. Filter & AI Copy Bar: [未解决 2 | 已解决 1] + [📋 复制给 AI] pill */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#eef0f5] px-[18px] py-[11px]">
+        <div
+          role="tablist"
+          aria-label={t('notes.visibilityGroupAria')}
+          className="inline-flex h-[30px] items-center gap-0.5 rounded-[8.5px] bg-[#f1f3f8] p-[2.5px]"
+        >
+          {(
+            [
+              { id: 'open', label: t('notes.statusOpen'), count: openCount },
+              { id: 'resolved', label: t('notes.statusResolved'), count: resolvedCount },
+            ] as const
+          ).map((tab) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                aria-pressed={isSelected}
+                onClick={() => handleSelectTab(tab.id)}
+                className={`inline-flex h-[25px] cursor-pointer items-center gap-1.5 rounded-[6.5px] px-2.5 text-[12px] transition-all ${
+                  isSelected
+                    ? 'bg-white font-semibold text-[#151923] shadow-[0_1px_3px_rgba(20,28,45,0.08)]'
+                    : 'font-normal text-[#6c7586] hover:text-[#181e29]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`text-[11px] tabular-nums ${
+                    isSelected ? 'font-semibold text-[#2864eb]' : 'text-[#8a93a4]'
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <Tooltip>
@@ -313,10 +311,10 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
               type="button"
               disabled={openCount === 0}
               onClick={() => void handleCopyPromptForAi()}
-              className={`inline-flex h-[28px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-[11.5px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-45 ${
+              className={`inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[8.5px] px-2.5 text-[12px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-45 ${
                 copiedPrompt
                   ? 'bg-[#eef3ff] text-[#2864eb]'
-                  : 'bg-[#eceff6] text-[#2b3445] hover:bg-[#e5ecfc] hover:text-[#2864eb]'
+                  : 'bg-[#f3f5f9] text-[#2b3445] hover:bg-[#eef3ff] hover:text-[#2864eb]'
               }`}
             >
               <Icon
@@ -330,34 +328,34 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
         </Tooltip>
       </div>
 
-      {/* Scrollable Thread Cards */}
-      <div className="ae-scroll-y min-h-0 flex-1 space-y-2.5 px-[18px] py-3">
+      {/* 3. Scrollable Pin-Centric Comment Cards */}
+      <div className="ae-scroll-y min-h-0 flex-1 space-y-1.5 px-[18px] py-2.5">
         {visibleComments.length === 0 ? (
-          <div className="rounded-[12px] bg-[#eef1f7]/65 px-4 py-7 text-center">
+          <div className="my-3 rounded-[12px] bg-[#f7f8fc] px-4 py-6 text-center text-[12.5px] leading-relaxed text-[#7e8798]">
             {activeTab === 'open' && openCount === 0 && resolvedCount > 0 ? (
               <>
-                <div className="mx-auto mb-2 grid h-8 w-8 place-items-center rounded-[9px] bg-white text-[#2864eb] shadow-2xs">
-                  <Icon icon="lucide:check" className="h-4 w-4" />
-                </div>
-                <p className="text-[13px] font-semibold text-[#151923]">{t('notes.allResolvedTitle')}</p>
-                <p className="mt-1 text-[12px] leading-relaxed text-[#7c8494]">
-                  {t('notes.allResolvedDesc', { count: resolvedCount })}
-                </p>
+                <b className="mb-1 block text-[13px] font-semibold text-[#1f2634]">
+                  {t('notes.allResolvedTitle')}
+                </b>
+                <p>{t('notes.allResolvedDesc', { count: resolvedCount })}</p>
               </>
             ) : activeTab === 'resolved' ? (
               <>
-                <p className="text-[13px] font-semibold text-[#151923]">{t('notes.noResolvedTitle')}</p>
-                <p className="mt-1 text-[12px] leading-relaxed text-[#7c8494]">
-                  {openCount > 0 ? t('notes.openCount', { count: openCount }) : t('notes.emptyTitle')}
+                <b className="mb-1 block text-[13px] font-semibold text-[#1f2634]">
+                  {t('notes.noResolvedTitle')}
+                </b>
+                <p>
+                  {openCount > 0
+                    ? t('notes.openCount', { count: openCount })
+                    : t('notes.emptyTitle')}
                 </p>
               </>
             ) : (
               <>
-                <div className="mx-auto mb-2 grid h-8 w-8 place-items-center rounded-[9px] bg-white text-[#7a8292] shadow-2xs">
-                  <Icon icon="lucide:message-circle" className="h-4 w-4" />
-                </div>
-                <p className="text-[13px] font-semibold text-[#151923]">{t('notes.emptyTitle')}</p>
-                <p className="mt-1 text-[12px] leading-relaxed text-[#7c8494]">
+                <b className="mb-1 block text-[13px] font-semibold text-[#1f2634]">
+                  {t('notes.emptyTitle')}
+                </b>
+                <p>
                   {t('notes.emptyDescBefore')}
                   <span className="font-semibold text-[#151923]">{t('notes.emptyDescTool')}</span>
                   {t('notes.emptyDescAfter')}
@@ -379,45 +377,61 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
               <article
                 key={comment.id}
                 onClick={() => onSelectComment(comment)}
-                className={`group cursor-pointer rounded-[12px] border bg-white p-3 transition-all ${
+                className={`group cursor-pointer rounded-[11px] px-[11px] pt-[11px] pb-[12px] transition-all ${
                   isActive
-                    ? 'border-[#2864eb]/40 shadow-[0_6px_16px_-10px_rgba(40,100,235,0.22),0_0_0_1px_rgba(40,100,235,0.08)]'
-                    : 'border-[#e6eaf2] shadow-[0_1px_2px_rgba(15,26,48,0.025)] hover:border-[#cdd6e7]'
+                    ? 'bg-[#f4f7ff] shadow-[inset_0_0_0_1px_rgba(40,100,235,0.16)]'
+                    : 'bg-transparent hover:bg-[#f6f8fc]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <span
-                      className={`inline-flex h-[19px] min-w-[19px] shrink-0 items-center justify-center rounded-[6px_6px_6px_2px] px-1 text-[11px] font-semibold tabular-nums ${
-                        isResolved ? 'bg-[#eaedf3] text-[#7c8596]' : 'bg-[#2864eb] text-white'
-                      }`}
-                    >
-                      {displayIndex}
-                    </span>
-                    <div className="flex min-w-0 flex-1 items-baseline gap-1.5 overflow-hidden">
-                      <b className="truncate text-[12.5px] font-semibold text-[#151923]">
-                        {anchorParts.primary}
-                      </b>
-                      {anchorParts.secondary ? (
-                        <span className="truncate text-[11px] text-[#8890a0]">· {anchorParts.secondary}</span>
-                      ) : null}
-                    </div>
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className={`inline-flex h-[19px] min-w-[19px] shrink-0 items-center justify-center rounded-[6px_6px_6px_2px] px-1 text-[11px] font-semibold tabular-nums transition-colors ${
+                      isResolved
+                        ? 'bg-[#eaedf3] text-[#7c8596]'
+                        : isActive
+                          ? 'bg-[#2864eb] text-white'
+                          : 'bg-[#e5ecfc] text-[#2864eb]'
+                    }`}
+                  >
+                    {displayIndex}
+                  </span>
+
+                  <div className="flex min-w-0 flex-1 items-baseline gap-1.5 overflow-hidden">
+                    <b className="truncate text-[13px] font-semibold text-[#151923]">
+                      {anchorParts.primary}
+                    </b>
+                    {anchorParts.secondary ? (
+                      <span className="truncate text-[11.5px] text-[#8890a0]">
+                        · {anchorParts.secondary}
+                      </span>
+                    ) : null}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
+                  <div
+                    className="flex shrink-0 items-center gap-0.5"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {timeLabel ? (
+                      <span className="mr-0.5 text-[11px] tabular-nums text-[#949cab]">
+                        {timeLabel}
+                      </span>
+                    ) : null}
                     <button
                       type="button"
                       disabled={busyCommentId === comment.id}
                       onClick={() => void toggleStatus(comment)}
                       title={statusActionLabel}
                       aria-label={statusActionLabel}
-                      className={`inline-grid h-[23px] w-[23px] cursor-pointer place-items-center rounded-[6.5px] transition-colors disabled:opacity-45 ${
+                      className={`inline-grid h-6 w-6 cursor-pointer place-items-center rounded-[6.5px] transition-colors disabled:opacity-45 ${
                         isResolved
-                          ? 'bg-[#ecfdf5] text-[#059669] hover:bg-[#d1fae5]'
-                          : 'text-[#8a93a5] hover:bg-[#eef3ff] hover:text-[#2864eb]'
+                          ? 'text-[#059669] hover:bg-white'
+                          : 'text-[#7e8798] hover:bg-white hover:text-[#2864eb] hover:shadow-[0_1px_2px_rgba(15,26,48,0.06)]'
                       }`}
                     >
-                      <Icon icon={isResolved ? 'lucide:undo-2' : 'lucide:check'} className="h-3.5 w-3.5" />
+                      <Icon
+                        icon={isResolved ? 'lucide:undo-2' : 'lucide:check'}
+                        className="h-3.5 w-3.5"
+                      />
                     </button>
                     <button
                       type="button"
@@ -431,7 +445,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
                         }
                       }}
                       aria-label={t('notes.deleteCommentAria')}
-                      className="inline-grid h-[23px] w-[23px] cursor-pointer place-items-center rounded-[6.5px] text-[#9aa3b4] opacity-0 transition-all group-hover:opacity-100 hover:bg-red-50 hover:text-red-600 disabled:opacity-45"
+                      className="hidden h-6 w-6 cursor-pointer place-items-center rounded-[6.5px] text-[#9aa3b4] transition-all group-hover:inline-grid hover:bg-red-50 hover:text-red-600 disabled:opacity-45"
                     >
                       <Icon icon="lucide:trash-2" className="h-3.5 w-3.5" />
                     </button>
@@ -439,7 +453,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
                 </div>
 
                 {motionInfo ? (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-[27px] text-[11px]">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-[27px] text-[11px]">
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
                         motionInfo.status === 'resolved-live'
@@ -468,57 +482,34 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
                   </div>
                 ) : null}
 
-                <div className="mt-2.5 flex items-center gap-1.5 pl-[2px]">
-                  <span className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#eef2fa] text-[10px] font-semibold text-[#3e537d]">
-                    {authorInitial}
-                  </span>
-                  <b className="text-[12px] font-semibold text-[#1a202c]">{authorDefaultLabel}</b>
-                  {timeLabel ? <span className="text-[11px] tabular-nums text-[#939cae]">{timeLabel}</span> : null}
-                </div>
-
-                <p
-                  className={`mt-1 pl-[25px] whitespace-pre-wrap break-words text-[12.5px] leading-[1.56] ${
-                    isResolved ? 'text-[#5f6879]' : 'text-[#252d3c]'
-                  }`}
-                >
-                  {comment.body}
-                </p>
-
-                {replies.length > 0 ? (
-                  <div className="mt-2.5 ml-[25px] space-y-2 border-l-2 border-[#dfe5f1] pl-2.5">
-                    {replies.map((rep) => (
-                      <div key={rep.id}>
-                        <div className="flex items-center gap-1.5">
-                          <span className="inline-flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-full bg-[#eef3ff] text-[9.5px] font-semibold text-[#2864eb]">
-                            {youInitial}
-                          </span>
-                          <b className="text-[11.5px] font-semibold text-[#384255]">{youLabel}</b>
-                          {rep.timeLabel ? (
-                            <span className="text-[10.5px] tabular-nums text-[#959eae]">{rep.timeLabel}</span>
-                          ) : null}
-                        </div>
-                        <p className="mt-0.5 pl-[22px] whitespace-pre-wrap break-words text-[12px] leading-[1.5] text-[#4b5568]">
-                          {rep.body}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
-                <div className="mt-2.5 flex items-center justify-end pl-[25px]" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    disabled={busyCommentId === comment.id}
-                    onClick={() => void toggleStatus(comment)}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-[6px] px-2 py-1 text-[11.5px] font-semibold transition-colors disabled:opacity-45 ${
-                      isResolved
-                        ? 'text-[#6c7587] hover:bg-[#eef1f7] hover:text-[#151923]'
-                        : 'text-[#2864eb] hover:bg-[#eef3ff]'
+                <div className="mt-1.5 pl-[27px]">
+                  <p
+                    className={`whitespace-pre-wrap break-words text-[12.5px] leading-[1.58] ${
+                      isResolved ? 'text-[#5f6879]' : 'text-[#252d3c]'
                     }`}
                   >
-                    <Icon icon={isResolved ? 'lucide:undo-2' : 'lucide:check'} className="h-3.5 w-3.5" />
-                    <span>{isResolved ? t('notes.reopen') : t('notes.resolveAction')}</span>
-                  </button>
+                    {comment.body}
+                  </p>
+
+                  {replies.length > 0 ? (
+                    <div className="mt-2 space-y-1.5 border-l-2 border-[#dfe5f1] pl-2.5">
+                      {replies.map((rep) => (
+                        <div key={rep.id}>
+                          <div className="flex items-center gap-1.5 text-[11.5px]">
+                            <b className="font-semibold text-[#485266]">{youLabel}</b>
+                            {rep.timeLabel ? (
+                              <span className="text-[11px] tabular-nums text-[#959eae]">
+                                {rep.timeLabel}
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[12px] leading-[1.52] text-[#555f72]">
+                            {rep.body}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               </article>
             );
@@ -526,57 +517,48 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
         )}
       </div>
 
-      {/* Bottom Rounded White Composer Box */}
+      {/* 4. Sleek Compact Single-Row Reply Composer: "回复 #1 · 主标题   ↵ 发送" + #f3f5f9 input bar with circular send button */}
       <form
         onSubmit={(e) => void handleSendReply(e)}
-        className="shrink-0 border-t border-slate-900/[0.06] px-[18px] pt-2.5 pb-3.5"
+        className="mt-auto shrink-0 border-t border-[#eef0f5] px-[18px] pt-[11px] pb-[15px]"
       >
-        <div className="rounded-[13px] border border-[#e2e7f1] bg-white px-3 pt-2.5 pb-2 shadow-[0_2px_8px_-4px_rgba(15,26,48,0.06)] transition-all focus-within:border-[#2864eb]/50 focus-within:ring-3 focus-within:ring-[#2864eb]/[0.09]">
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            {activeThreadEntry ? (
-              <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-[#eef3ff] px-2 py-0.5 text-[10.8px] font-medium text-[#2864eb]">
-                <span className="truncate">
-                  {t('notes.replyTargetHint', {
-                    index: activeThreadEntry.displayIndex,
-                    target: formatCommentAnchorParts(activeThreadEntry.comment).primary,
-                  })}
-                </span>
-              </span>
-            ) : (
-              <span className="truncate text-[11px] text-[#8a93a4]">{t('notes.newCommentHint')}</span>
-            )}
-          </div>
+        <div className="mb-[7px] flex items-center justify-between gap-2 px-0.5 text-[11.5px] text-[#8790a0]">
+          {activeThreadEntry ? (
+            <span className="min-w-0 truncate">
+              {t('notes.replyWord')}{' '}
+              <b className="font-semibold text-[#4b5568]">
+                #{activeThreadEntry.displayIndex} ·{' '}
+                {formatCommentAnchorParts(activeThreadEntry.comment).primary}
+              </b>
+            </span>
+          ) : (
+            <span className="min-w-0 truncate">{t('notes.newCommentHint')}</span>
+          )}
+          <span className="shrink-0">{t('notes.enterToSend')}</span>
+        </div>
 
-          <textarea
-            rows={2}
+        <div className="flex h-[35px] items-center gap-1.5 rounded-[9px] bg-[#f3f5f9] pr-[5px] pl-[11px] transition-all focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb]">
+          <input
+            type="text"
+            maxLength={320}
             value={draftReply}
             onChange={(e) => setDraftReply(e.target.value)}
             placeholder={t('notes.replyPlaceholder')}
             aria-label={t('notes.replyPlaceholder')}
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-                e.preventDefault();
-                void handleSendReply();
-              }
-            }}
-            className="min-h-[36px] w-full resize-none bg-transparent text-[12.5px] leading-[1.48] text-[#151923] outline-none placeholder:text-[#97a0b2]"
+            className="w-full min-w-0 flex-1 bg-transparent text-[12.5px] text-[#181e29] outline-none placeholder:text-[#8f97a7]"
           />
-
-          <div className="mt-1 flex items-center justify-between">
-            <kbd className="font-sans text-[11px] text-[#9aa3b4]">{getShortcutLabel('pinComment')}</kbd>
-            <button
-              type="submit"
-              disabled={!draftReply.trim() || sendingReply}
-              aria-label={t('notes.sendReplyAria')}
-              className={`inline-grid h-[26px] w-[26px] place-items-center rounded-full transition-all ${
-                draftReply.trim() && !sendingReply
-                  ? 'cursor-pointer bg-[#2864eb] text-white shadow-[0_2px_6px_rgba(40,100,235,0.32)] hover:bg-[#1e54d4]'
-                  : 'cursor-default bg-[#e2e6ef] text-[#8891a2]'
-              }`}
-            >
-              <Icon icon="lucide:arrow-up" className="h-3.5 w-3.5" />
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={!draftReply.trim() || sendingReply}
+            aria-label={t('notes.sendReplyAria')}
+            className={`inline-grid h-[25px] w-[25px] shrink-0 place-items-center rounded-full transition-all ${
+              draftReply.trim() && !sendingReply
+                ? 'cursor-pointer bg-[#2864eb] text-white shadow-[0_2px_6px_rgba(40,100,235,0.3)] hover:bg-[#1e54d4]'
+                : 'cursor-default bg-[#e2e6ef] text-[#8891a2]'
+            }`}
+          >
+            <Icon icon="lucide:arrow-up" className="h-3.5 w-3.5" />
+          </button>
         </div>
       </form>
     </aside>

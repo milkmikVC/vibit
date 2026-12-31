@@ -140,8 +140,13 @@ describe('Stage 2 PropertiesDrawer, Linked Color Display, Capsule Toolbar & Note
     expect(elementTabHtml).toContain('Element');
     expect(elementTabHtml).toContain('Tweaks');
     expect(elementTabHtml).toContain('Get Started');
-    expect(elementTabHtml).toContain('w-[320px]');
+    expect(elementTabHtml).toContain('rounded-[18px]');
+    expect(elementTabHtml).toContain('bg-white');
+    expect(elementTabHtml).toContain('ae-drawer-in');
     expect(elementTabHtml).toContain('pl-2.5');
+    expect(elementTabHtml).toContain('bg-[#f3f5f9]');
+    expect(elementTabHtml.indexOf('Layout')).toBeLessThan(elementTabHtml.indexOf('Typography'));
+    expect(elementTabHtml.indexOf('Typography')).toBeLessThan(elementTabHtml.indexOf('Appearance'));
 
     const tweaksTabHtml = renderWithLocale(
       <PropertiesDrawer
@@ -240,8 +245,43 @@ describe('Stage 2 PropertiesDrawer, Linked Color Display, Capsule Toolbar & Note
     expect(inspectorHtml).not.toContain('Brand Primary</span>');
   });
 
-  it('renders centered floating CanvasCapsuleToolbar with Overview | Fit | Fill pill and #2864eb active tool', () => {
-    const html = renderWithLocale(
+  it('renders bottom-centered floating CanvasCapsuleToolbar matching Overview (04) and Single-Frame (08/09/21) 1:1', () => {
+    const overviewHtml = renderWithLocale(
+      <CanvasCapsuleToolbar
+        artifactDetail={
+          {
+            kind: 'html',
+            id: 'art',
+            title: '首页',
+          } as unknown as React.ComponentProps<typeof CanvasCapsuleToolbar>['artifactDetail']
+        }
+        isDesignSystem={false}
+        isArtifactLocked={false}
+        frames={[
+          { id: 'desktop', title: '首页 · 桌面端', width: 1440, height: 900 },
+          { id: 'mobile', title: '移动端', width: 390, height: 844 },
+        ]}
+        focusedFrameId={null}
+        activeFrameLabel="首页 · 桌面端"
+        canvasViewMode="overview"
+        singleFitMode="fill"
+        playingFrameId={null}
+        toolMode="interact"
+        onSelectToolMode={vi.fn()}
+        zoom={0.56}
+        historyCounts={{ undo: 1, redo: 0 }}
+        onHistoryAction={vi.fn()}
+        onSendCanvasCommand={vi.fn()}
+      />,
+      'zh-CN',
+    );
+    expect(overviewHtml).toContain('全部画板');
+    expect(overviewHtml).not.toContain('网格总览');
+    expect(overviewHtml).toContain('56%');
+    expect(overviewHtml).not.toContain('填充');
+    expect(overviewHtml).toContain('bg-[#2864eb]');
+
+    const singleHtml = renderWithLocale(
       <CanvasCapsuleToolbar
         artifactDetail={
           {
@@ -270,15 +310,16 @@ describe('Stage 2 PropertiesDrawer, Linked Color Display, Capsule Toolbar & Note
       />,
       'zh-CN',
     );
-    expect(html).toContain('首页 · 桌面端');
-    expect(html).toContain('网格总览');
-    expect(html).toContain('适应');
-    expect(html).toContain('填充');
-    expect(html).toContain('演示');
-    expect(html).toContain('bg-[#2864eb]');
+    expect(singleHtml).toContain('首页 · 桌面端');
+    expect(singleHtml).toContain('填充');
+    expect(singleHtml).toContain('适应');
+    expect(singleHtml.indexOf('填充')).toBeLessThan(singleHtml.indexOf('适应'));
+    expect(singleHtml).toContain('aria-label="演示原型"');
+    expect(singleHtml).not.toContain('>演示<');
+    expect(singleHtml).toContain('bg-[#2864eb]');
   });
 
-  it('renders recessed 320px NotesDrawer with segmented Open | Resolved tabs, Copy for AI, #2864eb pin badge, and bottom composer', () => {
+  it('renders floating white rounded NotesDrawer matching 09 · 画布评论 1:1', () => {
     const sampleComments: CommentItem[] = [
       {
         id: 'c-1',
@@ -295,7 +336,7 @@ describe('Stage 2 PropertiesDrawer, Linked Color Display, Capsule Toolbar & Note
         projectId="proj"
         projectName="Vibit"
         artifactId="art"
-        artifactTitle="首页 · 桌面端"
+        artifactTitle="vibit 官网"
         comments={sampleComments}
         showOpen={true}
         showResolved={false}
@@ -309,13 +350,16 @@ describe('Stage 2 PropertiesDrawer, Linked Color Display, Capsule Toolbar & Note
       />,
       'zh-CN',
     );
-    expect(html).toContain('w-[320px]');
+    expect(html).toContain('rounded-[18px]');
+    expect(html).toContain('bg-white');
+    expect(html).toContain('vibit 官网 · 1 条待处理');
     expect(html).toContain('未解决');
     expect(html).toContain('已解决');
     expect(html).toContain('复制给 AI');
     expect(html).toContain('Hero CTA');
     expect(html).toContain('标为已解决');
-    expect(html).toContain('回复评论');
+    expect(html).toContain('↵ 发送');
+    expect(html).toContain('补充批注或修改要求…');
   });
 
   it('hydrates vendorScripts in FullWindowView playing context and renders Replay button in header', () => {

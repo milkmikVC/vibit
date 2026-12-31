@@ -1595,9 +1595,9 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     position: fixed !important;
     inset: 0 !important;
     overflow: hidden !important;
-    background-color: #ffffff !important;
-    background-image: radial-gradient(#dfe4ee 1px, transparent 1px) !important;
-    background-size: 18px 18px !important;
+    background-color: #f4f6f9 !important;
+    background-image: radial-gradient(#cdd2dc 0.9px, transparent 1px) !important;
+    background-size: 20px 20px !important;
     font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif !important;
   }
   #ae-canvas-stage[data-mode="hand"] {
@@ -1635,82 +1635,124 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
   }
   .ae-frame-header {
     display: flex !important;
-    align-items: flex-end !important;
+    align-items: center !important;
     justify-content: space-between !important;
-    gap: 16px !important;
-    margin-bottom: 14px !important;
-    color: #111318 !important;
+    gap: 12px !important;
+    margin-bottom: 10px !important;
+    color: #5a6272 !important;
     user-select: none !important;
   }
   .ae-frame-title-wrap {
     display: flex !important;
     flex-direction: column !important;
-    gap: 3px !important;
+    gap: 2px !important;
     flex: 1 1 0 !important;
     min-width: 0 !important;
   }
+  .ae-frame-title-line {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    min-width: 0 !important;
+    cursor: pointer !important;
+  }
+  .ae-frame-device-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #6b7382 !important;
+    flex-shrink: 0 !important;
+  }
   .ae-frame-title {
-    font-size: 18px !important;
-    font-weight: 600 !important;
-    letter-spacing: -0.015em !important;
-    color: #111318 !important;
+    font-size: 13.5px !important;
+    font-weight: 550 !important;
+    letter-spacing: -0.01em !important;
+    color: #555e70 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .ae-frame-title-line:hover .ae-frame-title,
+  .ae-frame-title-line:hover .ae-frame-device-icon {
+    color: #151923 !important;
   }
   .ae-frame-note {
-    font-size: 14px !important;
-    color: #5e6573 !important;
+    font-size: 12px !important;
+    color: #7c8596 !important;
   }
   .ae-frame-actions {
     display: flex !important;
     align-items: center !important;
-    gap: 6px !important;
+    gap: 3px !important;
     flex-shrink: 0 !important;
   }
   .ae-play-btn {
     box-sizing: border-box !important;
     display: inline-flex !important;
     align-items: center !important;
-    height: 22px !important;
-    gap: 5px !important;
-    border: 1px solid rgba(17, 19, 24, 0.15) !important;
+    justify-content: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    border: none !important;
     background: transparent !important;
-    color: #555965 !important;
-    border-radius: 6px !important;
-    padding: 0 10px !important;
+    color: #788192 !important;
+    border-radius: 8px !important;
+    padding: 0 !important;
     font-size: 11.5px !important;
     font-weight: 500 !important;
     line-height: 1 !important;
-    letter-spacing: -0.01em !important;
     box-shadow: none !important;
     cursor: pointer !important;
-    transition: background 120ms ease, border-color 120ms ease, color 120ms ease !important;
+    transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease !important;
+  }
+  .ae-play-btn > span {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
   }
   .ae-play-btn svg {
-    width: 11px !important;
-    height: 11px !important;
+    width: 12px !important;
+    height: 12px !important;
     flex-shrink: 0 !important;
   }
   .ae-play-btn:hover {
-    background: rgba(17, 19, 24, 0.05) !important;
-    border-color: rgba(17, 19, 24, 0.28) !important;
-    color: #111318 !important;
+    background: #ffffff !important;
+    color: #151923 !important;
+    box-shadow: 0 1px 3px rgba(15, 26, 48, 0.09) !important;
   }
   .ae-icon-btn {
-    width: 32px !important;
-    height: 32px !important;
+    width: 28px !important;
+    height: 28px !important;
     padding: 0 !important;
     border: none !important;
     background: transparent !important;
-    color: #555965 !important;
+    color: #788192 !important;
     border-radius: 8px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
-    transition: background 120ms ease, color 120ms ease !important;
+    transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease, opacity 140ms ease !important;
+  }
+  .ae-icon-btn svg {
+    width: 14.5px !important;
+    height: 14.5px !important;
   }
   .ae-icon-btn:hover {
-    background: rgba(17, 19, 24, 0.08) !important;
-    color: #111318 !important;
+    background: #ffffff !important;
+    color: #151923 !important;
+    box-shadow: 0 1px 3px rgba(15, 26, 48, 0.09) !important;
+  }
+  .ae-frame-col:not(:hover) .ae-lock-btn[data-locked="0"],
+  .ae-frame-col:not(:hover) [data-ae-dl-btn="1"],
+  .ae-frame-col:not(:hover) .ae-replay-btn {
+    opacity: 0 !important;
   }
   .ae-lock-btn[data-locked="1"] {
     color: #d97706 !important;
@@ -1811,19 +1853,19 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     transform: translate(-50%, -50%) !important;
     width: 25px !important;
     height: 25px !important;
-    border-radius: 999px 999px 999px 3px !important;
-    border: 2px solid #ffffff !important;
+    border-radius: 8px 8px 8px 2.5px !important;
+    border: 1.5px solid #ffffff !important;
     background: #2864eb !important;
     color: #ffffff !important;
-    font-size: 11.5px !important;
-    font-weight: 700 !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
     pointer-events: auto !important;
-    box-shadow: 0 4px 12px rgba(24, 48, 112, 0.28), 0 0 0 1px rgba(15, 26, 48, 0.06) !important;
-    transition: transform 140ms ease, box-shadow 140ms ease !important;
+    box-shadow: 0 3px 10px rgba(24, 48, 112, 0.25), 0 0 0 0.5px rgba(15, 26, 48, 0.06) !important;
+    transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, color 140ms ease !important;
   }
   .ae-comment-pin:hover {
     transform: translate(-50%, -50%) scale(1.08) !important;
@@ -1835,9 +1877,16 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
   .ae-comment-pin[data-status="resolved"][data-active="1"] {
     opacity: 1 !important;
   }
+  .ae-comment-pin[data-muted="1"]:not([data-status="resolved"]) {
+    background: #ffffff !important;
+    color: #2864eb !important;
+    border: 1.5px solid #2864eb !important;
+    box-shadow: 0 3px 10px rgba(15, 26, 48, 0.12) !important;
+  }
   .ae-comment-pin[data-active="1"] {
-    transform: translate(-50%, -50%) scale(1.14) !important;
-    box-shadow: 0 0 0 4px rgba(40, 100, 235, 0.26), 0 6px 16px rgba(24, 48, 112, 0.32) !important;
+    z-index: 2 !important;
+    transform: translate(-50%, -50%) scale(1.06) !important;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px rgba(40, 100, 235, 0.25), 0 6px 16px rgba(24, 48, 112, 0.28) !important;
   }
   #ae-back-overview-btn {
     position: fixed !important;
@@ -2027,8 +2076,8 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     box-shadow: none !important;
   }
   #ae-canvas-stage[data-view="single"][data-fit="fit"] {
-    background-color: #ffffff !important;
-    background-image: radial-gradient(#dfe4ee 1px, transparent 1px) !important;
+    background-color: #f4f6f9 !important;
+    background-image: radial-gradient(#cdd2dc 0.9px, transparent 1px) !important;
   }
   #ae-canvas-stage[data-view="single"][data-fit="fit"] .ae-frame-body {
     border-radius: 14px !important;
@@ -2389,6 +2438,8 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
   var ICON_DOWNLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"></path></svg>';
   var ICON_LOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
   var ICON_UNLOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>';
+  var ICON_DESKTOP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2.5"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg>';
+  var ICON_PHONE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2.5"></rect><path d="M12 18h.01"></path></svg>';
 
   function isFrameLocked(frameId) {
     if (artifactLocked) return true;
@@ -2715,10 +2766,25 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
 
       var titleWrap = document.createElement('div');
       titleWrap.className = 'ae-frame-title-wrap';
+      var titleLine = document.createElement('div');
+      titleLine.className = 'ae-frame-title-line';
+      var devIconEl = document.createElement('span');
+      devIconEl.className = 'ae-frame-device-icon';
+      devIconEl.innerHTML = widthNum <= 520 ? ICON_PHONE : ICON_DESKTOP;
       var titleEl = document.createElement('div');
       titleEl.className = 'ae-frame-title';
       titleEl.textContent = title;
-      titleWrap.appendChild(titleEl);
+      titleLine.appendChild(devIconEl);
+      titleLine.appendChild(titleEl);
+      titleLine.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (!isDesignSystemArtifact) {
+          enterSingleView(frameId, singleFitMode);
+        } else {
+          focusFrame(frameId);
+        }
+      });
+      titleWrap.appendChild(titleLine);
       if (note) {
         var noteEl = document.createElement('div');
         noteEl.className = 'ae-frame-note';
@@ -2813,10 +2879,10 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
         });
         actions.appendChild(lockBtn);
       }
-      actions.appendChild(fullBtn);
       actions.appendChild(dlBtn);
       actions.appendChild(replayBtn);
       actions.appendChild(playBtn);
+      actions.appendChild(fullBtn);
       header.appendChild(titleWrap);
       header.appendChild(actions);
 
@@ -3068,11 +3134,13 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     if (!info) return;
     var sw = stageEl.clientWidth || window.innerWidth || 1280;
     var sh = stageEl.clientHeight || window.innerHeight || 800;
-    var padX = singleFitMode === 'fit' ? Math.min(28, Math.floor(sw / 4)) : 0;
-    var padTop = singleFitMode === 'fit' ? Math.min(64, Math.floor(sh / 3)) : 0;
-    var padBot = singleFitMode === 'fit' ? Math.min(28, Math.floor(sh / 4)) : 0;
     var contentW = Math.max(info.col.offsetWidth || info.origW, 1) * viewport.zoom;
     var contentH = Math.max(info.body.offsetHeight || info.col.offsetHeight || info.origH, 1) * viewport.zoom;
+    var padX = singleFitMode === 'fit' ? Math.min(36, Math.floor(sw / 4)) : 0;
+    var padTop = singleFitMode === 'fit' ? Math.min(28, Math.floor(sh / 4)) : 0;
+    var padBot = singleFitMode === 'fit'
+      ? Math.min(84, Math.floor(sh / 3))
+      : (contentH > sh + 2 ? Math.min(80, Math.floor(sh / 4)) : 0);
     var nx = viewport.x;
     var ny = viewport.y;
     if (contentW <= sw - padX * 2 + 1) {
@@ -3082,7 +3150,7 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     }
     var availH = sh - padTop - padBot;
     if (contentH <= availH + 1) {
-      ny = Math.round(padTop + (availH - contentH) / 2);
+      ny = singleFitMode === 'fit' ? Math.round(padTop + (availH - contentH) / 2) : 0;
     } else {
       ny = Math.min(padTop, Math.max(sh - padBot - contentH, ny));
     }
@@ -3570,7 +3638,7 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
 
   function syncBackgroundGrid(forceSize) {
     if (forceSize || Math.abs(viewport.zoom - lastBgZoom) > 0.0005) {
-      var step = Math.max(11, 18 * viewport.zoom);
+      var step = Math.max(12, 20 * viewport.zoom);
       stageEl.style.backgroundSize = step + 'px ' + step + 'px';
       lastBgZoom = viewport.zoom;
     }
@@ -3765,9 +3833,9 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
       var actualH = info.isIframe
         ? info.origH
         : Math.max(info.origH, info.body.offsetHeight || info.origH);
-      var fitPadX = Math.min(28, Math.floor(sw / 4));
-      var fitTopPad = Math.min(64, Math.floor(sh / 3));
-      var fitBotPad = Math.min(28, Math.floor(sh / 4));
+      var fitPadX = Math.min(36, Math.floor(sw / 4));
+      var fitTopPad = Math.min(28, Math.floor(sh / 4));
+      var fitBotPad = Math.min(84, Math.floor(sh / 3));
       var availW = Math.max(120, sw - fitPadX * 2);
       var availH = Math.max(120, sh - fitTopPad - fitBotPad);
       var fitZoom = actualH <= 1400
@@ -3898,9 +3966,9 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     }
     var worldW = Math.max(1, worldEl.scrollWidth);
     var worldH = Math.max(1, worldEl.scrollHeight);
-    var padX = 44;
-    var topPad = Math.min(64, Math.floor(sh / 3));
-    var botPad = 36;
+    var padX = 48;
+    var topPad = Math.min(44, Math.floor(sh / 4));
+    var botPad = Math.min(88, Math.floor(sh / 3));
     var zoom = clampZoom(Math.min((sw - padX * 2) / worldW, (sh - topPad - botPad) / worldH, 1));
     viewport = {
       zoom: zoom,
@@ -3918,8 +3986,8 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     var sh = stageEl.clientHeight || window.innerHeight || 800;
     var colW = col.offsetWidth || 1440;
     var colH = col.offsetHeight || 900;
-    var topPad = Math.min(64, Math.floor(sh / 3));
-    var botPad = 28;
+    var topPad = Math.min(36, Math.floor(sh / 4));
+    var botPad = Math.min(84, Math.floor(sh / 3));
     var zoomX = (sw - 64) / colW;
     var zoomY = colH <= 1300 ? (sh - topPad - botPad) / colH : 1;
     var zoom = clampZoom(Math.min(1, zoomX, zoomY));
@@ -3978,7 +4046,9 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
       pin.type = 'button';
       pin.className = 'ae-comment-pin';
       pin.setAttribute('data-status', comment.status || 'open');
-      pin.setAttribute('data-active', comment.id === highlightedCommentId ? '1' : '0');
+      var isPinActive = Boolean(highlightedCommentId && comment.id === highlightedCommentId);
+      pin.setAttribute('data-active', isPinActive ? '1' : '0');
+      pin.setAttribute('data-muted', (highlightedCommentId && !isPinActive) ? '1' : '0');
       pin.style.left = (comment.anchor.xRatio * 100) + '%';
       pin.style.top = (comment.anchor.yRatio * 100) + '%';
       pin.textContent = String(idx + 1);
@@ -6303,10 +6373,15 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
           enterSingleView(data.frameId || fallbackFid, singleFitMode);
         }
       } else if (data.cmd === 'select-frame' && data.frameId) {
-        if (canvasViewMode === 'single') {
+        if (!isDesignSystemArtifact || canvasViewMode === 'single') {
           enterSingleView(data.frameId, singleFitMode);
         } else {
           focusFrame(data.frameId);
+        }
+      } else if (data.cmd === 'zoom-to' && typeof data.zoom === 'number' && isFinite(data.zoom) && data.zoom > 0) {
+        var nextTargetZ = clampZoom(data.zoom);
+        if (Math.abs(nextTargetZ - viewport.zoom) > 0.001) {
+          zoomAt(nextTargetZ / viewport.zoom, sw / 2, sh / 2, true);
         }
       } else if (data.cmd === 'toggle-play') {
         var playTarget = data.frameId || fallbackFid;

@@ -433,9 +433,13 @@ describe('injectSingleCanvasRuntime', () => {
     expect(decodedBridgeJs).toContain('if (isPlaying)');
     expect(decodedBridgeJs).toContain("type: '__ae_child_wheel'");
 
-    // 3. Fit view breathing gap below floating capsule toolbar preserved in both initial layout and viewport clamp
-    expect(runtimeBody).toContain("var padX = singleFitMode === 'fit' ? Math.min(28, Math.floor(sw / 4)) : 0;");
-    expect(runtimeBody).toContain("var padTop = singleFitMode === 'fit' ? Math.min(64, Math.floor(sh / 3)) : 0;");
+    // 3. Fit view symmetrical centering above bottom-centered floating capsule toolbar + dot-grid & pins
+    expect(canvasHtml).toContain('radial-gradient(#cdd2dc 0.9px, transparent 1px)');
+    expect(canvasHtml).toContain('.ae-frame-device-icon');
+    expect(canvasHtml).toContain('border-radius: 8px 8px 8px 2.5px !important;');
+    expect(runtimeBody).toContain("data.cmd === 'zoom-to'");
+    expect(runtimeBody).toContain("var padX = singleFitMode === 'fit' ? Math.min(36, Math.floor(sw / 4)) : 0;");
+    expect(runtimeBody).toContain("var padTop = singleFitMode === 'fit' ? Math.min(28, Math.floor(sh / 4)) : 0;");
     expect(runtimeBody).toContain('scaledH <= availH ? Math.round(fitTopPad + (availH - scaledH) / 2) : fitTopPad');
   });
 
