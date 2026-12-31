@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { Icon } from '@iconify/react';
 import type { MotionToolchainStatus } from '@antielement/shared';
-import { Button } from '../../components/ui/button';
 import { useI18n } from '../../i18n';
 import { formatMotionBytes } from './motionModelHelpers';
 
@@ -52,17 +51,20 @@ export const ToolchainInstallDialog: React.FC<ToolchainInstallDialogProps> = ({
   const components = [
     {
       id: 'ffmpeg',
-      label: 'Managed FFmpeg (H.264 / VP9 Alpha / ProRes 4444)',
+      title: 'Managed FFmpeg',
+      subtitle: t('motion.toolchainFfmpegDesc'),
       info: status?.ffmpeg,
     },
     {
       id: 'ffprobe',
-      label: 'Managed FFprobe (Stream & Audio Inspector)',
+      title: 'Managed FFprobe',
+      subtitle: t('motion.toolchainFfprobeDesc'),
       info: status?.ffprobe,
     },
     {
       id: 'browser',
-      label: 'Managed Headless Browser (Deterministic Frame Capture)',
+      title: 'Managed Headless Browser',
+      subtitle: t('motion.toolchainBrowserDesc'),
       info: status?.headlessBrowser,
     },
   ];
@@ -77,120 +79,145 @@ export const ToolchainInstallDialog: React.FC<ToolchainInstallDialogProps> = ({
           onClose();
         }
       }}
-      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-xs"
+      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-slate-950/32 p-4 backdrop-blur-xs"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ae-dialog-in w-full max-w-[480px] rounded-2xl border border-border-strong bg-surface p-5 text-foreground shadow-[0_24px_64px_rgba(17,19,24,0.22)]"
+        className="ae-dialog-in w-full max-w-[460px] rounded-[18px] bg-white p-5 text-[#151923] shadow-[0_24px_64px_-12px_rgba(15,23,42,0.24),0_0_0_1px_rgba(15,23,42,0.08)]"
       >
-        <div className="mb-3.5 flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            <div className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-violet-500/25 bg-violet-500/10 text-violet-600">
-              <Icon icon="lucide:film" className="h-4.5 w-4.5" />
-            </div>
-            <div>
-              <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
-                {t('motion.toolchainDialogTitle')}
-              </h2>
-              <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-                {t('motion.toolchainDialogSubtitle')}
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
+        <div className="mb-2.5 flex items-center justify-between gap-3">
+          <h2 className="text-[15.5px] font-[640] tracking-[-0.015em] text-[#151923]">
+            {t('motion.toolchainDialogTitle')}
+          </h2>
+          <button
+            type="button"
             disabled={isBusy}
             onClick={onClose}
             aria-label={t('common.close')}
+            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821] disabled:pointer-events-none disabled:opacity-45"
           >
             <Icon icon="heroicons:x-mark" className="h-4 w-4" />
-          </Button>
+          </button>
         </div>
 
-        <div className="space-y-2 rounded-xl border border-border bg-surface-elevated p-3">
+        <p className="mb-3.5 text-[12.3px] leading-[1.56] text-[#5f687a]">
+          {t('motion.toolchainDialogSubtitle')}
+        </p>
+
+        {/* `#f6f8fc` Component List */}
+        <div className="flex flex-col rounded-[11px] bg-[#f6f8fc] px-3 py-1.5">
           {components.map((comp) => {
             const installed = Boolean(comp.info?.installed);
             return (
               <div
                 key={comp.id}
-                className="flex items-center justify-between gap-2 text-[12px]"
+                className="flex items-center justify-between gap-2.5 border-b border-[#e8ecf4] py-[9px] last:border-b-0"
               >
-                <div className="flex min-w-0 items-center gap-2">
-                  <Icon
-                    icon={installed ? 'heroicons:check-circle-solid' : 'lucide:circle-dashed'}
-                    className={
-                      installed
-                        ? 'h-4 w-4 shrink-0 text-emerald-600'
-                        : 'h-4 w-4 shrink-0 text-muted-foreground'
-                    }
-                  />
-                  <span className="truncate font-medium text-foreground">{comp.label}</span>
+                <div className="flex min-w-0 items-center gap-[9px]">
+                  <span
+                    className={`inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[6.5px] ${
+                      installed ? 'bg-[#dcfce7] text-[#15803d]' : 'bg-[#e8eefc] text-[#2864eb]'
+                    }`}
+                  >
+                    <Icon
+                      icon={installed ? 'heroicons:check' : 'heroicons:arrow-down-tray'}
+                      className="h-3.5 w-3.5"
+                    />
+                  </span>
+                  <div className="min-w-0">
+                    <b className="block truncate text-[12.5px] font-[590] text-[#181e29]">
+                      {comp.title}
+                    </b>
+                    <small className="block truncate text-[11px] text-[#7f8899]">
+                      {comp.subtitle}
+                    </small>
+                  </div>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                <code className="shrink-0 rounded-[6px] bg-white px-[7px] py-0.5 font-mono text-[10.5px] text-[#4b5568] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.07)]">
                   {installed
                     ? comp.info?.version || 'Ready'
                     : comp.info?.sizeBytes
                       ? formatMotionBytes(comp.info.sizeBytes)
                       : 'On-demand'}
-                </span>
+                </code>
               </div>
             );
           })}
         </div>
 
-        {status?.toolchainsDir ? (
-          <div className="mt-2.5 truncate rounded-lg border border-border bg-background/60 px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground">
-            {status.toolchainsDir}
-          </div>
-        ) : null}
+        {/* Install Path + SHA-256 Badge */}
+        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-[8.5px] bg-[#f3f5f9] px-[11px] py-[7.5px] font-mono text-[11px] text-[#555f73]">
+          <span className="truncate">{status?.toolchainsDir || '~/.vibit/toolchains/motion'}</span>
+          <span className="shrink-0 font-sans text-[11px] text-[#6e778a]">
+            {t('motion.toolchainChecksumTag')}
+          </span>
+        </div>
 
+        {/* `#2864eb` Progress Bar */}
         {isBusy ? (
-          <div className="mt-3.5 space-y-1.5">
-            <div className="flex items-center justify-between text-[11.5px] text-muted-foreground">
+          <div className="mt-3">
+            <div className="mb-1.5 flex items-center justify-between text-[11.3px] text-[#525b6d]">
               <span>{t('motion.toolchainInstalling')}</span>
-              <span className="font-mono">{progressPct}%</span>
+              <code className="font-mono font-semibold text-[#2864eb] tabular-nums">
+                {progressPct}%
+              </code>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
-              <div
-                className="h-full rounded-full bg-accent transition-all duration-200"
+            <div className="h-[4.5px] w-full overflow-hidden rounded-full bg-[#dce2ee]">
+              <i
                 style={{ width: `${progressPct}%` }}
+                className="block h-full rounded-full bg-[#2864eb] transition-all duration-200"
               />
             </div>
           </div>
         ) : null}
 
         {error || status?.error ? (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-[12px] text-danger">
+          <div className="mt-3 flex items-start gap-2 rounded-[10px] border border-danger/30 bg-danger-soft px-3 py-2 text-[12px] text-danger">
             <Icon icon="heroicons:exclamation-triangle" className="mt-0.5 h-4 w-4 shrink-0" />
             <span className="min-w-0 flex-1 break-words">{error || status?.error}</span>
           </div>
         ) : null}
 
-        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-2.5 text-[11px] leading-[1.5] text-[#858e9f]">
           {t('motion.toolchainLicenseNote')}
         </p>
 
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <Button variant="ghost" size="sm" disabled={isBusy} onClick={onClose}>
-            {t('common.cancel')}
-          </Button>
-          {status?.tierBReady ? (
-            <Button variant="primary" size="sm" onClick={onClose}>
-              <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
-              {t('motion.toolchainReady')}
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              size="sm"
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#eef0f5] pt-3.5">
+          <span className="text-[11.5px] text-[#858ea0]">{t('motion.toolchainSandboxTag')}</span>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
               disabled={isBusy}
-              onClick={() => void onInstall()}
+              onClick={onClose}
+              className="inline-flex h-8 cursor-pointer items-center rounded-[8.5px] px-3 text-[12.5px] font-[540] text-[#596377] transition-colors hover:bg-[#f2f4f9] hover:text-[#151923] disabled:opacity-45"
             >
-              <Icon icon="heroicons:arrow-down-tray" className="h-3.5 w-3.5" />
-              {isBusy ? t('motion.toolchainInstalling') : t('motion.toolchainInstallBtn')}
-            </Button>
-          )}
+              {t('common.cancel')}
+            </button>
+
+            {status?.tierBReady ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#2864eb] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#2257cf]"
+              >
+                <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                <span>{t('motion.toolchainReady')}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void onInstall()}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#2864eb] px-3.5 text-[12.5px] font-semibold text-white shadow-[0_3px_10px_-3px_rgba(40,100,235,0.4)] transition-colors hover:bg-[#2257cf] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Icon icon="heroicons:arrow-down-tray" className="h-3.5 w-3.5" />
+                <span>
+                  {isBusy ? t('motion.toolchainInstalling') : t('motion.toolchainInstallBtn')}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
