@@ -1,57 +1,49 @@
 import React, { useState } from 'react';
 import { Icon } from '@iconify/react';
-import type { MotionCompositionOutline, MotionToolchainStatus } from '@antielement/shared';
-import { Button } from '../../components/ui/button';
+import type { MotionCompositionOutline } from '@antielement/shared';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import { useI18n } from '../../i18n';
-import type { MotionUndoStackState } from './motionTypes';
+import { formatMotionClockShort } from './motionModelHelpers';
+import type { MotionWorkbenchMode } from './motionTypes';
 
 export interface MotionHeaderBarProps {
+  mode: MotionWorkbenchMode;
+  artifactTitle: string;
   compositions: readonly MotionCompositionOutline[];
   activeComposition: MotionCompositionOutline | null;
   activeCompId: string;
   widthVal: number;
   heightVal: number;
   fpsVal: number;
-  revision: number;
-  undoStack: MotionUndoStackState;
-  toolchainStatus: MotionToolchainStatus | null;
-  drawerTab: 'inspector' | 'notes' | 'render';
-  pinCount: number;
+  durationVal: number;
   copiedPrompt: boolean;
   effectiveLocked: boolean;
   effectiveBusy: boolean;
+  onChangeMode: (mode: MotionWorkbenchMode) => void;
   onSelectComposition: (compId: string) => void;
-  onUndo: () => void;
-  onRedo: () => void;
   onTriggerMediaImport: () => void;
-  onOpenToolchainDialog: () => void;
   onCopyPrompt: () => void;
-  onSelectDrawerTab: (tab: 'inspector' | 'notes' | 'render') => void;
+  onOpenExport: () => void;
 }
 
 export const MotionHeaderBar: React.FC<MotionHeaderBarProps> = ({
+  mode,
+  artifactTitle,
   compositions,
   activeComposition,
   activeCompId,
   widthVal,
   heightVal,
   fpsVal,
-  revision,
-  undoStack,
-  toolchainStatus,
-  drawerTab,
-  pinCount,
+  durationVal,
   copiedPrompt,
   effectiveLocked,
   effectiveBusy,
+  onChangeMode,
   onSelectComposition,
-  onUndo,
-  onRedo,
   onTriggerMediaImport,
-  onOpenToolchainDialog,
   onCopyPrompt,
-  onSelectDrawerTab,
+  onOpenExport,
 }) => {
   const { t } = useI18n();
   const [compMenuOpen, setCompMenuOpen] = useState(false);
@@ -59,133 +51,164 @@ export const MotionHeaderBar: React.FC<MotionHeaderBarProps> = ({
   const compOptions =
     compositions.length > 0
       ? compositions
-      : [{ compositionId: 'root', isRoot: true, title: t('motion.rootComposition') }];
+      : [
+          {
+            compositionId: 'root',
+            isRoot: true,
+            title: t('motion.rootComposition'),
+            durationSec: durationVal,
+          },
+        ];
+
+  const activeCompLabel = activeComposition?.isRoot
+    ? t('motion.rootComposition')
+    : activeComposition?.title || activeCompId;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3.5 py-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <Popover open={compMenuOpen} onOpenChange={setCompMenuOpen}>
-          <PopoverTrigger asChild>
-            <Button variant="default" size="xs">
-              <Icon icon="lucide:film" className="h-3.5 w-3.5 text-violet-600" />
-              <span>
-                {activeComposition?.isRoot
-                  ? t('motion.rootComposition')
-                  : activeComposition?.title || activeCompId}
-              </span>
-              <Icon icon="heroicons:chevron-down" className="h-3 w-3" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-56 p-1.5">
-            {compOptions.map((comp) => (
-              <button
-                key={comp.compositionId}
-                type="button"
-                onClick={() => {
-                  setCompMenuOpen(false);
-                  onSelectComposition(comp.compositionId);
-                }}
-                className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] ${
-                  comp.compositionId === activeCompId
-                    ? 'bg-accent-soft font-semibold text-accent'
-                    : 'text-foreground hover:bg-surface-hover'
-                }`}
-              >
-                <span className="truncate">
-                  {comp.isRoot ? t('motion.rootComposition') : comp.title || comp.compositionId}
-                </span>
-                {comp.compositionId === activeCompId ? (
-                  <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
-                ) : null}
-              </button>
-            ))}
-          </PopoverContent>
-        </Popover>
-
-        <span className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-          {widthVal}×{heightVal} · {fpsVal}fps · rev #{revision}
-        </span>
-
-        <Button
-          variant="ghost"
-          size="xs"
-          disabled={effectiveLocked || effectiveBusy || undoStack.past.length === 0}
-          title={t('motion.undo')}
-          onClick={onUndo}
-        >
-          <Icon icon="lucide:undo-2" className="h-3.5 w-3.5" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          disabled={effectiveLocked || effectiveBusy || undoStack.future.length === 0}
-          title={t('motion.redo')}
-          onClick={onRedo}
-        >
-          <Icon icon="lucide:redo-2" className="h-3.5 w-3.5" />
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Button
-          variant="default"
-          size="xs"
-          disabled={effectiveLocked || effectiveBusy}
-          onClick={onTriggerMediaImport}
-        >
-          <Icon icon="heroicons:arrow-up-tray" className="h-3.5 w-3.5" />
-          {t('motion.importMedia')}
-        </Button>
-
-        <Button
-          variant={toolchainStatus?.tierBReady ? 'ghost' : 'default'}
-          size="xs"
-          onClick={onOpenToolchainDialog}
-        >
-          <Icon
-            icon={
-              toolchainStatus?.tierBReady
-                ? 'heroicons:check-circle-solid'
-                : 'heroicons:arrow-down-tray'
-            }
-            className={
-              toolchainStatus?.tierBReady ? 'h-3.5 w-3.5 text-emerald-600' : 'h-3.5 w-3.5'
-            }
-          />
-          {toolchainStatus?.tierBReady
-            ? t('motion.toolchainReady')
-            : t('motion.toolchainMissing')}
-        </Button>
-
-        <Button variant="ghost" size="xs" onClick={onCopyPrompt}>
-          <Icon
-            icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
-            className="h-3.5 w-3.5 text-accent"
-          />
-          {copiedPrompt ? t('motion.copiedPrompt') : t('motion.copyPrompt')}
-        </Button>
-
-        <div className="ml-1 inline-flex rounded-lg border border-border bg-surface-elevated p-0.5">
-          {(['inspector', 'notes', 'render'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => onSelectDrawerTab(tab)}
-              className={`cursor-pointer rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
-                drawerTab === tab
-                  ? 'bg-surface text-foreground shadow-2xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {tab === 'inspector'
-                ? t('motion.tabInspector')
-                : tab === 'notes'
-                  ? `${t('motion.tabNotes')}${pinCount > 0 ? ` (${pinCount})` : ''}`
-                  : t('motion.tabRender')}
-            </button>
-          ))}
+    <div
+      data-motion-subhead="1"
+      className="relative z-20 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-[#eff1f6] bg-white/94 px-[22px] backdrop-blur-md"
+    >
+      {/* Left slot: Simple Title+Meta OR Pro Composition Popover + Spec */}
+      {mode === 'simple' ? (
+        <div className="flex min-w-0 items-center gap-2.5">
+          <b className="truncate text-[15px] font-[650] tracking-[-0.015em] text-[#151923]">
+            {artifactTitle}
+          </b>
+          <span className="shrink-0 text-[12px] text-[#8992a4] tabular-nums">
+            {heightVal}p · {formatMotionClockShort(durationVal)}
+          </span>
         </div>
+      ) : (
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Popover open={compMenuOpen} onOpenChange={setCompMenuOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-expanded={compMenuOpen}
+                className="-ml-2 inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8.5px] px-2.5 text-[#151923] transition-colors hover:bg-[#f3f5fa]"
+              >
+                <b className="max-w-44 truncate text-[15px] font-[650] tracking-[-0.015em]">
+                  {activeCompLabel}
+                </b>
+                <Icon icon="heroicons:chevron-down" className="h-3.5 w-3.5 text-[#6d7688]" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-52 rounded-[11px] p-1.5">
+              {compOptions.map((comp) => {
+                const selected = comp.compositionId === activeCompId;
+                const label = comp.isRoot
+                  ? t('motion.rootComposition')
+                  : comp.title || comp.compositionId;
+                const dur =
+                  'durationSec' in comp && typeof comp.durationSec === 'number'
+                    ? `${comp.durationSec.toFixed(1)}s`
+                    : '';
+                return (
+                  <button
+                    key={comp.compositionId}
+                    type="button"
+                    aria-selected={selected}
+                    onClick={() => {
+                      setCompMenuOpen(false);
+                      onSelectComposition(comp.compositionId);
+                    }}
+                    className={`flex h-[30px] w-full cursor-pointer items-center justify-between gap-2 rounded-[7.5px] px-2.5 text-[12.5px] transition-colors ${
+                      selected
+                        ? 'bg-[#e9f0ff] font-[560] text-[#2864eb]'
+                        : 'text-[#222937] hover:bg-[#f3f5f9]'
+                    }`}
+                  >
+                    <span className="truncate">{label}</span>
+                    {dur ? (
+                      <small className="shrink-0 text-[11px] font-[450] text-[#8d95a5] tabular-nums">
+                        {dur}
+                      </small>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </PopoverContent>
+          </Popover>
+
+          <span className="shrink-0 text-[12px] text-[#8992a4] tabular-nums">
+            {widthVal} × {heightVal} · {fpsVal} fps
+          </span>
+        </div>
+      )}
+
+      {/* Centered `[简易 | 高级]` Mode Switcher — fixed at exact (50%, 50%) in both modes */}
+      <div
+        role="tablist"
+        aria-label={t('motion.modeAria')}
+        data-motion-mode-switcher="1"
+        className="absolute top-1/2 left-1/2 z-10 inline-flex h-[30px] -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-[9px] bg-[#eff2f7] p-[2.5px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.045)]"
+      >
+        <button
+          type="button"
+          data-motion-mode="simple"
+          aria-pressed={mode === 'simple'}
+          onClick={() => onChangeMode('simple')}
+          className={`h-[25px] cursor-pointer rounded-[7px] px-[13px] text-[12px] transition-all ${
+            mode === 'simple'
+              ? 'bg-white font-[610] text-[#151923] shadow-[0_1px_3px_rgba(15,26,48,0.09),0_0_0_0.5px_rgba(15,23,42,0.05)]'
+              : 'font-[530] text-[#687285] hover:text-[#151923]'
+          }`}
+        >
+          {t('motion.modeSimple')}
+        </button>
+        <button
+          type="button"
+          data-motion-mode="pro"
+          aria-pressed={mode === 'pro'}
+          onClick={() => onChangeMode('pro')}
+          className={`h-[25px] cursor-pointer rounded-[7px] px-[13px] text-[12px] transition-all ${
+            mode === 'pro'
+              ? 'bg-white font-[610] text-[#151923] shadow-[0_1px_3px_rgba(15,26,48,0.09),0_0_0_0.5px_rgba(15,23,42,0.05)]'
+              : 'font-[530] text-[#687285] hover:text-[#151923]'
+          }`}
+        >
+          {t('motion.modePro')}
+        </button>
       </div>
+
+      {/* Right slot: Simple `导出视频` OR Pro `导入素材` + `复制提示词` */}
+      {mode === 'simple' ? (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenExport}
+            className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#171b24] px-[12.5px] text-[12px] font-[570] text-white shadow-[0_2px_6px_rgba(15,23,42,0.11)] transition-colors hover:bg-[#272d3b]"
+          >
+            <Icon icon="heroicons:arrow-up-tray" className="h-3.5 w-3.5" />
+            <span>{t('motion.exportVideoBtn')}</span>
+          </button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={effectiveLocked || effectiveBusy}
+            onClick={onTriggerMediaImport}
+            className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#f2f4f9] px-[11.5px] text-[12px] font-[550] text-[#273042] transition-colors hover:bg-[#e8ecf4] disabled:pointer-events-none disabled:opacity-45"
+          >
+            <Icon icon="heroicons:arrow-down-tray" className="h-3.5 w-3.5" />
+            <span>{t('motion.importMedia')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onCopyPrompt}
+            className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#171b24] px-[12.5px] text-[12px] font-[570] text-white shadow-[0_2px_6px_rgba(15,23,42,0.11)] transition-colors hover:bg-[#272d3b]"
+          >
+            <Icon
+              icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+              className="h-3.5 w-3.5"
+            />
+            <span>{copiedPrompt ? t('motion.copiedPrompt') : t('motion.copyPrompt')}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };

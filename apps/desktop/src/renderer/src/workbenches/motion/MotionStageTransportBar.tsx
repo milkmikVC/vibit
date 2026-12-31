@@ -1,34 +1,24 @@
 import React, { useState } from 'react';
 import { Icon } from '@iconify/react';
-import { Button } from '../../components/ui/button';
-import { FloatingDismissLayer } from '../../components/ui/floating-layer';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import { useI18n } from '../../i18n';
-import { formatMotionTimecode, stepFrameTime } from './motionModelHelpers';
+import {
+  MotionStageFloatingPopovers,
+  type InlineStageEditorState,
+  type StageNoteComposerState,
+} from './MotionStageOverlays';
+import {
+  formatMotionClockFrames,
+  resolveAspectShortLabel,
+  stepFrameTime,
+} from './motionModelHelpers';
 import {
   MOTION_ASPECT_PRESETS,
   MOTION_SPEED_OPTIONS,
   type MotionAspectPresetOption,
 } from './motionTypes';
 
-export interface InlineStageEditorState {
-  hfId: string;
-  compositionId?: string;
-  text: string;
-  clientX: number;
-  clientY: number;
-}
-
-export interface StageNoteComposerState {
-  xRatio: number;
-  yRatio: number;
-  hfId?: string;
-  compositionId?: string;
-  timeSec: number;
-  body: string;
-  clientX: number;
-  clientY: number;
-}
+export type { InlineStageEditorState, StageNoteComposerState };
 
 export interface MotionStageTransportBarProps {
   isPlaying: boolean;
@@ -38,28 +28,32 @@ export interface MotionStageTransportBarProps {
   safeWidth: number;
   safeHeight: number;
   playbackRate: number;
-  muted: boolean;
-  volume: number;
-  checkerboard: boolean;
   showSafeArea: boolean;
   addNoteMode: boolean;
   locked: boolean;
   busy: boolean;
-  inlineEditor: InlineStageEditorState | null;
-  noteComposer: StageNoteComposerState | null;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  muted?: boolean;
+  volume?: number;
+  checkerboard?: boolean;
+  inlineEditor?: InlineStageEditorState | null;
+  noteComposer?: StageNoteComposerState | null;
   onTogglePlayPause: () => void;
   onSeekTo: (timeSec: number) => void;
   onChangePlaybackRate: (rate: number) => void;
-  onToggleMute: () => void;
-  onChangeVolume: (vol: number) => void;
-  onToggleCheckerboard: () => void;
   onToggleSafeArea: () => void;
   onToggleAddNoteMode: (next: boolean) => void;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  onToggleMute?: () => void;
+  onChangeVolume?: (vol: number) => void;
+  onToggleCheckerboard?: () => void;
   onSelectAspectPreset?: (preset: MotionAspectPresetOption) => Promise<void>;
-  onChangeInlineEditor: (next: InlineStageEditorState | null) => void;
-  onCommitInlineText: (hfId: string, text: string, compositionId?: string) => Promise<void>;
-  onChangeNoteComposer: (next: StageNoteComposerState | null) => void;
-  onSubmitStageNote: (draft: StageNoteComposerState) => void;
+  onChangeInlineEditor?: (next: InlineStageEditorState | null) => void;
+  onCommitInlineText?: (hfId: string, text: string, compositionId?: string) => Promise<void>;
+  onChangeNoteComposer?: (next: StageNoteComposerState | null) => void;
+  onSubmitStageNote?: (draft: StageNoteComposerState) => void;
 }
 
 export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = ({
@@ -70,23 +64,21 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
   safeWidth,
   safeHeight,
   playbackRate,
-  muted,
-  volume,
-  checkerboard,
   showSafeArea,
   addNoteMode,
   locked,
   busy,
-  inlineEditor,
-  noteComposer,
+  canUndo = false,
+  canRedo = false,
+  inlineEditor = null,
+  noteComposer = null,
   onTogglePlayPause,
   onSeekTo,
   onChangePlaybackRate,
-  onToggleMute,
-  onChangeVolume,
-  onToggleCheckerboard,
   onToggleSafeArea,
   onToggleAddNoteMode,
+  onUndo,
+  onRedo,
   onSelectAspectPreset,
   onChangeInlineEditor,
   onCommitInlineText,
@@ -97,178 +89,122 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
   const [speedOpen, setSpeedOpen] = useState(false);
   const [aspectOpen, setAspectOpen] = useState(false);
 
+  const aspectShort = resolveAspectShortLabel(safeWidth, safeHeight);
+
   return (
     <>
-      {inlineEditor ? (
-        <FloatingDismissLayer
-          onDismiss={() => onChangeInlineEditor(null)}
-          style={{
-            left: Math.min(
-              typeof window !== 'undefined' ? window.innerWidth - 320 : 400,
-              Math.max(16, inlineEditor.clientX - 140),
-            ),
-            top: Math.max(56, inlineEditor.clientY - 40),
-          }}
-          className="fixed w-72 rounded-xl border border-border-strong bg-surface p-3 text-foreground shadow-[var(--ae-shadow-pop)]"
-        >
-          <div className="mb-2 text-[11.5px] font-semibold text-foreground">
-            {t('motion.stageInlineEditTitle', {
-              time: formatMotionTimecode(currentTimeSec, fps),
-            })}
-          </div>
-          <textarea
-            rows={2}
-            value={inlineEditor.text}
-            onChange={(e) => onChangeInlineEditor({ ...inlineEditor, text: e.target.value })}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                const target = inlineEditor;
-                onChangeInlineEditor(null);
-                void onCommitInlineText(target.hfId, target.text, target.compositionId);
-              }
-            }}
-            className="w-full rounded-lg border border-border-strong bg-background px-2.5 py-1.5 text-[12.5px] text-foreground outline-none focus:border-accent"
-          />
-          <div className="mt-2 flex items-center justify-end gap-1.5">
-            <Button variant="ghost" size="xs" onClick={() => onChangeInlineEditor(null)}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              variant="primary"
-              size="xs"
-              onClick={() => {
-                const target = inlineEditor;
-                onChangeInlineEditor(null);
-                void onCommitInlineText(target.hfId, target.text, target.compositionId);
-              }}
-            >
-              {t('motion.stageSaveText')}
-            </Button>
-          </div>
-        </FloatingDismissLayer>
+      {(inlineEditor || noteComposer) &&
+      onChangeInlineEditor &&
+      onCommitInlineText &&
+      onChangeNoteComposer &&
+      onSubmitStageNote ? (
+        <MotionStageFloatingPopovers
+          currentTimeSec={currentTimeSec}
+          fps={fps}
+          inlineEditor={inlineEditor}
+          noteComposer={noteComposer}
+          onChangeInlineEditor={onChangeInlineEditor}
+          onCommitInlineText={onCommitInlineText}
+          onChangeNoteComposer={onChangeNoteComposer}
+          onSubmitStageNote={onSubmitStageNote}
+        />
       ) : null}
 
-      {noteComposer ? (
-        <FloatingDismissLayer
-          onDismiss={() => onChangeNoteComposer(null)}
-          style={{
-            left: Math.min(
-              typeof window !== 'undefined' ? window.innerWidth - 336 : 400,
-              Math.max(16, noteComposer.clientX - 150),
-            ),
-            top: Math.max(56, noteComposer.clientY - 24),
-          }}
-          className="fixed w-80 rounded-xl border border-border-strong bg-surface p-3 text-foreground shadow-[var(--ae-shadow-pop)]"
-        >
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold text-foreground">
-              {t('motion.stageNoteComposerTitle', {
-                time: formatMotionTimecode(noteComposer.timeSec, fps),
-              })}
-            </span>
-            {noteComposer.hfId ? (
-              <span className="rounded bg-violet-500/12 px-1.5 py-0.5 font-mono text-[10.5px] text-violet-700">
-                #{noteComposer.hfId}
-              </span>
-            ) : null}
-          </div>
-          <textarea
-            rows={3}
-            placeholder={t('motion.stageNotePlaceholder')}
-            value={noteComposer.body}
-            onChange={(e) => onChangeNoteComposer({ ...noteComposer, body: e.target.value })}
-            className="w-full rounded-lg border border-border-strong bg-background px-2.5 py-1.5 text-[12px] text-foreground outline-none focus:border-accent"
-          />
-          <div className="mt-2 flex items-center justify-end gap-1.5">
-            <Button variant="ghost" size="xs" onClick={() => onChangeNoteComposer(null)}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              variant="primary"
-              size="xs"
-              disabled={!noteComposer.body.trim()}
-              onClick={() => onSubmitStageNote(noteComposer)}
-            >
-              {t('motion.stagePinNote')}
-            </Button>
-          </div>
-        </FloatingDismissLayer>
-      ) : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-3 py-1.5 text-[12px]">
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="xs" title={t('motion.stageToStart')} onClick={() => onSeekTo(0)}>
-            |&lt;
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
-            title={t('motion.stageStepBack10')}
-            onClick={() => onSeekTo(stepFrameTime(currentTimeSec, -10, fps, safeDuration))}
-          >
-            -10f
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
-            title={t('motion.stageStepBack1')}
-            onClick={() => onSeekTo(stepFrameTime(currentTimeSec, -1, fps, safeDuration))}
-          >
-            -1f
-          </Button>
-          <Button
-            variant="primary"
-            size="xs"
+      <div
+        data-motion-transport-bar="1"
+        className="mb-2 flex h-8 items-center justify-between gap-3 text-[12px]"
+      >
+        {/* Left: Circular Play + Grouped [Replay | -1f | +1f] + Two-Tone Timecode */}
+        <div className="flex items-center gap-[7px]">
+          <button
+            type="button"
+            aria-pressed={isPlaying}
             title={isPlaying ? t('motion.stagePause') : t('motion.stagePlay')}
             onClick={onTogglePlayPause}
+            className="inline-flex h-[31px] w-[31px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#2864eb] text-white shadow-[0_3px_9px_-2px_rgba(40,100,235,0.42)] transition-colors hover:bg-[#2257cf]"
           >
             {isPlaying ? (
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
-                <rect x="3" y="2.5" width="3.5" height="11" rx="0.8" />
-                <rect x="9.5" y="2.5" width="3.5" height="11" rx="0.8" />
+              <svg viewBox="0 0 16 16" className="h-3 w-3 fill-current" aria-hidden="true">
+                <rect x="3" y="2.5" width="3.5" height="11" rx="0.9" />
+                <rect x="9.5" y="2.5" width="3.5" height="11" rx="0.9" />
               </svg>
             ) : (
-              <Icon icon="lucide:play" className="h-3.5 w-3.5" />
+              <Icon icon="lucide:play" className="h-3.5 w-3.5 fill-current" />
             )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
-            title={t('motion.stageStepFwd1')}
-            onClick={() => onSeekTo(stepFrameTime(currentTimeSec, 1, fps, safeDuration))}
-          >
-            +1f
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
-            title={t('motion.stageStepFwd10')}
-            onClick={() => onSeekTo(stepFrameTime(currentTimeSec, 10, fps, safeDuration))}
-          >
-            +10f
-          </Button>
-          <Button
-            variant="ghost"
-            size="xs"
-            title={t('motion.stageToEnd')}
-            onClick={() => onSeekTo(safeDuration)}
-          >
-            &gt;|
-          </Button>
-          <span className="ml-1.5 rounded-md border border-border bg-surface-elevated px-2 py-0.5 font-mono text-[11px] text-foreground">
-            {formatMotionTimecode(currentTimeSec, fps)} / {formatMotionTimecode(safeDuration, fps)}
+          </button>
+
+          <div className="inline-flex items-center gap-px rounded-[8.5px] bg-[#eef1f7] p-0.5">
+            <button
+              type="button"
+              title={t('motion.stageToStart')}
+              onClick={() => onSeekTo(0)}
+              className="inline-flex h-6 w-[25px] cursor-pointer items-center justify-center rounded-[6.5px] text-[#596377] transition-all hover:bg-white hover:text-[#151923] hover:shadow-[0_1px_2px_rgba(15,26,48,0.06)]"
+            >
+              <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              title={t('motion.stageStepBack1')}
+              onClick={() => onSeekTo(stepFrameTime(currentTimeSec, -1, fps, safeDuration))}
+              className="inline-flex h-6 w-[25px] cursor-pointer items-center justify-center rounded-[6.5px] text-[#596377] transition-all hover:bg-white hover:text-[#151923] hover:shadow-[0_1px_2px_rgba(15,26,48,0.06)]"
+            >
+              <Icon icon="heroicons:chevron-left" className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              title={t('motion.stageStepFwd1')}
+              onClick={() => onSeekTo(stepFrameTime(currentTimeSec, 1, fps, safeDuration))}
+              className="inline-flex h-6 w-[25px] cursor-pointer items-center justify-center rounded-[6.5px] text-[#596377] transition-all hover:bg-white hover:text-[#151923] hover:shadow-[0_1px_2px_rgba(15,26,48,0.06)]"
+            >
+              <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <span className="ml-1 inline-flex items-baseline gap-[5px] font-mono text-[12px] tabular-nums">
+            <b className="font-[620] text-[#151923]">
+              {formatMotionClockFrames(currentTimeSec, fps)}
+            </b>
+            <span className="text-[#8e97a8]">
+              / {formatMotionClockFrames(safeDuration, fps)}
+            </span>
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* Right: Grouped [Undo | Redo] + Separator + Speed + Aspect + Safe Zone + Pin Note */}
+        <div className="flex items-center gap-[7px]">
+          <div className="inline-flex items-center gap-px rounded-[8.5px] bg-[#eef1f7] p-0.5">
+            <button
+              type="button"
+              disabled={locked || busy || !canUndo || !onUndo}
+              title={t('motion.undo')}
+              onClick={() => onUndo?.()}
+              className="inline-flex h-6 w-[25px] cursor-pointer items-center justify-center rounded-[6.5px] text-[#596377] transition-all hover:bg-white hover:text-[#151923] hover:shadow-[0_1px_2px_rgba(15,26,48,0.06)] disabled:pointer-events-none disabled:opacity-40"
+            >
+              <Icon icon="lucide:undo-2" className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={locked || busy || !canRedo || !onRedo}
+              title={t('motion.redo')}
+              onClick={() => onRedo?.()}
+              className="inline-flex h-6 w-[25px] cursor-pointer items-center justify-center rounded-[6.5px] text-[#596377] transition-all hover:bg-white hover:text-[#151923] hover:shadow-[0_1px_2px_rgba(15,26,48,0.06)] disabled:pointer-events-none disabled:opacity-40"
+            >
+              <Icon icon="lucide:redo-2" className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <span className="mx-0.5 h-[15px] w-px bg-slate-900/[0.08]" aria-hidden="true" />
+
           <Popover open={speedOpen} onOpenChange={setSpeedOpen}>
             <PopoverTrigger asChild>
-              <Button variant="default" size="xs">
-                {t('motion.stageSpeed', { rate: playbackRate })}
-              </Button>
+              <button
+                type="button"
+                className="inline-flex h-[27px] cursor-pointer items-center rounded-[7.5px] bg-[#eef1f7] px-[9.5px] text-[11.5px] font-[540] text-[#4b5568] tabular-nums transition-colors hover:bg-[#e4e9f2] hover:text-[#151923]"
+              >
+                {playbackRate.toFixed(1)}x
+              </button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-36 p-1.5">
+            <PopoverContent align="end" className="w-32 rounded-[11px] p-1.5">
               {MOTION_SPEED_OPTIONS.map((rate) => (
                 <button
                   key={rate}
@@ -277,53 +213,31 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
                     onChangePlaybackRate(rate);
                     setSpeedOpen(false);
                   }}
-                  className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] ${
+                  className={`flex h-7 w-full cursor-pointer items-center justify-between rounded-[7px] px-2.5 text-[12px] tabular-nums ${
                     playbackRate === rate
-                      ? 'bg-accent-soft font-semibold text-accent'
-                      : 'text-foreground hover:bg-surface-hover'
+                      ? 'bg-[#e9f0ff] font-[560] text-[#2864eb]'
+                      : 'text-[#222937] hover:bg-[#f3f5f9]'
                   }`}
                 >
                   <span>{rate}x</span>
-                  {playbackRate === rate ? <Icon icon="heroicons:check" className="h-3.5 w-3.5" /> : null}
+                  {playbackRate === rate ? (
+                    <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                  ) : null}
                 </button>
               ))}
             </PopoverContent>
           </Popover>
 
-          <Button
-            variant={muted ? 'active' : 'ghost'}
-            size="xs"
-            title={muted ? t('motion.stageUnmute') : t('motion.stageMute')}
-            onClick={onToggleMute}
-          >
-            <svg viewBox="0 0 20 20" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
-              <path d="M3 7.5v5h3.2L10.5 16V4L6.2 7.5H3z" />
-              {muted ? (
-                <path d="M13.5 7.5l4 5m0-5l-4 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-              ) : (
-                <path d="M13.5 6.5a5 5 0 010 7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-              )}
-            </svg>
-          </Button>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            aria-label="Volume"
-            value={muted ? 0 : volume}
-            onChange={(e) => onChangeVolume(Number(e.target.value))}
-            className="w-16 cursor-pointer accent-[var(--color-accent)]"
-          />
-
           <Popover open={aspectOpen} onOpenChange={setAspectOpen}>
             <PopoverTrigger asChild>
-              <Button variant="default" size="xs">
-                <Icon icon="lucide:scan" className="h-3 w-3" />
-                {t('motion.stageAspect', { width: safeWidth, height: safeHeight })}
-              </Button>
+              <button
+                type="button"
+                className="inline-flex h-[27px] cursor-pointer items-center rounded-[7.5px] bg-[#eef1f7] px-[9.5px] text-[11.5px] font-[540] text-[#4b5568] tabular-nums transition-colors hover:bg-[#e4e9f2] hover:text-[#151923]"
+              >
+                {aspectShort}
+              </button>
             </PopoverTrigger>
-            <PopoverContent align="end" className="w-48 p-1.5">
+            <PopoverContent align="end" className="w-48 rounded-[11px] p-1.5">
               {MOTION_ASPECT_PRESETS.map((preset) => {
                 const active = preset.width === safeWidth && preset.height === safeHeight;
                 return (
@@ -335,8 +249,10 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
                       setAspectOpen(false);
                       void onSelectAspectPreset?.(preset);
                     }}
-                    className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 text-[12px] disabled:opacity-50 ${
-                      active ? 'bg-accent-soft font-semibold text-accent' : 'text-foreground hover:bg-surface-hover'
+                    className={`flex h-[30px] w-full cursor-pointer items-center justify-between rounded-[7.5px] px-2.5 text-[12px] disabled:opacity-50 ${
+                      active
+                        ? 'bg-[#e9f0ff] font-[560] text-[#2864eb]'
+                        : 'text-[#222937] hover:bg-[#f3f5f9]'
                     }`}
                   >
                     <span>{preset.label}</span>
@@ -347,16 +263,33 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
             </PopoverContent>
           </Popover>
 
-          <Button variant={checkerboard ? 'active' : 'ghost'} size="xs" onClick={onToggleCheckerboard} title={t('motion.stageCheckerboard')}>
-            <Icon icon="lucide:layout-grid" className="h-3.5 w-3.5" />
-          </Button>
-          <Button variant={showSafeArea ? 'active' : 'ghost'} size="xs" onClick={onToggleSafeArea} title={t('motion.stageSafeArea')}>
-            9:16
-          </Button>
-          <Button variant={addNoteMode ? 'active' : 'default'} size="xs" onClick={() => onToggleAddNoteMode(!addNoteMode)}>
-            <Icon icon="lucide:pin" className="h-3.5 w-3.5" />
-            {t('motion.stageAddNoteMode')}
-          </Button>
+          <button
+            type="button"
+            aria-pressed={showSafeArea}
+            title={t('motion.stageSafeArea')}
+            onClick={onToggleSafeArea}
+            className={`inline-flex h-[27px] cursor-pointer items-center rounded-[7.5px] px-[9.5px] text-[11.5px] font-[540] transition-colors ${
+              showSafeArea
+                ? 'bg-[#e8f0ff] text-[#2864eb]'
+                : 'bg-[#eef1f7] text-[#4b5568] hover:bg-[#e4e9f2] hover:text-[#151923]'
+            }`}
+          >
+            {t('motion.safeAreaChip')}
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={addNoteMode}
+            onClick={() => onToggleAddNoteMode(!addNoteMode)}
+            className={`inline-flex h-7 cursor-pointer items-center gap-[5px] rounded-[8px] px-[11px] text-[11.8px] font-[590] transition-colors ${
+              addNoteMode
+                ? 'bg-[#2864eb] text-white shadow-[0_2px_6px_rgba(40,100,235,0.3)]'
+                : 'bg-[#e9f0ff] text-[#2864eb] hover:bg-[#dce7ff]'
+            }`}
+          >
+            <Icon icon="lucide:pin" className="h-3 w-3" />
+            <span>{t('motion.proPinNoteBtn')}</span>
+          </button>
         </div>
       </div>
     </>
