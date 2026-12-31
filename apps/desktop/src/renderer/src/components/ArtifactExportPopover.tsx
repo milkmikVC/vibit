@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Icon } from '@iconify/react';
 import type { ExportFormat, ExportProgressEvent } from '@antielement/shared';
 import { useI18n } from '../i18n';
-import { Button } from './ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 
 interface ArtifactExportPopoverProps {
@@ -13,6 +12,31 @@ interface ArtifactExportPopoverProps {
   onExport: (format: ExportFormat) => Promise<void>;
 }
 
+type ExportScopeChoice = 'current' | 'all';
+type ExportFileKind = 'PNG' | 'PDF' | 'HTML' | 'ZIP';
+type ExportScaleChoice = 1 | 2;
+
+function resolveExportFormat(
+  scope: ExportScopeChoice,
+  fileKind: ExportFileKind,
+  scale: ExportScaleChoice,
+  isMulti: boolean,
+): ExportFormat {
+  if (fileKind === 'ZIP') {
+    return 'artifact-zip';
+  }
+  if (fileKind === 'HTML') {
+    return isMulti && scope === 'current' ? 'frame-html' : 'artifact-html';
+  }
+  if (fileKind === 'PDF') {
+    return isMulti && scope === 'all' ? 'all-pdf' : 'frame-pdf';
+  }
+  if (isMulti && scope === 'all') {
+    return scale === 2 ? 'all-png-zip-2x' : 'all-png-zip-1x';
+  }
+  return scale === 2 ? 'frame-png-2x' : 'frame-png-1x';
+}
+
 export const ArtifactExportPopover: React.FC<ArtifactExportPopoverProps> = ({
   artifactTitle,
   totalFrames,
@@ -21,63 +45,156 @@ export const ArtifactExportPopover: React.FC<ArtifactExportPopoverProps> = ({
   onExport,
 }) => {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const [showMore, setShowMore] = useState(false);
-
-  const handleOpenChange = (next: boolean) => {
-    setOpen(next);
-    if (!next) {
-      setShowMore(false);
-    }
-  };
-
-  const runExport = async (format: ExportFormat) => {
-    await onExport(format);
-    setOpen(false);
-    setShowMore(false);
-  };
-
   const isMulti = totalFrames > 1;
-  const pdfFormat: ExportFormat = isMulti ? 'all-pdf' : 'frame-pdf';
-  const pngFormat: ExportFormat = isMulti ? 'all-png-zip-2x' : 'frame-png-2x';
+  const [open, setOpen] = useState(false);
+  const [scope, setScope] = useState<ExportScopeChoice>(isMulti ? 'all' : 'current');
+  const [fileKind, setFileKind] = useState<ExportFileKind>('PNG');
+  const [scale, setScale] = useState<ExportScaleChoice>(2);
+
+  const effectiveScope: ExportScopeChoice = isMulti ? scope : 'current';
+  const showMulti = isMulti && (effectiveScope === 'all' || fileKind === 'ZIP');
+
+  const handleRunExport = async () => {
+    const fmt = resolveExportFormat(effectiveScope, fileKind, scale, isMulti);
+    await onExport(fmt);
+    setOpen(false);
+  };
+
+  const ctaExt =
+    fileKind === 'ZIP' || (effectiveScope === 'all' && isMulti && fileKind === 'PNG')
+      ? 'ZIP'
+      : fileKind;
+
+  const footerMeta =
+    fileKind === 'ZIP'
+      ? t('export.archiveTitle')
+      : showMulti
+        ? t('export.framesCount', { count: totalFrames })
+        : fileKind === 'PNG'
+          ? `${1440 * scale} × ${900 * scale} px`
+          : fileKind === 'PDF'
+            ? t('export.pdfSingleDesc')
+            : t('export.htmlDesc');
 
   return (
-    <Popover open={open} onOpenChange={handleOpenChange}>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
+        <button
+          type="button"
           title={t('export.triggerTitle')}
-          className="h-8.5 w-8.5 rounded-[10px]"
           aria-label={t('export.triggerAria')}
+          className="inline-grid h-8 w-8 cursor-pointer place-items-center rounded-[10px] text-[#5d6471] transition-colors hover:bg-[#e4e8ef] hover:text-[#15171d]"
         >
-          <Icon icon="heroicons:arrow-down-tray" className="h-[18px] w-[18px]" />
-        </Button>
+          <Icon icon="heroicons:arrow-down-tray" className="h-[17px] w-[17px]" />
+        </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[372px] rounded-2xl p-4">
-        <div className="mb-3 flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="truncate text-[15px] font-semibold tracking-[-0.02em] text-foreground">
-              {artifactTitle}
-            </h3>
-            <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-              {t('export.subtitle')}
-            </p>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 shrink-0 rounded-lg"
-            onClick={() => handleOpenChange(false)}
+
+      <PopoverContent
+        align="end"
+        sideOffset={8}
+        className="w-[388px] rounded-[20px] border-[#0f172a]/[0.09] bg-white p-[20px] text-[#15171d] shadow-[0_24px_64px_-12px_rgba(15,26,48,0.20),0_3px_10px_rgba(15,23,42,0.06)]"
+      >
+        {/* Header (.dialoghead) */}
+        <div className="mb-3.5 flex items-center justify-between gap-2 border-b border-[#eef0f5] pb-3">
+          <h3 className="text-[16px] font-semibold tracking-[-0.015em] text-[#15171d]">
+            {t('export.dialogTitle')}
+          </h3>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
             aria-label={t('export.closeAria')}
+            className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d]"
           >
             <Icon icon="heroicons:x-mark" className="h-4 w-4" />
-          </Button>
+          </button>
+        </div>
+
+        {/* Artifact Title & Scope Switcher */}
+        <div className="flex items-center justify-between gap-2">
+          <b className="min-w-0 truncate text-[13.5px] font-semibold text-[#15171d]">
+            {artifactTitle}
+          </b>
+          {isMulti ? (
+            <div className="inline-flex h-[30px] shrink-0 rounded-[8.5px] bg-[#f1f3f8] p-[2.5px]">
+              {(
+                [
+                  { id: 'current', label: t('export.scopeCurrent') },
+                  { id: 'all', label: t('export.scopeAll') },
+                ] as const
+              ).map((opt) => {
+                const active = effectiveScope === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setScope(opt.id)}
+                    className={`h-[25px] cursor-pointer rounded-[6.5px] px-2.5 text-[12px] transition-all ${
+                      active
+                        ? 'bg-white font-semibold text-[#151923] shadow-[0_1px_3px_rgba(20,28,45,0.085)]'
+                        : 'font-medium text-[#6c7586] hover:text-[#151923]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+
+        {/* Dotted Framed Artboard Preview (.vx-outcanvas) */}
+        <div
+          className="mt-3 mb-2 flex h-[156px] items-center justify-center gap-3 overflow-hidden rounded-[12px] p-4 shadow-[inset_0_0_0_1px_rgba(15,26,48,0.06)] select-none"
+          style={{
+            background:
+              'radial-gradient(#cdd2dc 0.85px, transparent 1px) center / 14px 14px, #f5f6f8',
+          }}
+        >
+          <div
+            className={`flex flex-col justify-between rounded-[8px] bg-white p-3 shadow-[0_6px_16px_-6px_rgba(15,26,48,0.12),inset_0_0_0_1px_rgba(15,26,48,0.07)] transition-all ${
+              showMulti ? 'h-[104px] w-[156px]' : 'h-[114px] w-[188px]'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="h-2 w-2 rounded-full bg-[#2864eb]" />
+              <span className="h-1.5 w-10 rounded-full bg-[#e6eaf2]" />
+            </div>
+            <div className="space-y-1.5">
+              <div className="h-2 w-3/4 rounded-full bg-[#15171d]/80" />
+              <div className="h-1.5 w-1/2 rounded-full bg-[#2864eb]/45" />
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              <span className="h-4 rounded-[3px] bg-[#f3f5f9]" />
+              <span className="h-4 rounded-[3px] bg-[#eef3ff]" />
+              <span className="h-4 rounded-[3px] bg-[#f3f5f9]" />
+            </div>
+          </div>
+
+          {showMulti ? (
+            <div className="flex h-[104px] w-[66px] flex-col justify-between rounded-[8px] bg-white p-2.5 shadow-[0_6px_16px_-6px_rgba(15,26,48,0.12),inset_0_0_0_1px_rgba(15,26,48,0.07)]">
+              <span className="h-1.5 w-6 rounded-full bg-[#2864eb]" />
+              <div className="space-y-1">
+                <div className="h-1.5 w-full rounded-full bg-[#15171d]/75" />
+                <div className="h-1.5 w-2/3 rounded-full bg-[#dfe4ee]" />
+              </div>
+              <span className="h-5 w-full rounded-[3px] bg-[#eef3ff]" />
+            </div>
+          ) : null}
+        </div>
+
+        <div className="flex items-center justify-between text-[12px] text-[#707784]">
+          <span>
+            {showMulti ? t('export.scopeAll') : t('export.currentPreviewTitle')}
+          </span>
+          <span className="font-mono text-[11.5px] tabular-nums">
+            {showMulti ? t('export.framesCount', { count: totalFrames }) : '1440 × 900'}
+          </span>
         </div>
 
         {exporting ? (
-          <div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-surface-elevated px-3 py-2 text-[12px] text-foreground">
-            <Icon icon="heroicons:arrow-path" className="h-4 w-4 animate-spin text-accent" />
+          <div className="mt-3 flex items-center gap-2 rounded-[10px] bg-[#eef3ff] px-3 py-2 text-[12px] font-medium text-[#2864eb]">
+            <Icon icon="heroicons:arrow-path" className="h-4 w-4 shrink-0 animate-spin" />
             <span className="truncate">
               {progress && progress.total > 1
                 ? t('export.progressItem', {
@@ -90,172 +207,85 @@ export const ArtifactExportPopover: React.FC<ArtifactExportPopoverProps> = ({
           </div>
         ) : null}
 
-        {!showMore ? (
-          <div className="space-y-1.5">
+        {/* Format & Resolution Controls (.vx-rowfield) */}
+        <div className="mt-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[12.5px] text-[#5c6577]">{t('export.formatLabel')}</span>
+            <div className="inline-flex h-[30px] rounded-[8.5px] bg-[#f1f3f8] p-[2.5px]">
+              {(['PNG', 'PDF', 'HTML', 'ZIP'] as const).map((fmt) => {
+                const active = fileKind === fmt;
+                return (
+                  <button
+                    key={fmt}
+                    type="button"
+                    disabled={exporting}
+                    aria-pressed={active}
+                    onClick={() => setFileKind(fmt)}
+                    className={`h-[25px] cursor-pointer rounded-[6.5px] px-2.5 text-[12px] transition-all ${
+                      active
+                        ? 'bg-white font-semibold text-[#151923] shadow-[0_1px_3px_rgba(20,28,45,0.085)]'
+                        : 'font-medium text-[#6c7586] hover:text-[#151923]'
+                    }`}
+                  >
+                    {fmt}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {fileKind === 'PNG' ? (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[12.5px] text-[#5c6577]">{t('export.scaleLabel')}</span>
+              <div className="inline-flex h-[30px] rounded-[8.5px] bg-[#f1f3f8] p-[2.5px]">
+                {([1, 2] as const).map((mult) => {
+                  const active = scale === mult;
+                  return (
+                    <button
+                      key={mult}
+                      type="button"
+                      disabled={exporting}
+                      aria-pressed={active}
+                      onClick={() => setScale(mult)}
+                      className={`h-[25px] cursor-pointer rounded-[6.5px] px-3 text-[12px] tabular-nums transition-all ${
+                        active
+                          ? 'bg-white font-semibold text-[#151923] shadow-[0_1px_3px_rgba(20,28,45,0.085)]'
+                          : 'font-medium text-[#6c7586] hover:text-[#151923]'
+                      }`}
+                    >
+                      {mult}×
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Footer (.vx-foot) */}
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#eef0f5] pt-3.5">
+          <span className="min-w-0 truncate text-[12px] tabular-nums text-[#707784]">
+            {footerMeta}
+          </span>
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               disabled={exporting}
-              onClick={() => void runExport('artifact-html')}
-              className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-55"
+              onClick={() => setOpen(false)}
+              className="h-8 cursor-pointer rounded-[8.5px] bg-[#f3f5f9] px-3 text-[12.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4] disabled:opacity-45"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-border bg-surface-elevated text-foreground">
-                  <Icon icon="lucide:code-2" className="h-4.5 w-4.5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-semibold text-foreground">HTML</div>
-                  <div className="truncate text-[12px] text-muted-foreground">
-                    {t('export.htmlDesc')}
-                  </div>
-                </div>
-              </div>
-              <Icon
-                icon="heroicons:arrow-down-tray"
-                className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-              />
+              {t('common.cancel')}
             </button>
-
             <button
               type="button"
               disabled={exporting}
-              onClick={() => void runExport(pdfFormat)}
-              className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-55"
+              onClick={() => void handleRunExport()}
+              className="h-8 cursor-pointer rounded-[8.5px] bg-[#15171c] px-3.5 text-[12.5px] font-medium text-white transition-colors hover:bg-[#2c303a] disabled:opacity-45"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-red-500/20 bg-red-500/10 text-[10px] font-bold tracking-tight text-red-600">
-                  PDF
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-semibold text-foreground">PDF</div>
-                  <div className="truncate text-[12px] text-muted-foreground">
-                    {isMulti
-                      ? t('export.pdfAllDesc', { count: totalFrames })
-                      : t('export.pdfSingleDesc')}
-                  </div>
-                </div>
-              </div>
-              <Icon
-                icon="heroicons:arrow-down-tray"
-                className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-              />
-            </button>
-
-            <button
-              type="button"
-              disabled={exporting}
-              onClick={() => void runExport(pngFormat)}
-              className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-surface-elevated disabled:cursor-not-allowed disabled:opacity-55"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-border bg-surface-elevated text-foreground">
-                  <Icon icon="lucide:image" className="h-4.5 w-4.5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-semibold text-foreground">PNG</div>
-                  <div className="truncate text-[12px] text-muted-foreground">
-                    {isMulti
-                      ? t('export.pngAllDesc', { count: totalFrames })
-                      : t('export.pngSingleDesc')}
-                  </div>
-                </div>
-              </div>
-              <Icon
-                icon="heroicons:arrow-down-tray"
-                className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-              />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowMore(true)}
-              className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left transition-colors hover:border-border hover:bg-surface-elevated"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-border bg-surface-elevated text-foreground">
-                  <Icon icon="lucide:layout-grid" className="h-4.5 w-4.5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-semibold text-foreground">
-                    {t('export.moreTitle')}
-                  </div>
-                  <div className="truncate text-[12px] text-muted-foreground">
-                    {t('export.moreDesc')}
-                  </div>
-                </div>
-              </div>
-              <Icon
-                icon="heroicons:chevron-right"
-                className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-              />
+              {t('export.ctaExport', { format: ctaExt })}
             </button>
           </div>
-        ) : (
-          <div className="space-y-1.5">
-            <button
-              type="button"
-              onClick={() => setShowMore(false)}
-              className="mb-1 inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-            >
-              <Icon icon="heroicons:chevron-left" className="h-3.5 w-3.5" />
-              <span>{t('common.back')}</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={exporting}
-              onClick={() => void runExport(isMulti ? 'all-png-zip-1x' : 'frame-png-1x')}
-              className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-border px-3 py-2.5 text-left hover:border-border-strong hover:bg-surface-elevated disabled:opacity-55"
-            >
-              <div>
-                <div className="text-[13px] font-semibold text-foreground">
-                  {isMulti ? t('export.allPng1xTitle') : t('export.png1xTitle')}
-                </div>
-                <div className="text-[11.5px] text-muted-foreground">
-                  {isMulti
-                    ? t('export.allPng1xDesc', { count: totalFrames })
-                    : t('export.png1xDesc')}
-                </div>
-              </div>
-              <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4 text-muted-foreground" />
-            </button>
-
-            <button
-              type="button"
-              disabled={exporting}
-              onClick={() => void runExport(isMulti ? 'all-png-zip-2x' : 'frame-png-2x')}
-              className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-border px-3 py-2.5 text-left hover:border-border-strong hover:bg-surface-elevated disabled:opacity-55"
-            >
-              <div>
-                <div className="text-[13px] font-semibold text-foreground">
-                  {isMulti ? t('export.allPng2xTitle') : t('export.png2xTitle')}
-                </div>
-                <div className="text-[11.5px] text-muted-foreground">
-                  {isMulti
-                    ? t('export.allPng2xDesc', { count: totalFrames })
-                    : t('export.png2xDesc')}
-                </div>
-              </div>
-              <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4 text-muted-foreground" />
-            </button>
-
-            <button
-              type="button"
-              disabled={exporting}
-              onClick={() => void runExport('artifact-zip')}
-              className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-border px-3 py-2.5 text-left hover:border-border-strong hover:bg-surface-elevated disabled:opacity-55"
-            >
-              <div>
-                <div className="text-[13px] font-semibold text-foreground">
-                  {t('export.archiveTitle')}
-                </div>
-                <div className="text-[11.5px] text-muted-foreground">
-                  {t('export.archiveDesc')}
-                </div>
-              </div>
-              <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4 text-muted-foreground" />
-            </button>
-          </div>
-        )}
+        </div>
       </PopoverContent>
     </Popover>
   );

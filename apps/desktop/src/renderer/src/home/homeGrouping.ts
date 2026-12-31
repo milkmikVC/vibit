@@ -2,7 +2,6 @@ import type { LinkedWorkspaceEntry, ProjectManifest } from '@antielement/shared'
 import type { Translator } from '@antielement/shared/i18n';
 import type { DesktopMessages } from '../i18n';
 import {
-  EXTENDED_ARTIFACT_KINDS,
   normalizeArtifactKind,
   type ExtendedArtifactKind,
   type PolymorphicArtifactMeta,
@@ -36,8 +35,35 @@ export interface ProjectGroupSection {
 
 export const HOME_TYPE_FILTER_ORDER: readonly HomeTypeFilter[] = [
   'any',
-  ...EXTENDED_ARTIFACT_KINDS,
+  'design',
+  'motion',
+  'design-system',
+  'icon',
+  'palette',
+  'font',
+  'logo',
 ] as const;
+
+export const HOME_CREATE_KIND_ORDER: readonly ExtendedArtifactKind[] = [
+  'design',
+  'motion',
+  'design-system',
+  'icon',
+  'palette',
+  'font',
+  'logo',
+] as const;
+
+export function filterProjectsBySelection(
+  projects: ProjectManifest[],
+  selectedProjectId: string | null,
+): ProjectManifest[] {
+  if (!selectedProjectId || selectedProjectId === '__all__') {
+    return projects;
+  }
+  const matched = projects.filter((p) => p.id === selectedProjectId);
+  return matched.length > 0 ? matched : projects;
+}
 
 function matchesNonTypeCriteria(
   project: ProjectManifest,

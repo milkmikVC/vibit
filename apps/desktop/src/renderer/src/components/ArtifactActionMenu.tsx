@@ -3,8 +3,6 @@ import { Icon } from '@iconify/react';
 import type { ArtifactMeta, LinkedWorkspaceEntry, ProjectManifest } from '@antielement/shared';
 import { useI18n } from '../i18n';
 import { sanitizeErrorForUser } from '../lib/errorSanitizer';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 
 export interface ArtifactActionEntry {
@@ -225,7 +223,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
   ]);
 
   const itemClass =
-    'flex w-full cursor-pointer items-center justify-between rounded-[10px] px-2.5 py-2 text-[13.5px] font-normal text-foreground transition-colors hover:bg-black/[0.055] disabled:pointer-events-none disabled:opacity-45';
+    'flex w-full cursor-pointer items-center justify-between rounded-[10px] px-2.5 py-2 text-[13.5px] font-normal text-[#15171d] transition-colors hover:bg-[#f5f6fa] disabled:pointer-events-none disabled:opacity-45';
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -237,15 +235,15 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
           onClick={(e) => e.stopPropagation()}
           className={
             variant === 'card'
-              ? `inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] border border-border-strong bg-surface/95 text-foreground shadow-xs backdrop-blur-xs transition-all hover:bg-surface ${
+              ? `inline-flex h-7.5 w-7.5 cursor-pointer items-center justify-center rounded-[9px] transition-all ${
                   open
-                    ? 'opacity-100 ring-1 ring-black/[0.06]'
-                    : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+                    ? 'bg-[#eef3ff] text-[#2864eb] opacity-100'
+                    : 'text-[#8f96a3] opacity-0 hover:bg-[#f3f5f9] hover:text-[#15171d] group-hover:opacity-100 focus-visible:opacity-100'
                 }`
-              : `inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[9px] border transition-colors ${
+              : `inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[9px] transition-colors ${
                   open
-                    ? 'border-border-strong bg-surface text-foreground shadow-2xs'
-                    : 'border-transparent text-muted-foreground hover:border-border hover:bg-surface hover:text-foreground'
+                    ? 'bg-[#eef3ff] text-[#2864eb]'
+                    : 'text-[#8f96a3] hover:bg-[#f3f5f9] hover:text-[#15171d]'
                 }`
           }
         >
@@ -257,408 +255,403 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
         align="end"
         sideOffset={6}
         onClick={(e) => e.stopPropagation()}
-        className={`${menuView === 'repos' ? 'w-[288px]' : 'w-[224px]'} rounded-[16px] border-border-strong bg-surface/98 p-1.5 shadow-[var(--ae-shadow-pop)]`}
+        className={`${menuView === 'repos' ? 'w-[288px]' : 'w-[224px]'} rounded-[16px] border-[#0f172a]/[0.09] bg-white p-1.5 text-[#15171d] shadow-[0_20px_52px_-12px_rgba(15,26,48,0.18),0_2px_8px_rgba(15,23,42,0.06)]`}
       >
-          {menuView === 'main' ? (
-            <div role="menu" aria-label={t('actionMenu.optionsAria')} className="space-y-0.5">
-              {isArchived ? (
-                <>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={busy}
-                    onClick={() => {
-                      handleOpenChange(false);
-                      void onToggleArchive();
-                    }}
-                    className={itemClass}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon
-                        icon="lucide:archive-restore"
-                        className="h-4 w-4 shrink-0 text-accent"
-                      />
-                      <span>{t('actionMenu.unarchive')}</span>
-                    </span>
-                    <span className="text-[12px] font-medium text-subtle-foreground">A</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      handleOpenChange(false);
-                      void onCopyId();
-                    }}
-                    className={itemClass}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon icon="lucide:link-2" className="h-4 w-4 shrink-0 text-foreground" />
-                      <span>{t('actionMenu.copyId')}</span>
-                    </span>
-                    <span className="text-[12px] font-medium text-subtle-foreground">C</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={busy}
-                    onClick={() => {
-                      handleOpenChange(false);
-                      void onTogglePin();
-                    }}
-                    className={itemClass}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon
-                        icon={artifact.pinned ? 'lucide:pin-off' : 'lucide:pin'}
-                        className="h-4 w-4 shrink-0 text-foreground"
-                      />
-                      <span>{artifact.pinned ? t('actionMenu.unpin') : t('actionMenu.pin')}</span>
-                    </span>
-                    <span className="text-[12px] font-medium text-subtle-foreground">P</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={busy}
-                    onClick={() => {
-                      handleOpenChange(false);
-                      void onToggleLock();
-                    }}
-                    className={itemClass}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon
-                        icon={artifact.locked ? 'lucide:lock-open' : 'lucide:lock'}
-                        className={`h-4 w-4 shrink-0 ${artifact.locked ? 'text-amber-600' : 'text-foreground'}`}
-                      />
-                      <span>{artifact.locked ? t('common.unlock') : t('common.lock')}</span>
-                    </span>
-                    <span className="text-[12px] font-medium text-subtle-foreground">L</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={busy || Boolean(artifact.locked)}
-                    title={artifact.locked ? t('actionMenu.unlockFirst') : undefined}
-                    onClick={() => {
-                      handleOpenChange(false);
-                      onOpenRename();
-                    }}
-                    className={itemClass}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon icon="lucide:pencil" className="h-4 w-4 shrink-0 text-foreground" />
-                      <span>{t('actionMenu.rename')}</span>
-                    </span>
-                    <span className="text-[12px] font-medium text-subtle-foreground">R</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={busy}
-                    onClick={() => {
-                      handleOpenChange(false);
-                      void onDuplicate();
-                    }}
-                    className={itemClass}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon icon="lucide:copy" className="h-4 w-4 shrink-0 text-foreground" />
-                      <span>{t('actionMenu.duplicate')}</span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      handleOpenChange(false);
-                      void onCopyId();
-                    }}
-                    className={itemClass}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon icon="lucide:link-2" className="h-4 w-4 shrink-0 text-foreground" />
-                      <span>{t('actionMenu.copyId')}</span>
-                    </span>
-                    <span className="text-[12px] font-medium text-subtle-foreground">C</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={busy}
-                    onClick={() => setMenuView('move')}
-                    className={itemClass}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon icon="lucide:forward" className="h-4 w-4 shrink-0 text-foreground" />
-                      <span>{t('actionMenu.moveTo')}</span>
-                    </span>
-                    <Icon
-                      icon="heroicons:chevron-right"
-                      className="h-3.5 w-3.5 text-subtle-foreground"
-                    />
-                  </button>
-
-                  {onUpdateProjectWorkspaces ? (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      disabled={busy}
-                      onClick={() => setMenuView('repos')}
-                      className={itemClass}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Icon
-                          icon="lucide:folder-open"
-                          className="h-4 w-4 shrink-0 text-foreground"
-                        />
-                        <span>{t('actionMenu.linkedRepos')}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-[11.5px] font-medium tabular-nums text-subtle-foreground">
-                        {linkedWorkspaces.length > 0 ? <span>{linkedWorkspaces.length}</span> : null}
-                        <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5" />
-                      </span>
-                    </button>
-                  ) : null}
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={busy || Boolean(artifact.locked)}
-                    title={artifact.locked ? t('actionMenu.unlockFirst') : undefined}
-                    onClick={() => {
-                      handleOpenChange(false);
-                      void onToggleArchive();
-                    }}
-                    className={itemClass}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon icon="lucide:archive" className="h-4 w-4 shrink-0 text-foreground" />
-                      <span>{t('actionMenu.archive')}</span>
-                    </span>
-                    <span className="text-[12px] font-medium text-subtle-foreground">A</span>
-                  </button>
-                </>
-              )}
-
-              <div className="my-1.5 h-px bg-border" />
-
-              <button
-                type="button"
-                role="menuitem"
-                disabled={busy || Boolean(artifact.locked)}
-                title={artifact.locked ? t('actionMenu.unlockFirst') : undefined}
-                onClick={() => {
-                  handleOpenChange(false);
-                  onOpenDelete();
-                }}
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13.5px] font-normal text-danger transition-colors hover:bg-danger-soft disabled:pointer-events-none disabled:opacity-45"
-              >
-                <Icon icon="lucide:trash-2" className="h-4 w-4 shrink-0" />
-                <span>{t('common.delete')}</span>
-              </button>
-            </div>
-          ) : menuView === 'move' ? (
-            <div className="space-y-1">
-              <button
-                type="button"
-                onClick={() => setMenuView('main')}
-                className="flex w-full cursor-pointer items-center gap-1.5 rounded-[10px] border-b border-border/80 px-2 py-1.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-black/[0.045] hover:text-foreground"
-              >
-                <Icon icon="heroicons:chevron-left" className="h-3.5 w-3.5" />
-                <span>{t('actionMenu.moveToProject')}</span>
-              </button>
-
-              <div className="max-h-56 space-y-0.5 overflow-y-auto pt-0.5">
-                {projects.map((targetProject) => {
-                  const isCurrent = targetProject.id === project.id;
-                  return (
-                    <button
-                      key={targetProject.id}
-                      type="button"
-                      disabled={isCurrent || busy}
-                      onClick={() => {
-                        handleOpenChange(false);
-                        void onMoveToProject(targetProject.id);
-                      }}
-                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-2.5 py-2 text-left text-[13px] text-foreground transition-colors hover:bg-black/[0.055] disabled:cursor-default disabled:opacity-55 disabled:hover:bg-transparent"
-                    >
-                      <span className="truncate">{targetProject.name}</span>
-                      {isCurrent ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                          <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
-                          {t('actionMenu.current')}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {projects.length <= 1 ? (
-                <div className="px-2.5 py-1.5 text-[11.5px] text-muted-foreground">
-                  {t('actionMenu.createAnotherProject')}
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              <button
-                type="button"
-                onClick={() => setMenuView('main')}
-                className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border-b border-border/80 px-2 py-1.5 text-[12.5px] font-medium text-muted-foreground transition-colors hover:bg-black/[0.045] hover:text-foreground"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Icon icon="heroicons:chevron-left" className="h-3.5 w-3.5" />
-                  <span>{t('actionMenu.linkedRepos')}</span>
-                </span>
-                <span className="max-w-[110px] truncate text-[11px] font-normal text-subtle-foreground">
-                  {project.name}
-                </span>
-              </button>
-
-              <div className="max-h-52 space-y-1 overflow-y-auto px-0.5 pt-0.5">
-                {pendingTrustPath ? (
-                  <div className="space-y-2 rounded-[10px] border border-amber-500/35 bg-amber-500/[0.06] p-2.5">
-                    <div className="text-[12px] font-semibold text-foreground">
-                      {t('actionMenu.repoTrustConfirmTitle')}
-                    </div>
-                    <div
-                      title={pendingTrustPath}
-                      className="truncate font-mono text-[11px] text-muted-foreground"
-                    >
-                      {formatCompactPath(pendingTrustPath)}
-                    </div>
-                    <p className="text-[11px] leading-[1.45] text-muted-foreground">
-                      {t('actionMenu.repoTrustConfirmDesc')}
-                    </p>
-                    <div className="flex items-center justify-end gap-1.5 pt-0.5">
-                      <button
-                        type="button"
-                        disabled={updatingRepos}
-                        onClick={() => setPendingTrustPath(null)}
-                        className="cursor-pointer rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-45"
-                      >
-                        {t('common.cancel')}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={updatingRepos}
-                        onClick={() => void handleToggleTrust(pendingTrustPath, true)}
-                        className="cursor-pointer rounded-md bg-foreground px-2 py-1 text-[11px] font-medium text-surface transition-opacity hover:opacity-90 disabled:opacity-45"
-                      >
-                        {updatingRepos
-                          ? t('common.saving')
-                          : t('actionMenu.repoTrustConfirmAction')}
-                      </button>
-                    </div>
-                  </div>
-                ) : linkedWorkspaces.length === 0 ? (
-                  <div className="px-2 py-2 text-[12px] text-muted-foreground">
-                    {t('actionMenu.noLinkedRepos')}
-                  </div>
-                ) : (
-                  linkedWorkspaces.map((entry, idx) => {
-                    const trustInfo = getPathTrustInfo(entry.path);
-                    const trusted = trustInfo.trusted;
-                    return (
-                      <div
-                        key={`${entry.path}-${idx}`}
-                        className="flex items-center justify-between gap-1.5 rounded-[10px] border border-border/75 bg-black/[0.02] px-2.5 py-1.5"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div
-                            title={entry.path}
-                            className="truncate font-mono text-[11.5px] text-foreground"
-                          >
-                            {formatCompactPath(entry.path)}
-                          </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                            {entry.gitCommonDir ? (
-                              <span className="text-[10.5px] text-muted-foreground">
-                                {t('actionMenu.gitWorktreeAuto')}
-                              </span>
-                            ) : null}
-                            {onToggleWorkspaceTrust ? (
-                              <button
-                                type="button"
-                                disabled={updatingRepos}
-                                onClick={() => {
-                                  if (trusted) {
-                                    void handleToggleTrust(entry.path, false);
-                                  } else {
-                                    setPendingTrustPath(entry.path);
-                                  }
-                                }}
-                                title={
-                                  trusted
-                                    ? trustInfo.inheritedFrom
-                                      ? t('actionMenu.repoInheritedRevokeHint', {
-                                          parent: formatCompactPath(trustInfo.inheritedFrom),
-                                        })
-                                      : t('actionMenu.repoRevokeHint')
-                                    : t('actionMenu.repoTrustHint')
-                                }
-                                className={`inline-flex cursor-pointer items-center gap-0.5 rounded-full px-1.5 py-0.25 text-[10px] font-medium transition-colors disabled:opacity-45 ${
-                                  trusted
-                                    ? 'bg-emerald-500/12 text-emerald-700 hover:bg-emerald-500/20'
-                                    : 'bg-black/[0.06] text-muted-foreground hover:bg-black/[0.1] hover:text-foreground'
-                                }`}
-                              >
-                                {trusted ? (
-                                  <Icon icon="heroicons:check" className="h-2.5 w-2.5" />
-                                ) : null}
-                                <span>
-                                  {trusted
-                                    ? t('actionMenu.repoTrusted')
-                                    : t('actionMenu.repoAllowBuild')}
-                                </span>
-                              </button>
-                            ) : null}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={updatingRepos}
-                          onClick={() => void handleRemoveWorkspaceRepo(idx)}
-                          title={t('actionMenu.removeRepoAria')}
-                          aria-label={t('actionMenu.removeRepoAria')}
-                          className="inline-grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors hover:bg-black/[0.06] hover:text-foreground disabled:opacity-45"
-                        >
-                          <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-
-              {window.antielement?.pickWorkspaceDir ? (
+        {menuView === 'main' ? (
+          <div role="menu" aria-label={t('actionMenu.optionsAria')} className="space-y-0.5">
+            {isArchived ? (
+              <>
                 <button
                   type="button"
-                  disabled={updatingRepos}
-                  onClick={() => void handleAddWorkspaceRepo()}
-                  className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-border bg-surface px-2.5 py-1.5 text-[12.5px] font-medium text-foreground transition-colors hover:border-border-strong hover:bg-black/[0.025] disabled:opacity-50"
+                  role="menuitem"
+                  disabled={busy}
+                  onClick={() => {
+                    handleOpenChange(false);
+                    void onToggleArchive();
+                  }}
+                  className={itemClass}
                 >
-                  <Icon icon="heroicons:plus" className="h-3.5 w-3.5" />
-                  <span>
-                    {updatingRepos ? t('common.saving') : t('actionMenu.addRepo')}
+                  <span className="flex items-center gap-2.5">
+                    <Icon
+                      icon="lucide:archive-restore"
+                      className="h-4 w-4 shrink-0 text-[#2864eb]"
+                    />
+                    <span>{t('actionMenu.unarchive')}</span>
+                  </span>
+                  <span className="text-[12px] font-medium text-[#929aa8]">A</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    handleOpenChange(false);
+                    void onCopyId();
+                  }}
+                  className={itemClass}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon icon="lucide:link-2" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <span>{t('actionMenu.copyId')}</span>
+                  </span>
+                  <span className="text-[12px] font-medium text-[#929aa8]">C</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={busy}
+                  onClick={() => {
+                    handleOpenChange(false);
+                    void onTogglePin();
+                  }}
+                  className={itemClass}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon
+                      icon={artifact.pinned ? 'lucide:pin-off' : 'lucide:pin'}
+                      className={`h-4 w-4 shrink-0 ${artifact.pinned ? 'text-[#2864eb]' : 'text-[#5d6471]'}`}
+                    />
+                    <span>{artifact.pinned ? t('actionMenu.unpin') : t('actionMenu.pin')}</span>
+                  </span>
+                  <span className="text-[12px] font-medium text-[#929aa8]">P</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={busy}
+                  onClick={() => {
+                    handleOpenChange(false);
+                    void onToggleLock();
+                  }}
+                  className={itemClass}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon
+                      icon={artifact.locked ? 'lucide:lock-open' : 'lucide:lock'}
+                      className={`h-4 w-4 shrink-0 ${artifact.locked ? 'text-amber-600' : 'text-[#5d6471]'}`}
+                    />
+                    <span>{artifact.locked ? t('common.unlock') : t('common.lock')}</span>
+                  </span>
+                  <span className="text-[12px] font-medium text-[#929aa8]">L</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={busy || Boolean(artifact.locked)}
+                  title={artifact.locked ? t('actionMenu.unlockFirst') : undefined}
+                  onClick={() => {
+                    handleOpenChange(false);
+                    onOpenRename();
+                  }}
+                  className={itemClass}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon icon="lucide:pencil" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <span>{t('actionMenu.rename')}</span>
+                  </span>
+                  <span className="text-[12px] font-medium text-[#929aa8]">R</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={busy}
+                  onClick={() => {
+                    handleOpenChange(false);
+                    void onDuplicate();
+                  }}
+                  className={itemClass}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon icon="lucide:copy" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <span>{t('actionMenu.duplicate')}</span>
                   </span>
                 </button>
-              ) : null}
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    handleOpenChange(false);
+                    void onCopyId();
+                  }}
+                  className={itemClass}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon icon="lucide:link-2" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <span>{t('actionMenu.copyId')}</span>
+                  </span>
+                  <span className="text-[12px] font-medium text-[#929aa8]">C</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={busy}
+                  onClick={() => setMenuView('move')}
+                  className={itemClass}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon icon="lucide:forward" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <span>{t('actionMenu.moveTo')}</span>
+                  </span>
+                  <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5 text-[#929aa8]" />
+                </button>
+
+                {onUpdateProjectWorkspaces ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={busy}
+                    onClick={() => setMenuView('repos')}
+                    className={itemClass}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon
+                        icon="lucide:folder-open"
+                        className="h-4 w-4 shrink-0 text-[#5d6471]"
+                      />
+                      <span>{t('actionMenu.linkedRepos')}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11.5px] font-medium tabular-nums text-[#929aa8]">
+                      {linkedWorkspaces.length > 0 ? <span>{linkedWorkspaces.length}</span> : null}
+                      <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                ) : null}
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={busy || Boolean(artifact.locked)}
+                  title={artifact.locked ? t('actionMenu.unlockFirst') : undefined}
+                  onClick={() => {
+                    handleOpenChange(false);
+                    void onToggleArchive();
+                  }}
+                  className={itemClass}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon icon="lucide:archive" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <span>{t('actionMenu.archive')}</span>
+                  </span>
+                  <span className="text-[12px] font-medium text-[#929aa8]">A</span>
+                </button>
+              </>
+            )}
+
+            <div className="my-1.5 h-px bg-[#eef0f5]" />
+
+            <button
+              type="button"
+              role="menuitem"
+              disabled={busy || Boolean(artifact.locked)}
+              title={artifact.locked ? t('actionMenu.unlockFirst') : undefined}
+              onClick={() => {
+                handleOpenChange(false);
+                onOpenDelete();
+              }}
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13.5px] font-normal text-danger transition-colors hover:bg-danger-soft disabled:pointer-events-none disabled:opacity-45"
+            >
+              <Icon icon="lucide:trash-2" className="h-4 w-4 shrink-0" />
+              <span>{t('common.delete')}</span>
+            </button>
+          </div>
+        ) : menuView === 'move' ? (
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => setMenuView('main')}
+              className="flex w-full cursor-pointer items-center gap-1.5 rounded-[10px] border-b border-[#eef0f5] px-2 py-1.5 text-[12.5px] font-medium text-[#6a717e] transition-colors hover:bg-[#f5f6fa] hover:text-[#15171d]"
+            >
+              <Icon icon="heroicons:chevron-left" className="h-3.5 w-3.5" />
+              <span>{t('actionMenu.moveToProject')}</span>
+            </button>
+
+            <div className="max-h-56 space-y-0.5 overflow-y-auto pt-0.5">
+              {projects.map((targetProject) => {
+                const isCurrent = targetProject.id === project.id;
+                return (
+                  <button
+                    key={targetProject.id}
+                    type="button"
+                    disabled={isCurrent || busy}
+                    onClick={() => {
+                      handleOpenChange(false);
+                      void onMoveToProject(targetProject.id);
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-2.5 py-2 text-left text-[13px] text-[#15171d] transition-colors hover:bg-[#f5f6fa] disabled:cursor-default disabled:opacity-55 disabled:hover:bg-transparent"
+                  >
+                    <span className="truncate">{targetProject.name}</span>
+                    {isCurrent ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#2864eb]">
+                        <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                        {t('actionMenu.current')}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
-          )}
-        </PopoverContent>
-      </Popover>
+
+            {projects.length <= 1 ? (
+              <div className="px-2.5 py-1.5 text-[11.5px] text-[#707784]">
+                {t('actionMenu.createAnotherProject')}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              onClick={() => setMenuView('main')}
+              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border-b border-[#eef0f5] px-2 py-1.5 text-[12.5px] font-medium text-[#6a717e] transition-colors hover:bg-[#f5f6fa] hover:text-[#15171d]"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Icon icon="heroicons:chevron-left" className="h-3.5 w-3.5" />
+                <span>{t('actionMenu.linkedRepos')}</span>
+              </span>
+              <span className="max-w-[110px] truncate text-[11px] font-normal text-[#8a909b]">
+                {project.name}
+              </span>
+            </button>
+
+            <div className="max-h-52 space-y-1 overflow-y-auto px-0.5 pt-0.5">
+              {pendingTrustPath ? (
+                <div className="space-y-2 rounded-[11px] bg-[#f5f7fb] p-2.5">
+                  <div className="text-[12px] font-semibold text-[#15171d]">
+                    {t('actionMenu.repoTrustConfirmTitle')}
+                  </div>
+                  <div
+                    title={pendingTrustPath}
+                    className="truncate font-mono text-[11px] text-[#6a717e]"
+                  >
+                    {formatCompactPath(pendingTrustPath)}
+                  </div>
+                  <p className="text-[11px] leading-[1.45] text-[#707784]">
+                    {t('actionMenu.repoTrustConfirmDesc')}
+                  </p>
+                  <div className="flex items-center justify-end gap-1.5 pt-0.5">
+                    <button
+                      type="button"
+                      disabled={updatingRepos}
+                      onClick={() => setPendingTrustPath(null)}
+                      className="h-7 cursor-pointer rounded-[8px] bg-white px-2.5 text-[11px] font-medium text-[#3c4556] shadow-2xs disabled:opacity-45"
+                    >
+                      {t('common.cancel')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatingRepos}
+                      onClick={() => void handleToggleTrust(pendingTrustPath, true)}
+                      className="h-7 cursor-pointer rounded-[8px] bg-[#15171c] px-2.5 text-[11px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
+                    >
+                      {updatingRepos
+                        ? t('common.saving')
+                        : t('actionMenu.repoTrustConfirmAction')}
+                    </button>
+                  </div>
+                </div>
+              ) : linkedWorkspaces.length === 0 ? (
+                <div className="px-2 py-2 text-[12px] text-[#707784]">
+                  {t('actionMenu.noLinkedRepos')}
+                </div>
+              ) : (
+                linkedWorkspaces.map((entry, idx) => {
+                  const trustInfo = getPathTrustInfo(entry.path);
+                  const trusted = trustInfo.trusted;
+                  return (
+                    <div
+                      key={`${entry.path}-${idx}`}
+                      className="flex items-center justify-between gap-1.5 rounded-[10px] bg-[#f5f6f8] px-2.5 py-1.5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div
+                          title={entry.path}
+                          className="truncate font-mono text-[11.5px] text-[#15171d]"
+                        >
+                          {formatCompactPath(entry.path)}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                          {entry.gitCommonDir ? (
+                            <span className="text-[10.5px] text-[#707784]">
+                              {t('actionMenu.gitWorktreeAuto')}
+                            </span>
+                          ) : null}
+                          {onToggleWorkspaceTrust ? (
+                            <button
+                              type="button"
+                              disabled={updatingRepos}
+                              onClick={() => {
+                                if (trusted) {
+                                  void handleToggleTrust(entry.path, false);
+                                } else {
+                                  setPendingTrustPath(entry.path);
+                                }
+                              }}
+                              title={
+                                trusted
+                                  ? trustInfo.inheritedFrom
+                                    ? t('actionMenu.repoInheritedRevokeHint', {
+                                        parent: formatCompactPath(trustInfo.inheritedFrom),
+                                      })
+                                    : t('actionMenu.repoRevokeHint')
+                                  : t('actionMenu.repoTrustHint')
+                              }
+                              className={`inline-flex cursor-pointer items-center gap-0.5 rounded-full px-1.5 py-0.25 text-[10px] font-medium transition-colors disabled:opacity-45 ${
+                                trusted
+                                  ? 'bg-[#eef3ff] text-[#2864eb] hover:bg-[#e1ebff]'
+                                  : 'bg-black/[0.06] text-[#6a717e] hover:bg-black/[0.1] hover:text-[#15171d]'
+                              }`}
+                            >
+                              {trusted ? (
+                                <Icon icon="heroicons:check" className="h-2.5 w-2.5" />
+                              ) : null}
+                              <span>
+                                {trusted
+                                  ? t('actionMenu.repoTrusted')
+                                  : t('actionMenu.repoAllowBuild')}
+                              </span>
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={updatingRepos}
+                        onClick={() => void handleRemoveWorkspaceRepo(idx)}
+                        title={t('actionMenu.removeRepoAria')}
+                        aria-label={t('actionMenu.removeRepoAria')}
+                        className="inline-grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-[7px] text-[#707784] transition-colors hover:bg-black/[0.06] hover:text-[#15171d] disabled:opacity-45"
+                      >
+                        <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {window.antielement?.pickWorkspaceDir ? (
+              <button
+                type="button"
+                disabled={updatingRepos}
+                onClick={() => void handleAddWorkspaceRepo()}
+                className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[9.5px] bg-[#f3f5f9] px-2.5 text-[12.5px] font-medium text-[#2b3342] transition-colors hover:bg-[#e9edf4] disabled:opacity-50"
+              >
+                <Icon icon="heroicons:plus" className="h-3.5 w-3.5" />
+                <span>{updatingRepos ? t('common.saving') : t('actionMenu.addRepo')}</span>
+              </button>
+            ) : null}
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 };
 
@@ -742,63 +735,67 @@ export const RenameArtifactDialog: React.FC<RenameArtifactDialogProps> = ({
           onClose();
         }
       }}
-      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-xs"
+      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-[#0f172a]/28 p-4 backdrop-blur-[2px]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ae-dialog-in w-full max-w-[400px] rounded-2xl border border-border-strong bg-surface p-5 text-foreground shadow-[0_24px_64px_rgba(17,19,24,0.18)]"
+        className="ae-dialog-in w-full max-w-[408px] rounded-[20px] border border-[#0f172a]/[0.09] bg-white p-[22px] text-[#15171d] shadow-[0_24px_64px_-12px_rgba(15,26,48,0.20),0_3px_10px_rgba(15,23,42,0.06)]"
       >
-        <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="mb-3.5 flex items-center justify-between gap-2 border-b border-[#eef0f5] pb-3">
           <h2
             id="ae-rename-artifact-title"
-            className="text-[15px] font-semibold tracking-[-0.02em] text-foreground"
+            className="text-[16px] font-semibold tracking-[-0.015em] text-[#15171d]"
           >
             {t('actionMenu.renameTitle')}
           </h2>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 rounded-lg text-muted-foreground"
+          <button
+            type="button"
             disabled={submitting}
             onClick={onClose}
             aria-label={t('actionMenu.closeRenameAria')}
+            className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
           >
             <Icon icon="heroicons:x-mark" className="h-4 w-4" />
-          </Button>
+          </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
           <div>
-            <label className="mb-1.5 block text-[12px] font-medium text-muted-foreground">
+            <label className="mb-1.5 block text-[12px] font-medium text-[#5c6577]">
               {t('actionMenu.titleInProject', { project: entry.project.name })}
             </label>
-            <Input
+            <input
               ref={inputRef}
               value={title}
               disabled={submitting}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t('actionMenu.titlePlaceholder')}
+              className="h-9 w-full rounded-[10px] bg-[#f3f5f9] px-3 text-[13px] text-[#181e29] placeholder:text-[#8a909b] focus:bg-white focus:shadow-[inset_0_0_0_1.5px_#2864eb] focus:outline-none disabled:opacity-50"
             />
           </div>
 
           {error ? (
-            <div className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-[12px] text-danger">
+            <div className="rounded-[10px] border border-danger/30 bg-danger-soft px-3 py-2 text-[12px] text-danger">
               {error}
             </div>
           ) : null}
 
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <Button variant="ghost" disabled={submitting} onClick={onClose}>
+          <div className="flex items-center justify-end gap-2 border-t border-[#eef0f5] pt-3.5">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={onClose}
+              className="h-8.5 cursor-pointer rounded-[9px] bg-[#f3f5f9] px-3.5 text-[12.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4] disabled:opacity-45"
+            >
               {t('common.cancel')}
-            </Button>
-            <Button
+            </button>
+            <button
               type="submit"
-              variant="primary"
               disabled={submitting || !trimmed || unchanged}
-              className="bg-[#14161b] text-white hover:bg-[#232730]"
+              className="h-8.5 cursor-pointer rounded-[9px] bg-[#15171c] px-4 text-[12.5px] font-medium text-white hover:bg-[#2c303a] disabled:pointer-events-none disabled:opacity-38"
             >
               {submitting ? t('common.saving') : t('common.save')}
-            </Button>
+            </button>
           </div>
         </form>
       </div>
@@ -875,57 +872,66 @@ export const DeleteArtifactDialog: React.FC<DeleteArtifactDialogProps> = ({
           onClose();
         }
       }}
-      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-xs"
+      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-[#0f172a]/28 p-4 backdrop-blur-[2px]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ae-dialog-in w-full max-w-[420px] rounded-2xl border border-border-strong bg-surface p-5 text-foreground shadow-[0_24px_64px_rgba(17,19,24,0.18)]"
+        className="ae-dialog-in w-full max-w-[428px] rounded-[20px] border border-[#0f172a]/[0.09] bg-white p-[22px] text-[#15171d] shadow-[0_24px_64px_-12px_rgba(15,26,48,0.20),0_3px_10px_rgba(15,23,42,0.06)]"
       >
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-danger/20 bg-danger-soft text-danger">
+          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-danger-soft text-danger">
             <Icon icon="lucide:trash-2" className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0 flex-1">
             <h2
               id="ae-delete-artifact-title"
-              className="text-[15px] font-semibold tracking-[-0.02em] text-foreground"
+              className="text-[16px] font-semibold tracking-[-0.015em] text-[#15171d]"
             >
               {t('actionMenu.deleteTitle', { title: entry.artifact.title })}
             </h2>
             <p
               id="ae-delete-artifact-desc"
-              className="mt-1 text-[13px] leading-relaxed text-muted-foreground"
+              className="mt-1 text-[13px] leading-relaxed text-[#707784]"
             >
               {t('actionMenu.deleteDescBefore')}
-              <span className="font-medium text-foreground">{entry.project.name}</span>
+              <span className="font-medium text-[#15171d]">{entry.project.name}</span>
               {t('actionMenu.deleteDescAfter')}
             </p>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 shrink-0 rounded-lg text-muted-foreground"
+          <button
+            type="button"
             disabled={submitting}
             onClick={onClose}
             aria-label={t('actionMenu.closeDeleteAria')}
+            className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
           >
             <Icon icon="heroicons:x-mark" className="h-4 w-4" />
-          </Button>
+          </button>
         </div>
 
         {error ? (
-          <div className="mt-3 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-[12px] text-danger">
+          <div className="mt-3 rounded-[10px] border border-danger/30 bg-danger-soft px-3 py-2 text-[12px] text-danger">
             {error}
           </div>
         ) : null}
 
-        <div className="mt-5 flex items-center justify-end gap-2">
-          <Button variant="ghost" disabled={submitting} onClick={onClose}>
+        <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#eef0f5] pt-3.5">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={onClose}
+            className="h-8.5 cursor-pointer rounded-[9px] bg-[#f3f5f9] px-3.5 text-[12.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4] disabled:opacity-45"
+          >
             {t('common.cancel')}
-          </Button>
-          <Button variant="danger" disabled={submitting} onClick={() => void handleConfirm()}>
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => void handleConfirm()}
+            className="h-8.5 cursor-pointer rounded-[9px] border border-danger/35 bg-danger-soft px-4 text-[12.5px] font-medium text-danger transition-colors hover:border-danger/60 disabled:opacity-45"
+          >
             {submitting ? t('common.deleting') : t('common.delete')}
-          </Button>
+          </button>
         </div>
       </div>
     </div>
@@ -1024,34 +1030,34 @@ export const RestoreArtifactDialog: React.FC<RestoreArtifactDialogProps> = ({
           onClose();
         }
       }}
-      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-xs"
+      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-[#0f172a]/28 p-4 backdrop-blur-[2px]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ae-dialog-in w-full max-w-[440px] rounded-2xl border border-border-strong bg-surface p-5 text-foreground shadow-[0_24px_64px_rgba(17,19,24,0.18)]"
+        className="ae-dialog-in w-full max-w-[448px] rounded-[20px] border border-[#0f172a]/[0.09] bg-white p-[22px] text-[#15171d] shadow-[0_24px_64px_-12px_rgba(15,26,48,0.20),0_3px_10px_rgba(15,23,42,0.06)]"
       >
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-elevated text-accent">
+          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[#eef3ff] text-[#2864eb]">
             <Icon icon="lucide:archive-restore" className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0 flex-1">
             <h2
               id="ae-restore-artifact-title"
-              className="text-[15px] font-semibold tracking-[-0.02em] text-foreground"
+              className="text-[16px] font-semibold tracking-[-0.015em] text-[#15171d]"
             >
               {t('actionMenu.restoreTitle', { title: entry.artifact.title })}
             </h2>
             <p
               id="ae-restore-artifact-desc"
-              className="mt-1 text-[13px] leading-relaxed text-muted-foreground"
+              className="mt-1 text-[13px] leading-relaxed text-[#707784]"
             >
               {t('actionMenu.restoreDescBefore')}
-              <span className="font-medium text-foreground">{entry.project.name}</span>
+              <span className="font-medium text-[#15171d]">{entry.project.name}</span>
               {t('actionMenu.restoreDescAfter')}
             </p>
             {hasSizeStats ? (
-              <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-[11.5px] tabular-nums text-muted-foreground">
-                <Icon icon="lucide:archive" className="h-3.5 w-3.5 text-subtle-foreground" />
+              <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-[9px] bg-[#f5f7fb] px-2.5 py-1 text-[11.5px] tabular-nums text-[#5c6577]">
+                <Icon icon="lucide:archive" className="h-3.5 w-3.5 text-[#707784]" />
                 <span>
                   {t('actionMenu.restoreStorageSummary', {
                     compressed: formatStorageBytes(entry.artifact.archiveCompressedBytes!),
@@ -1061,45 +1067,50 @@ export const RestoreArtifactDialog: React.FC<RestoreArtifactDialogProps> = ({
               </div>
             ) : null}
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 shrink-0 rounded-lg text-muted-foreground"
+          <button
+            type="button"
             disabled={submitting}
             onClick={onClose}
             aria-label={t('actionMenu.closeRestoreAria')}
+            className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
           >
             <Icon icon="heroicons:x-mark" className="h-4 w-4" />
-          </Button>
+          </button>
         </div>
 
         {error ? (
-          <div className="mt-3 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-[12px] text-danger">
+          <div className="mt-3 rounded-[10px] border border-danger/30 bg-danger-soft px-3 py-2 text-[12px] text-danger">
             {error}
           </div>
         ) : null}
 
-        <div className="mt-5 flex items-center justify-end gap-2">
-          <Button variant="ghost" disabled={submitting} onClick={onClose}>
+        <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#eef0f5] pt-3.5">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={onClose}
+            className="h-8.5 cursor-pointer rounded-[9px] bg-[#f3f5f9] px-3 text-[12.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4] disabled:opacity-45"
+          >
             {t('common.cancel')}
-          </Button>
-          <Button
-            variant="default"
+          </button>
+          <button
+            type="button"
             disabled={submitting}
             onClick={() => void handleAction(false)}
+            className="h-8.5 cursor-pointer rounded-[9px] bg-[#f3f5f9] px-3.5 text-[12.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4] disabled:opacity-45"
           >
             {submittingMode === 'only' ? t('actionMenu.restoring') : t('actionMenu.restoreOnly')}
-          </Button>
-          <Button
-            variant="primary"
+          </button>
+          <button
+            type="button"
             disabled={submitting}
-            className="bg-[#14161b] text-white hover:bg-[#232730]"
             onClick={() => void handleAction(true)}
+            className="h-8.5 cursor-pointer rounded-[9px] bg-[#15171c] px-4 text-[12.5px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
           >
             {submittingMode === 'open'
               ? t('actionMenu.restoring')
               : t('actionMenu.restoreAndOpen')}
-          </Button>
+          </button>
         </div>
       </div>
     </div>

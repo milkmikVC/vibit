@@ -9,7 +9,6 @@ import type {
 } from '@antielement/shared';
 import { useI18n } from '../i18n';
 import { isWindowsPlatform } from '../lib/platform';
-import { Button } from './ui/button';
 
 interface AiHostsSetupDialogProps {
   open: boolean;
@@ -35,18 +34,63 @@ interface QuickPromptRow {
   prompt: string;
 }
 
-function getStatusDotClass(status: AiHostIntegrationStatus | null | undefined): string {
+function getHostStateVisual(
+  status: AiHostIntegrationStatus | null | undefined,
+  t: ReturnType<typeof useI18n>['t'],
+): { dotClass: string; textClass: string; pillClass: string; label: string } {
   const state: AiHostConnectionState = status?.state ?? 'not-installed';
   if (state === 'connected') {
-    return status?.pluginOutdated ? 'bg-amber-500' : 'bg-success';
+    return status?.pluginOutdated
+      ? {
+          dotClass: 'bg-amber-500',
+          textClass: 'text-amber-700',
+          pillClass: 'bg-amber-500/10 text-amber-700',
+          label: t('setup.badgeConnected'),
+        }
+      : {
+          dotClass: 'bg-[#16804d]',
+          textClass: 'text-[#16804d]',
+          pillClass: 'bg-[#16804d]/10 text-[#16804d]',
+          label: t('setup.badgeConnected'),
+        };
   }
   if (state === 'configured') {
-    return status?.pluginOutdated ? 'bg-amber-500' : 'bg-success';
+    return status?.pluginOutdated
+      ? {
+          dotClass: 'bg-amber-500',
+          textClass: 'text-amber-700',
+          pillClass: 'bg-amber-500/10 text-amber-700',
+          label: t('setup.badgeReady'),
+        }
+      : {
+          dotClass: 'bg-[#16804d]',
+          textClass: 'text-[#16804d]',
+          pillClass: 'bg-[#16804d]/10 text-[#16804d]',
+          label: t('setup.badgeReady'),
+        };
   }
-  if (state === 'needs-restart' || state === 'disabled') {
-    return 'bg-amber-500';
+  if (state === 'needs-restart') {
+    return {
+      dotClass: 'bg-amber-500',
+      textClass: 'text-amber-700',
+      pillClass: 'bg-amber-500/10 text-amber-700',
+      label: t('setup.badgeNeedsRestart'),
+    };
   }
-  return 'bg-accent';
+  if (state === 'disabled') {
+    return {
+      dotClass: 'bg-amber-500',
+      textClass: 'text-amber-700',
+      pillClass: 'bg-amber-500/10 text-amber-700',
+      label: t('setup.badgeDisabled'),
+    };
+  }
+  return {
+    dotClass: 'bg-[#2864eb]',
+    textClass: 'text-[#767f90]',
+    pillClass: 'bg-[#eef3ff] text-[#2864eb]',
+    label: t('setup.badgeNotInstalled'),
+  };
 }
 
 export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
@@ -89,8 +133,9 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
     setCopiedKey(null);
     setPreparingCodexManual(false);
     setCodexManualError(null);
-    setDiagnosticsOpen(Boolean(diagnostics?.protocolOutdated || diagnostics?.ownership === 'disconnected'));
-    // Default to Codex tab when only Codex is installed/connected.
+    setDiagnosticsOpen(
+      Boolean(diagnostics?.protocolOutdated || diagnostics?.ownership === 'disconnected'),
+    );
     if (
       hosts &&
       !hosts.antigravity.pluginInstalled &&
@@ -183,9 +228,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
     const isWin = isWindowsPlatform();
     const marketplacePath =
       codexStatus?.marketplacePath ??
-      (isWin
-        ? '%USERPROFILE%\\.vibit\\codex-marketplace'
-        : '~/.vibit/codex-marketplace');
+      (isWin ? '%USERPROFILE%\\.vibit\\codex-marketplace' : '~/.vibit/codex-marketplace');
     const pluginId = codexStatus?.pluginId ?? 'antielement-design@antielement-design';
     return `codex plugin marketplace add "${marketplacePath}" && codex plugin add ${pluginId}`;
   }, [codexStatus?.marketplacePath, codexStatus?.pluginId]);
@@ -244,41 +287,12 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
     }
   };
 
-  const badgeMeta =
-    state === 'connected'
-      ? {
-          dot: 'bg-success',
-          pill: 'border-success/25 bg-success/10 text-success',
-          label: t('setup.badgeConnected'),
-        }
-      : state === 'configured'
-        ? {
-            dot: 'bg-success',
-            pill: 'border-success/25 bg-success/10 text-success',
-            label: t('setup.badgeReady'),
-          }
-        : state === 'needs-restart'
-          ? {
-              dot: 'bg-amber-500',
-              pill: 'border-amber-500/25 bg-amber-500/10 text-amber-700',
-              label: t('setup.badgeNeedsRestart'),
-            }
-          : state === 'disabled'
-            ? {
-                dot: 'bg-amber-500',
-                pill: 'border-amber-500/25 bg-amber-500/10 text-amber-700',
-                label: t('setup.badgeDisabled'),
-              }
-            : {
-                dot: 'bg-accent',
-                pill: 'border-accent/25 bg-accent/10 text-accent',
-                label: t('setup.badgeNotInstalled'),
-              };
+  const activeBadge = getHostStateVisual(status, t);
 
   const renderQuickPromptsList = (hintText: string) => (
-    <>
-      <p className="text-[12.5px] text-muted-foreground">{hintText}</p>
-      <div className="space-y-2">
+    <div className="space-y-2">
+      <p className="text-[12px] text-[#707784]">{hintText}</p>
+      <div className="space-y-1.5">
         {quickPrompts.map((item) => {
           const isCopied = copiedKey === item.id;
           return (
@@ -286,19 +300,17 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
               key={item.id}
               type="button"
               onClick={() => void copyText(item.id, item.prompt)}
-              className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-surface-elevated"
+              className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[11px] bg-[#f5f7fb] px-3.5 py-2.5 text-left transition-colors hover:bg-[#eef3ff]/75"
             >
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-foreground">{item.title}</div>
-                <div className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
-                  {item.preview}
-                </div>
+                <div className="text-[13px] font-semibold text-[#15171d]">{item.title}</div>
+                <div className="mt-0.5 truncate text-[11.5px] text-[#707784]">{item.preview}</div>
               </div>
               <span
-                className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded-[7px] px-2 py-0.5 text-[11px] font-medium transition-colors ${
                   isCopied
-                    ? 'border-success/30 bg-success/10 text-success'
-                    : 'border-border bg-surface text-muted-foreground group-hover:text-foreground'
+                    ? 'bg-[#eef3ff] text-[#2864eb]'
+                    : 'bg-white text-[#5c6577] shadow-2xs group-hover:text-[#2864eb]'
                 }`}
               >
                 <Icon
@@ -311,39 +323,34 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
           );
         })}
       </div>
-    </>
+    </div>
   );
 
   const renderVersionBanners = () => {
     if (status?.pluginOutdated && status.pluginSourcePath) {
       return (
-        <div className="flex items-center justify-between gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-800">
+        <div className="flex items-center justify-between gap-2.5 rounded-[11px] border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-800">
           <span className="truncate">
             {t('setup.outdatedNotice', {
               installed: status.pluginInstalledVersion ?? '',
               bundled: status.pluginBundledVersion ?? '',
             })}
           </span>
-          <Button
+          <button
             type="button"
-            variant="default"
-            size="sm"
             disabled={isBusy}
-            className="h-7 shrink-0 px-2.5 text-[11.5px]"
             onClick={() => void onInstallPlugin(activeHost)}
+            className="h-7 shrink-0 cursor-pointer rounded-[8px] bg-white px-2.5 text-[11.5px] font-medium text-[#15171d] shadow-2xs hover:bg-[#f3f5f9] disabled:opacity-45"
           >
             {isInstallingCurrent ? t('setup.updating') : t('setup.updateShort')}
-          </Button>
+          </button>
         </div>
       );
     }
     if (status?.pluginAutoSyncedVersion) {
       return (
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-background/60 px-3 py-2 text-[11.5px] text-muted-foreground">
-          <Icon
-            icon="heroicons:information-circle"
-            className="h-4 w-4 shrink-0 text-foreground/70"
-          />
+        <div className="flex items-center gap-2 rounded-[11px] bg-[#f5f7fb] px-3 py-2 text-[11.5px] text-[#5c6577]">
+          <Icon icon="heroicons:information-circle" className="h-4 w-4 shrink-0 text-[#2864eb]" />
           <span>
             {activeHost === 'codex'
               ? t('setup.codexAutoSyncedNotice', { version: status.pluginAutoSyncedVersion })
@@ -361,103 +368,131 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
       aria-modal="true"
       aria-labelledby="ae-hosts-dialog-title"
       onClick={onClose}
-      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-xs"
+      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-[#0f172a]/28 p-4 backdrop-blur-[2px]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ae-dialog-in w-full max-w-[468px] rounded-2xl border border-border-strong bg-surface p-5 text-foreground shadow-[0_24px_64px_rgba(17,19,24,0.18)]"
+        className="ae-dialog-in max-h-[90vh] w-full max-w-[508px] overflow-y-auto rounded-[20px] border border-[#0f172a]/[0.09] bg-white p-[22px] text-[#15171d] shadow-[0_24px_64px_-12px_rgba(15,26,48,0.20),0_3px_10px_rgba(15,23,42,0.06)]"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        {/* Header (.dialoghead) */}
+        <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-[#eef0f5] pb-3.5">
+          <div className="flex items-center gap-2.5">
             <h2
               id="ae-hosts-dialog-title"
-              className="text-[15.5px] font-semibold tracking-[-0.02em] text-foreground"
+              className="text-[16.5px] font-semibold tracking-[-0.015em] text-[#15171d]"
             >
               {t('setup.dialogTitle')}
             </h2>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium ${badgeMeta.pill}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${activeBadge.pillClass}`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${badgeMeta.dot}`} />
-              {badgeMeta.label}
+              <span className={`h-1.5 w-1.5 rounded-full ${activeBadge.dotClass}`} />
+              <span>{activeBadge.label}</span>
             </span>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 shrink-0 rounded-lg text-muted-foreground"
+          <button
+            type="button"
             onClick={onClose}
             aria-label={t('setup.closeAria')}
+            className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d]"
           >
             <Icon icon="heroicons:x-mark" className="h-4 w-4" />
-          </Button>
+          </button>
         </div>
 
-        {/* Equal-Peer Host Switcher */}
+        {/* Frame 11 · AI 宿主 Host Rows Switcher (.vx-hostlist) */}
         <div
           role="tablist"
           aria-label={t('setup.dialogTitle')}
-          className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-border bg-background/70 p-1"
+          className="mb-4 grid grid-cols-2 gap-2"
         >
           {(
             [
-              { id: 'antigravity', label: t('setup.tabAntigravity'), hostStatus: agyStatus },
-              { id: 'codex', label: t('setup.tabCodex'), hostStatus: codexStatus },
+              {
+                id: 'antigravity' as const,
+                label: t('setup.tabAntigravity'),
+                hostStatus: agyStatus,
+                icon: 'lucide:sparkles',
+                tileClass: 'bg-[#1d222d] text-white',
+              },
+              {
+                id: 'codex' as const,
+                label: t('setup.tabCodex'),
+                hostStatus: codexStatus,
+                icon: 'lucide:code-2',
+                tileClass: 'bg-[#ebf1ff] text-[#2864eb]',
+              },
             ] as const
-          ).map((tab) => {
-            const selected = activeHost === tab.id;
+          ).map((item) => {
+            const selected = activeHost === item.id;
+            const hostVis = getHostStateVisual(item.hostStatus, t);
+            const ver = item.hostStatus?.pluginInstalledVersion;
             return (
               <button
-                key={tab.id}
+                key={item.id}
                 type="button"
                 role="tab"
                 aria-selected={selected}
                 onClick={() => {
-                  setActiveHost(tab.id);
+                  setActiveHost(item.id);
                   setCopiedKey(null);
                 }}
-                className={`flex h-8.5 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-[12.5px] font-medium transition-colors ${
+                className={`flex cursor-pointer items-center gap-3 rounded-[13px] p-2.5 text-left transition-all ${
                   selected
-                    ? 'bg-surface text-foreground shadow-xs ring-1 ring-border'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'bg-[#eef3ff]/75 shadow-[inset_0_0_0_1.5px_#2864eb]'
+                    : 'bg-[#f5f7fb] hover:bg-[#eceff6]'
                 }`}
               >
-                <span className={`h-2 w-2 shrink-0 rounded-full ${getStatusDotClass(tab.hostStatus)}`} />
-                <span className="truncate">{tab.label}</span>
+                <span
+                  className={`inline-grid h-10 w-10 shrink-0 place-items-center rounded-[11px] ${item.tileClass}`}
+                >
+                  <Icon icon={item.icon} className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <b className="block truncate text-[13.5px] font-semibold text-[#15171d]">
+                    {item.label}
+                  </b>
+                  <span
+                    className={`mt-0.5 inline-flex items-center gap-1.5 text-[11.5px] ${hostVis.textClass}`}
+                  >
+                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${hostVis.dotClass}`} />
+                    <span className="truncate">
+                      {hostVis.label}
+                      {ver ? ` · v${ver}` : ''}
+                    </span>
+                  </span>
+                </div>
               </button>
             );
           })}
         </div>
 
-        {/* Body by active host + state */}
-        <div className="mt-3.5">
+        {/* Active Host Body */}
+        <div>
           {activeHost === 'antigravity' ? (
             <>
               {state === 'not-installed' ? (
-                <div className="space-y-3">
-                  <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+                <div className="space-y-2.5">
+                  <p className="text-[12.5px] leading-relaxed text-[#707784]">
                     {t('setup.notInstalledSubtitle')}
                   </p>
 
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-border-strong bg-surface-elevated px-3.5 py-3">
+                    <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
                       <div className="min-w-0">
-                        <div className="text-[13px] font-semibold text-foreground">
+                        <div className="text-[13px] font-semibold text-[#15171d]">
                           {t('setup.installStep1Title')}
                         </div>
-                        <div className="mt-0.5 text-[11.5px] text-muted-foreground">
+                        <div className="mt-0.5 text-[11.5px] text-[#707784]">
                           {t('setup.installStep1Desc')}
                         </div>
                       </div>
                       {status?.pluginSourcePath ? (
-                        <Button
+                        <button
                           type="button"
-                          variant="primary"
-                          size="sm"
                           disabled={isBusy}
-                          className="h-8 shrink-0 rounded-[9px] bg-[#14161b] px-3 text-[12px] text-white hover:bg-[#232730]"
                           onClick={() => void onInstallPlugin('antigravity')}
+                          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-[#15171c] px-3 text-[12px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
                         >
                           <Icon
                             icon={
@@ -470,15 +505,15 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                           <span>
                             {isInstallingCurrent ? t('setup.installing') : t('setup.installPlugin')}
                           </span>
-                        </Button>
+                        </button>
                       ) : null}
                     </div>
 
-                    <div className="rounded-xl border border-border bg-background/50 px-3.5 py-2.5">
-                      <div className="text-[12.5px] font-medium text-foreground/80">
+                    <div className="rounded-[12px] bg-[#f5f7fb] px-3.5 py-2.5">
+                      <div className="text-[12.5px] font-medium text-[#15171d]">
                         {t('setup.installStep2Title')}
                       </div>
-                      <div className="mt-0.5 text-[11.5px] text-muted-foreground">
+                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
                         {t('setup.installStep2Desc')}
                       </div>
                     </div>
@@ -488,7 +523,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                     <button
                       type="button"
                       onClick={() => void copyText('manual-setup', antigravityManualPrompt)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-medium text-[#6a717e] transition-colors hover:text-[#2864eb]"
                     >
                       <Icon
                         icon={
@@ -496,7 +531,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                             ? 'heroicons:check'
                             : 'heroicons:clipboard-document'
                         }
-                        className={`h-3.5 w-3.5 ${copiedKey === 'manual-setup' ? 'text-success' : ''}`}
+                        className={`h-3.5 w-3.5 ${copiedKey === 'manual-setup' ? 'text-[#2864eb]' : ''}`}
                       />
                       <span>
                         {copiedKey === 'manual-setup'
@@ -509,22 +544,20 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
               ) : null}
 
               {state === 'disabled' ? (
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border-strong bg-surface-elevated px-3.5 py-3">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
                     <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-foreground">
+                      <div className="text-[13px] font-semibold text-[#15171d]">
                         {t('setup.disabledStep1Title')}
                       </div>
-                      <div className="mt-0.5 text-[11.5px] text-muted-foreground">
+                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
                         {t('setup.disabledStep1Desc')}
                       </div>
                     </div>
-                    <Button
+                    <button
                       type="button"
-                      variant="default"
-                      size="sm"
-                      className="h-8 shrink-0"
                       onClick={() => void copyText('disabled-help', antigravityManualPrompt)}
+                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-white px-3 text-[12px] font-medium text-[#2b3342] shadow-2xs hover:bg-[#eef3ff]"
                     >
                       <Icon
                         icon={
@@ -532,117 +565,107 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                             ? 'heroicons:check'
                             : 'heroicons:clipboard-document'
                         }
-                        className={`h-3.5 w-3.5 ${copiedKey === 'disabled-help' ? 'text-success' : ''}`}
+                        className={`h-3.5 w-3.5 ${copiedKey === 'disabled-help' ? 'text-[#2864eb]' : ''}`}
                       />
                       <span>
                         {copiedKey === 'disabled-help'
                           ? t('common.copied')
                           : t('setup.copyHelpPrompt')}
                       </span>
-                    </Button>
+                    </button>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background/50 px-3.5 py-3">
+                  <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
                     <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-foreground">
+                      <div className="text-[13px] font-semibold text-[#15171d]">
                         {t('setup.disabledStep2Title')}
                       </div>
-                      <div className="mt-0.5 text-[11.5px] text-muted-foreground">
+                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
                         {t('setup.disabledStep2Desc')}
                       </div>
                     </div>
-                    <Button
+                    <button
                       type="button"
-                      variant="primary"
-                      size="sm"
                       disabled={isBusy}
-                      className="h-8 shrink-0 rounded-[9px] bg-[#14161b] px-3 text-[12px] text-white hover:bg-[#232730]"
                       onClick={() => void onRecheck()}
+                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-[#15171c] px-3 text-[12px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
                     >
                       <Icon
                         icon="heroicons:arrow-path"
                         className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`}
                       />
                       <span>{checking ? t('setup.checking') : t('setup.recheck')}</span>
-                    </Button>
+                    </button>
                   </div>
                 </div>
               ) : null}
 
               {state === 'needs-restart' ? (
-                <div className="space-y-3">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2.5 rounded-xl border border-border bg-background/50 px-3.5 py-2.5 text-[12.5px] text-muted-foreground">
-                      <Icon icon="heroicons:check-circle" className="h-4 w-4 shrink-0 text-success" />
-                      <span>
-                        {t('setup.pluginInstalledLabel')}
-                        {status?.pluginInstalledVersion
-                          ? ` (v${status.pluginInstalledVersion})`
-                          : ''}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-border-strong bg-surface-elevated px-3.5 py-3">
-                      <div className="min-w-0">
-                        <div className="text-[13px] font-semibold text-foreground">
-                          {t('setup.restartStep2Title')}
-                        </div>
-                        <div className="mt-0.5 text-[11.5px] text-muted-foreground">
-                          {t('setup.restartStep2Desc')}
-                        </div>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        disabled={isBusy}
-                        className="h-8 shrink-0 rounded-[9px] bg-[#14161b] px-3 text-[12px] text-white hover:bg-[#232730]"
-                        onClick={() => void onRecheck()}
-                      >
-                        <Icon
-                          icon="heroicons:arrow-path"
-                          className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`}
-                        />
-                        <span>{checking ? t('setup.checking') : t('setup.recheck')}</span>
-                      </Button>
-                    </div>
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2.5 rounded-[11px] bg-[#f5f7fb] px-3.5 py-2.5 text-[12.5px] text-[#5c6577]">
+                    <Icon icon="heroicons:check-circle" className="h-4 w-4 shrink-0 text-[#16804d]" />
+                    <span>
+                      {t('setup.pluginInstalledLabel')}
+                      {status?.pluginInstalledVersion ? ` (v${status.pluginInstalledVersion})` : ''}
+                    </span>
                   </div>
 
-                  <div className="border-t border-border pt-3">
+                  <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-semibold text-[#15171d]">
+                        {t('setup.restartStep2Title')}
+                      </div>
+                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
+                        {t('setup.restartStep2Desc')}
+                      </div>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => void copyText('test-prompt', antigravityPrompts[0]!.prompt)}
-                      className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-left transition-colors hover:border-border-strong hover:bg-surface-elevated"
+                      disabled={isBusy}
+                      onClick={() => void onRecheck()}
+                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-[#15171c] px-3 text-[12px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
                     >
-                      <div className="min-w-0">
-                        <div className="text-[12.5px] font-semibold text-foreground">
-                          {t('setup.sendTestPrompt')}
-                        </div>
-                        <div className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
-                          {antigravityPrompts[0]!.preview}
-                        </div>
-                      </div>
-                      <span
-                        className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                          copiedKey === 'test-prompt'
-                            ? 'border-success/30 bg-success/10 text-success'
-                            : 'border-border bg-surface text-muted-foreground group-hover:text-foreground'
-                        }`}
-                      >
-                        <Icon
-                          icon={
-                            copiedKey === 'test-prompt'
-                              ? 'heroicons:check'
-                              : 'heroicons:clipboard-document'
-                          }
-                          className="h-3 w-3"
-                        />
-                        <span>
-                          {copiedKey === 'test-prompt' ? t('common.copied') : t('common.copy')}
-                        </span>
-                      </span>
+                      <Icon
+                        icon="heroicons:arrow-path"
+                        className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`}
+                      />
+                      <span>{checking ? t('setup.checking') : t('setup.recheck')}</span>
                     </button>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void copyText('test-prompt', antigravityPrompts[0]!.prompt)}
+                    className="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[11px] bg-[#f5f7fb] px-3.5 py-2.5 text-left transition-colors hover:bg-[#eef3ff]/75"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[12.5px] font-semibold text-[#15171d]">
+                        {t('setup.sendTestPrompt')}
+                      </div>
+                      <div className="mt-0.5 truncate text-[11.5px] text-[#707784]">
+                        {antigravityPrompts[0]!.preview}
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-[7px] px-2 py-0.5 text-[11px] font-medium ${
+                        copiedKey === 'test-prompt'
+                          ? 'bg-[#eef3ff] text-[#2864eb]'
+                          : 'bg-white text-[#5c6577] shadow-2xs'
+                      }`}
+                    >
+                      <Icon
+                        icon={
+                          copiedKey === 'test-prompt'
+                            ? 'heroicons:check'
+                            : 'heroicons:clipboard-document'
+                        }
+                        className="h-3 w-3"
+                      />
+                      <span>
+                        {copiedKey === 'test-prompt' ? t('common.copied') : t('common.copy')}
+                      </span>
+                    </span>
+                  </button>
                 </div>
               ) : null}
 
@@ -654,32 +677,30 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
               ) : null}
             </>
           ) : (
-            /* ChatGPT (Codex) Plugin Tab */
+            /* ChatGPT (Codex) Tab */
             <>
               {state === 'not-installed' ? (
-                <div className="space-y-3">
-                  <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+                <div className="space-y-2.5">
+                  <p className="text-[12.5px] leading-relaxed text-[#707784]">
                     {t('setup.codexNotInstalledSubtitle')}
                   </p>
 
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-border-strong bg-surface-elevated px-3.5 py-3">
+                    <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
                       <div className="min-w-0">
-                        <div className="text-[13px] font-semibold text-foreground">
+                        <div className="text-[13px] font-semibold text-[#15171d]">
                           {t('setup.codexInstallStep1Title')}
                         </div>
-                        <div className="mt-0.5 text-[11.5px] text-muted-foreground">
+                        <div className="mt-0.5 text-[11.5px] text-[#707784]">
                           {t('setup.codexInstallStep1Desc')}
                         </div>
                       </div>
                       {status?.pluginSourcePath ? (
-                        <Button
+                        <button
                           type="button"
-                          variant="primary"
-                          size="sm"
                           disabled={isBusy}
-                          className="h-8 shrink-0 rounded-[9px] bg-[#14161b] px-3 text-[12px] text-white hover:bg-[#232730]"
                           onClick={() => void onInstallPlugin('codex')}
+                          className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-[#15171c] px-3 text-[12px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
                         >
                           <Icon
                             icon={
@@ -692,46 +713,44 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                           <span>
                             {isInstallingCurrent ? t('setup.installing') : t('setup.installPlugin')}
                           </span>
-                        </Button>
+                        </button>
                       ) : null}
                     </div>
 
-                    <div className="rounded-xl border border-border bg-background/50 px-3.5 py-2.5">
-                      <div className="text-[12.5px] font-medium text-foreground/80">
+                    <div className="rounded-[12px] bg-[#f5f7fb] px-3.5 py-2.5">
+                      <div className="text-[12.5px] font-medium text-[#15171d]">
                         {t('setup.codexInstallStep2Title')}
                       </div>
-                      <div className="mt-0.5 text-[11.5px] text-muted-foreground">
+                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
                         {t('setup.codexInstallStep2Desc')}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
-                      <Icon
-                        icon={
-                          codexStatus?.cliPath
-                            ? 'heroicons:check-circle'
-                            : 'heroicons:information-circle'
-                        }
-                        className={`h-3.5 w-3.5 shrink-0 ${
-                          codexStatus?.cliPath ? 'text-success' : 'text-amber-600'
-                        }`}
-                      />
-                      <span>
-                        {codexStatus?.cliPath
-                          ? t('setup.codexCliDetected')
-                          : t('setup.codexCliMissingHint')}
-                      </span>
+                  <div className="flex items-center gap-1.5 pt-0.5 text-[11.5px] text-[#707784]">
+                    <Icon
+                      icon={
+                        codexStatus?.cliPath
+                          ? 'heroicons:check-circle'
+                          : 'heroicons:information-circle'
+                      }
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        codexStatus?.cliPath ? 'text-[#16804d]' : 'text-amber-600'
+                      }`}
+                    />
+                    <span>
+                      {codexStatus?.cliPath
+                        ? t('setup.codexCliDetected')
+                        : t('setup.codexCliMissingHint')}
                     </span>
                   </div>
 
-                  <div className="space-y-1.5 pt-0.5">
+                  <div className="space-y-1 pt-0.5">
                     <button
                       type="button"
                       disabled={preparingCodexManual}
                       onClick={() => void handleCopyCodexManualCli()}
-                      className="inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground disabled:cursor-wait disabled:opacity-60"
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-[11.5px] font-medium text-[#6a717e] transition-colors hover:text-[#2864eb] disabled:opacity-60"
                     >
                       <Icon
                         icon={
@@ -745,7 +764,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                           preparingCodexManual
                             ? 'animate-spin'
                             : copiedKey === 'codex-manual-cli'
-                              ? 'text-success'
+                              ? 'text-[#2864eb]'
                               : ''
                         }`}
                       />
@@ -758,83 +777,75 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                       </span>
                     </button>
                     {codexManualError ? (
-                      <div className="text-[11px] text-destructive">{codexManualError}</div>
+                      <div className="text-[11px] text-danger">{codexManualError}</div>
                     ) : null}
                   </div>
                 </div>
               ) : null}
 
               {state === 'disabled' ? (
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border-strong bg-surface-elevated px-3.5 py-3">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
                     <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-foreground">
+                      <div className="text-[13px] font-semibold text-[#15171d]">
                         {t('setup.codexDisabledStep1Title')}
                       </div>
-                      <div className="mt-0.5 text-[11.5px] text-muted-foreground">
+                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
                         {t('setup.codexDisabledStep1Desc')}
                       </div>
                     </div>
                     {status?.pluginSourcePath ? (
-                      <Button
+                      <button
                         type="button"
-                        variant="default"
-                        size="sm"
                         disabled={isBusy}
-                        className="h-8 shrink-0"
                         onClick={() => void onInstallPlugin('codex')}
+                        className="h-8 shrink-0 cursor-pointer rounded-[9px] bg-white px-3 text-[12px] font-medium text-[#2b3342] shadow-2xs hover:bg-[#eef3ff] disabled:opacity-45"
                       >
-                        <span>
-                          {isInstallingCurrent ? t('setup.updating') : t('setup.reinstallPlugin')}
-                        </span>
-                      </Button>
+                        {isInstallingCurrent ? t('setup.updating') : t('setup.reinstallPlugin')}
+                      </button>
                     ) : null}
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background/50 px-3.5 py-3">
+                  <div className="flex items-center justify-between gap-3 rounded-[12px] bg-[#f5f7fb] px-3.5 py-3">
                     <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-foreground">
+                      <div className="text-[13px] font-semibold text-[#15171d]">
                         {t('setup.codexDisabledStep2Title')}
                       </div>
-                      <div className="mt-0.5 text-[11.5px] text-muted-foreground">
+                      <div className="mt-0.5 text-[11.5px] text-[#707784]">
                         {t('setup.codexDisabledStep2Desc')}
                       </div>
                     </div>
-                    <Button
+                    <button
                       type="button"
-                      variant="primary"
-                      size="sm"
                       disabled={isBusy}
-                      className="h-8 shrink-0 rounded-[9px] bg-[#14161b] px-3 text-[12px] text-white hover:bg-[#232730]"
                       onClick={() => void onRecheck()}
+                      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[9px] bg-[#15171c] px-3 text-[12px] font-medium text-white hover:bg-[#2c303a] disabled:opacity-45"
                     >
                       <Icon
                         icon="heroicons:arrow-path"
                         className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`}
                       />
                       <span>{checking ? t('setup.checking') : t('setup.recheck')}</span>
-                    </Button>
+                    </button>
                   </div>
                 </div>
               ) : null}
 
               {state === 'configured' || state === 'connected' ? (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {renderVersionBanners()}
 
-                  <div className="flex items-start gap-2.5 rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-[12px] leading-relaxed text-muted-foreground">
+                  <div className="flex items-start gap-2.5 rounded-[11px] bg-[#f5f7fb] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#5c6577]">
                     <Icon
                       icon="heroicons:check-circle"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-success"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#16804d]"
                     />
                     <div className="min-w-0">
-                      <div className="font-medium text-foreground">
+                      <div className="font-semibold text-[#15171d]">
                         {t('setup.pluginInstalledLabel')}
-                        {status?.pluginInstalledVersion
-                          ? ` (v${status.pluginInstalledVersion})`
-                          : ''}
+                        {status?.pluginInstalledVersion ? ` (v${status.pluginInstalledVersion})` : ''}
                       </div>
-                      <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+                      <p className="mt-0.5 text-[11.5px] text-[#707784]">
                         {state === 'connected'
                           ? t('setup.codexConnectedBanner')
                           : t('setup.codexReadyBanner')}
@@ -849,11 +860,11 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
           )}
         </div>
 
-        {/* Local Service & Process Diagnostics (collapsible, auto-opens on legacy/offline) */}
+        {/* Local Daemon Summary & Diagnostics (.vx-activity) */}
         {diagnostics ? (
-          <div className="mt-3.5 border-t border-border pt-3">
+          <div className="mt-4 rounded-[12px] bg-[#f5f7fb] px-3.5 py-2.5">
             {diagnostics.protocolOutdated ? (
-              <div className="mb-2.5 flex items-start justify-between gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-800">
+              <div className="mb-2.5 flex items-start justify-between gap-2.5 rounded-[10px] border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-800">
                 <div className="flex items-start gap-2">
                   <Icon
                     icon="heroicons:exclamation-triangle"
@@ -867,16 +878,14 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                     })}
                   </span>
                 </div>
-                <Button
+                <button
                   type="button"
-                  variant="default"
-                  size="sm"
                   disabled={isBusy}
-                  className="h-7 shrink-0 px-2.5 text-[11px]"
                   onClick={() => void onRestartDaemon()}
+                  className="h-7 shrink-0 cursor-pointer rounded-[8px] bg-white px-2.5 text-[11px] font-medium text-[#15171d] shadow-2xs disabled:opacity-45"
                 >
                   {restartingDaemon ? t('setup.restartingDaemon') : t('setup.restartDaemon')}
-                </Button>
+                </button>
               </div>
             ) : null}
 
@@ -884,30 +893,39 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
               type="button"
               aria-expanded={diagnosticsOpen}
               onClick={() => setDiagnosticsOpen((prev) => !prev)}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="flex w-full cursor-pointer items-center justify-between gap-2 py-0.5 text-[12px] font-medium text-[#3c4556] transition-colors hover:text-[#2864eb]"
             >
               <span className="inline-flex items-center gap-1.5">
                 <Icon
                   icon={diagnosticsOpen ? 'heroicons:chevron-down' : 'heroicons:chevron-right'}
-                  className="h-3.5 w-3.5 shrink-0"
+                  className="h-3.5 w-3.5 shrink-0 text-[#707784]"
                 />
                 <span>{t('setup.diagnosticsToggle')}</span>
               </span>
-              <span className="font-mono text-[11px] tabular-nums text-subtle-foreground">
-                {diagnostics.port ? `:${diagnostics.port}` : t('setup.diagnosticsOwnershipOffline')}
-                {diagnostics.activeMcpClients.length > 0
-                  ? ` · ${diagnostics.activeMcpClients.length} MCP`
-                  : ''}
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-[#707784]">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    diagnostics.port ? 'bg-[#16804d]' : 'bg-amber-500'
+                  }`}
+                />
+                <span>
+                  {diagnostics.port
+                    ? `:${diagnostics.port}`
+                    : t('setup.diagnosticsOwnershipOffline')}
+                  {diagnostics.activeMcpClients.length > 0
+                    ? ` · ${diagnostics.activeMcpClients.length} MCP`
+                    : ''}
+                </span>
               </span>
             </button>
 
             {diagnosticsOpen ? (
-              <div className="mt-2.5 space-y-2 rounded-xl border border-border bg-background/60 p-3 text-[11.5px]">
+              <div className="mt-2.5 space-y-2 border-t border-[#e8ecf4] pt-2.5 text-[11.5px]">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-medium text-foreground">
+                    <div className="flex items-center gap-1.5 font-medium text-[#15171d]">
                       <span>{t('setup.diagnosticsDaemonLabel')}</span>
-                      <span className="rounded-md border border-border bg-surface px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+                      <span className="rounded-[6px] bg-white px-1.5 py-0.5 text-[10.5px] font-medium text-[#5c6577] shadow-2xs">
                         {diagnostics.ownership === 'owned'
                           ? t('setup.diagnosticsOwnershipOwned')
                           : diagnostics.ownership === 'shared'
@@ -917,7 +935,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                               : t('setup.diagnosticsOwnershipOffline')}
                       </span>
                     </div>
-                    <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                    <div className="mt-0.5 font-mono text-[11px] text-[#707784]">
                       {diagnostics.pid ? `PID ${diagnostics.pid}` : '—'}
                       {diagnostics.port ? ` · :${diagnostics.port}` : ''}
                       {diagnostics.version ? ` · v${diagnostics.version}` : ''}
@@ -928,13 +946,11 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                         : ''}
                     </div>
                   </div>
-                  <Button
+                  <button
                     type="button"
-                    variant="default"
-                    size="sm"
                     disabled={isBusy}
-                    className="h-7 shrink-0 px-2.5 text-[11px]"
                     onClick={() => void onRestartDaemon()}
+                    className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-[8px] bg-white px-2.5 text-[11px] font-medium text-[#2b3342] shadow-2xs hover:bg-[#eef3ff] disabled:opacity-45"
                   >
                     <Icon
                       icon="heroicons:arrow-path"
@@ -943,17 +959,17 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                     <span>
                       {restartingDaemon ? t('setup.restartingDaemon') : t('setup.restartDaemon')}
                     </span>
-                  </Button>
+                  </button>
                 </div>
 
-                <div className="border-t border-border pt-2">
-                  <div className="text-[11px] font-medium text-muted-foreground">
+                <div className="border-t border-[#e8ecf4] pt-2">
+                  <div className="text-[11px] font-medium text-[#707784]">
                     {t('setup.diagnosticsActiveClients', {
                       count: diagnostics.activeMcpClients.length,
                     })}
                   </div>
                   {diagnostics.activeMcpClients.length === 0 ? (
-                    <div className="mt-1 text-[11px] text-subtle-foreground">
+                    <div className="mt-1 text-[11px] text-[#8a909b]">
                       {t('setup.diagnosticsNoClients')}
                     </div>
                   ) : (
@@ -961,15 +977,15 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                       {diagnostics.activeMcpClients.map((entry) => (
                         <div
                           key={`${entry.host}:${entry.instanceId}`}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border/80 bg-surface px-2.5 py-1.5 font-mono text-[11px]"
+                          className="flex items-center justify-between gap-2 rounded-[8px] bg-white px-2.5 py-1.5 font-mono text-[11px] shadow-2xs"
                         >
-                          <span className="inline-flex items-center gap-1.5 font-sans font-medium text-foreground">
-                            <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                          <span className="inline-flex items-center gap-1.5 font-sans font-medium text-[#15171d]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#16804d]" />
                             {entry.host === 'codex'
                               ? t('agent.hostCodex')
                               : t('agent.hostAntigravity')}
                           </span>
-                          <span className="truncate text-muted-foreground">
+                          <span className="truncate text-[#707784]">
                             {entry.pid ? `PID ${entry.pid}` : entry.instanceId.slice(0, 8)}
                             {entry.version ? ` · v${entry.version}` : ''}
                           </span>
@@ -983,74 +999,71 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
           </div>
         ) : null}
 
-        {/* Notices / Errors */}
         {installNotice ? (
-          <div className="mt-3 flex items-center gap-2 rounded-lg border border-success/30 bg-success-soft px-3 py-2 text-[12px] text-success">
+          <div className="mt-3 flex items-center gap-2 rounded-[10px] border border-success/30 bg-success-soft px-3 py-2 text-[12px] text-success">
             <Icon icon="heroicons:check-circle" className="h-4 w-4 shrink-0" />
             <span>{installNotice}</span>
           </div>
         ) : null}
 
         {checkError ? (
-          <div className="mt-3 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
+          <div className="mt-3 rounded-[10px] border border-danger/30 bg-danger/10 px-3 py-2 text-[12px] text-danger">
             {checkError}
           </div>
         ) : null}
 
-        {/* Minimal Footer */}
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3.5">
-          <div className="flex items-center gap-1.5">
+        {/* Footer (.vx-foot) */}
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#eef0f5] pt-3.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {state !== 'not-installed' && status?.pluginSourcePath ? (
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
                 disabled={isBusy}
-                className="h-7 px-2 text-[11.5px] text-muted-foreground"
                 onClick={() => void onInstallPlugin(activeHost)}
+                className="h-8 cursor-pointer rounded-[8.5px] px-2.5 text-[12px] font-medium text-[#5c6577] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
               >
                 {isInstallingCurrent
                   ? t('setup.updating')
                   : status.pluginOutdated
                     ? t('setup.updatePlugin')
                     : t('setup.reinstallPlugin')}
-              </Button>
+              </button>
             ) : null}
 
             {activeHost === 'codex' && state !== 'not-installed' && codexStatus?.cliPath ? (
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
                 disabled={isBusy}
-                className="h-7 px-2 text-[11.5px] text-muted-foreground hover:text-danger"
                 onClick={() => void onUninstallPlugin('codex')}
+                className="h-8 cursor-pointer rounded-[8.5px] px-2.5 text-[12px] font-medium text-[#5c6577] transition-colors hover:bg-danger-soft hover:text-danger disabled:opacity-45"
               >
                 {isUninstallingCurrent ? t('setup.uninstalling') : t('setup.uninstallPlugin')}
-              </Button>
+              </button>
             ) : null}
 
             {state === 'connected' || state === 'configured' || state === 'not-installed' ? (
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
                 disabled={isBusy}
-                className="h-7 px-2 text-[11.5px] text-muted-foreground"
                 onClick={() => void onRecheck()}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#f3f5f9] px-3 text-[12px] font-medium text-[#2b3342] transition-colors hover:bg-[#e9edf4] disabled:opacity-45"
               >
                 <Icon
                   icon="heroicons:arrow-path"
                   className={`h-3.5 w-3.5 ${checking ? 'animate-spin' : ''}`}
                 />
                 <span>{checking ? t('setup.checking') : t('setup.recheck')}</span>
-              </Button>
+              </button>
             ) : null}
           </div>
 
-          <Button type="button" variant="default" size="sm" onClick={onClose}>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-8.5 cursor-pointer rounded-[9px] bg-[#15171c] px-4 text-[12.5px] font-medium text-white transition-colors hover:bg-[#2c303a]"
+          >
             {state === 'connected' || state === 'configured' ? t('setup.done') : t('common.close')}
-          </Button>
+          </button>
         </div>
       </div>
     </div>
