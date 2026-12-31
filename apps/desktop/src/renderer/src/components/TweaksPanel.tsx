@@ -52,6 +52,9 @@ const SLIDER_BLUE_CLASSES =
 const SWITCH_BLUE_CLASSES =
   'h-[19px] w-[34px] bg-[#d6dce8] data-[state=checked]:bg-[#2864eb] focus-visible:ring-[#2864eb]/35 [&>span]:h-[15px] [&>span]:w-[15px] [&>span]:data-[state=checked]:translate-x-[15px]';
 
+const STANDALONE_DRAWER_CLASSES =
+  'ae-drawer-in flex h-full w-full flex-col overflow-hidden rounded-[18px] border border-slate-900/[0.075] bg-white text-[#181d27] shadow-[0_14px_36px_-12px_rgba(15,26,48,0.13),0_2px_6px_rgba(15,23,42,0.04)] [.ae-layered-inspector>&]:rounded-none [.ae-layered-inspector>&]:border-0 [.ae-layered-inspector>&]:bg-transparent [.ae-layered-inspector>&]:shadow-none';
+
 const TweakDraftInput: React.FC<{
   value: string;
   unit?: string;
@@ -69,7 +72,7 @@ const TweakDraftInput: React.FC<{
   return (
     <div
       className={cn(
-        'flex h-[31px] items-center rounded-[8.5px] bg-[#eceff6] px-2.5 transition-all hover:bg-[#e5e9f2] focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb]',
+        'flex h-[31px] items-center rounded-[8.5px] bg-[#f3f5f9] px-2.5 transition-all hover:bg-[#eceff5] focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb]',
         className,
       )}
     >
@@ -92,7 +95,7 @@ const TweakDraftInput: React.FC<{
           numeric && 'text-right tabular-nums',
         )}
       />
-      {unit ? <span className="ml-1 shrink-0 text-[10.5px] font-medium text-[#939bab]">{unit}</span> : null}
+      {unit ? <span className="ml-1 shrink-0 text-[11px] font-medium text-[#939bab]">{unit}</span> : null}
     </div>
   );
 };
@@ -114,7 +117,7 @@ const TweakPopoverSelect: React.FC<{
           type="button"
           disabled={disabled}
           aria-label={ariaLabel}
-          className="flex h-[31px] w-full cursor-pointer items-center justify-between gap-2 rounded-[8.5px] bg-[#eceff6] px-2.5 text-[12.5px] text-[#181e29] transition-all hover:bg-[#e5e9f2] data-[state=open]:bg-white data-[state=open]:ring-[1.5px] data-[state=open]:ring-[#2864eb] disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-[31px] w-full cursor-pointer items-center justify-between gap-2 rounded-[8.5px] bg-[#f3f5f9] px-2.5 text-[12.5px] text-[#181e29] transition-all hover:bg-[#eceff5] data-[state=open]:bg-white data-[state=open]:ring-[1.5px] data-[state=open]:ring-[#2864eb] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span className="truncate">{current ? current.label : String(value ?? placeholder)}</span>
           <Icon icon="heroicons:chevron-down" className="h-3.5 w-3.5 shrink-0 text-[#858e9e]" />
@@ -234,7 +237,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
   const ShellTag = embedded ? 'div' : 'aside';
   const shellClasses = embedded
     ? cn('flex min-h-0 flex-1 flex-col overflow-hidden', className)
-    : cn('flex h-full w-[320px] shrink-0 flex-col overflow-hidden bg-gradient-to-b from-[#f8f9fc] to-[#f7f8fb] text-[#181d27]', className);
+    : cn(STANDALONE_DRAWER_CLASSES, className);
 
   return (
     <ShellTag
@@ -242,23 +245,24 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
       onPointerDown={embedded ? undefined : (e) => e.stopPropagation()}
       className={shellClasses}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-900/[0.06] px-[18px] py-3">
-        <div className="flex min-w-0 items-center gap-2">
+      {/* Subheader: 参数微调 + blue 已调 N 项 pill + [全部重置] #f3f5f9 pill */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#eef0f5] px-[18px] py-[11px]">
+        <div className="flex min-w-0 items-center gap-[7px]">
           <span className="text-[13.5px] font-semibold tracking-[-0.01em] text-[#151923]">{t('tweaks.title')}</span>
           {overriddenKeys.length > 0 ? (
-            <span className="rounded-full bg-[#eef3ff] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#2864eb]">
+            <span className="rounded-full bg-[#eef3ff] px-[7.5px] py-[2px] text-[11px] font-semibold tabular-nums text-[#2864eb]">
               {t('tweaks.modifiedCount', { count: overriddenKeys.length })}
             </span>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {onReplay ? (
+          {!embedded && onReplay ? (
             <button
               type="button"
               onClick={onReplay}
               title={t('tweaks.replayTooltip')}
               aria-label={t('canvas.replayAria')}
-              className="inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-[7px] bg-[#eceff6] px-2 text-[11.5px] font-medium text-[#384255] transition-colors hover:bg-[#eef3ff] hover:text-[#2864eb]"
+              className="inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-[7px] bg-[#f3f5f9] px-2 text-[11.5px] font-medium text-[#384255] transition-colors hover:bg-[#eef3ff] hover:text-[#2864eb]"
             >
               <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5" />
               <span>{t('tweaks.replay')}</span>
@@ -269,16 +273,16 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
             disabled={locked || overriddenKeys.length === 0}
             title={t('tweaks.resetAllTooltip')}
             onClick={() => onResetTweaks()}
-            className="inline-flex h-[26px] cursor-pointer items-center rounded-[7px] bg-[#eceff6] px-2 text-[11.5px] font-medium text-[#384255] transition-colors hover:bg-[#eef3ff] hover:text-[#2864eb] disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-[26px] cursor-pointer items-center rounded-[7px] bg-[#f3f5f9] px-2 text-[11.5px] font-medium text-[#384255] transition-colors hover:bg-[#eef3ff] hover:text-[#2864eb] disabled:pointer-events-none disabled:opacity-42"
           >
             {t('tweaks.resetAll')}
           </button>
-          {onClose ? (
+          {!embedded && onClose ? (
             <button
               type="button"
               onClick={onClose}
               aria-label={t('tweaks.closeAria')}
-              className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#eceff5] hover:text-[#151821]"
+              className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821]"
             >
               <Icon icon="heroicons:x-mark" className="h-4 w-4" />
             </button>
@@ -287,7 +291,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
       </div>
 
       {locked ? (
-        <div className="mx-[18px] mt-3 flex shrink-0 items-center gap-1.5 rounded-[9px] bg-[#eef1f7] px-3 py-2 text-[12px] font-medium text-[#5d6677]">
+        <div className="mx-[18px] mt-3 flex shrink-0 items-center gap-1.5 rounded-[9px] bg-[#f5f7fb] px-3 py-2 text-[12px] font-medium text-[#5d6677]">
           <Icon icon="lucide:lock" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
           <span>{t('tweaks.lockedBanner')}</span>
         </div>
@@ -295,7 +299,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
 
       {orderedKeys.length === 0 && deletedConflicts.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-          <div className="mb-2.5 grid h-9 w-9 place-items-center rounded-[10px] bg-[#eceff6] text-[#7a8292]">
+          <div className="mb-2.5 grid h-9 w-9 place-items-center rounded-[10px] bg-[#f3f5f9] text-[#7a8292]">
             <Icon icon="lucide:sliders-horizontal" className="h-4.5 w-4.5" />
           </div>
           <div className="text-[13px] font-semibold text-[#151923]">{t('tweaks.emptyTitle')}</div>
@@ -332,13 +336,8 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
           ) : null}
 
           {groupedDescriptors.map(({ group, items }, groupIdx) => (
-            <section
-              key={group ?? '__default'}
-              className={cn('py-[14px]', groupIdx > 0 && 'border-t border-slate-900/[0.06]')}
-            >
-              {group ? (
-                <div className="mb-2.5 text-[12.5px] font-semibold tracking-[-0.005em] text-[#151923]">{group}</div>
-              ) : null}
+            <section key={group ?? '__default'} className={cn('py-[15px]', groupIdx > 0 && 'border-t border-[#eef0f5]')}>
+              {group ? <div className="mb-[11px] text-[13px] font-semibold tracking-[-0.005em] text-[#151923]">{group}</div> : null}
 
               <div className="flex flex-col gap-3 pl-2.5">
                 {items.map(({ key, label, control, range, options, unit }) => {
@@ -347,17 +346,16 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
                   const formattedDefault = formatTweakDisplayValue(designDefaults[key], unit);
                   const conflict = activeConflictByKey.get(key);
                   const hasIncompatible =
-                    Object.prototype.hasOwnProperty.call(incompatibleOverrides, key) &&
-                    incompatibleOverrides[key] !== undefined;
+                    Object.prototype.hasOwnProperty.call(incompatibleOverrides, key) && incompatibleOverrides[key] !== undefined;
                   const numVal = typeof rawVal === 'number' && Number.isFinite(rawVal) ? rawVal : 0;
-                  const strVal =
-                    typeof rawVal === 'string' ? rawVal : rawVal == null ? '' : formatTweakDisplayValue(rawVal);
+                  const strVal = typeof rawVal === 'string' ? rawVal : rawVal == null ? '' : formatTweakDisplayValue(rawVal);
                   const hexInputVal = toHexColorInputValue(typeof rawVal === 'string' ? rawVal : '');
+                  const isHexString = /^#[0-9a-f]{3,8}$/i.test(strVal.trim());
 
                   return (
                     <div key={key} data-tweak-key={key} className="space-y-1.5">
                       <div className="flex min-h-[20px] items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-1.5">
+                        <div className="flex min-w-0 items-center gap-[5.5px]">
                           {isOverridden ? (
                             <span
                               data-testid={`tweak-override-dot-${key}`}
@@ -365,7 +363,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
                               className="h-[5.5px] w-[5.5px] shrink-0 rounded-full bg-[#2864eb]"
                             />
                           ) : null}
-                          <span className="truncate text-[12px] font-medium text-[#384152]">{label}</span>
+                          <span className="truncate text-[12px] font-medium text-[#525b6d]">{label}</span>
                         </div>
 
                         <div className="flex shrink-0 items-center gap-1.5">
@@ -395,7 +393,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
                       </div>
 
                       {control === 'number' && range ? (
-                        <div className="grid grid-cols-[minmax(0,1fr)_72px] items-center gap-2.5">
+                        <div className="grid grid-cols-[minmax(0,1fr)_68px] items-center gap-[9px]">
                           <Slider
                             className={SLIDER_BLUE_CLASSES}
                             disabled={locked}
@@ -425,12 +423,9 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
                       ) : null}
 
                       {control === 'color' ? (
-                        <div className="flex h-[31px] items-center gap-2 rounded-[8.5px] bg-[#eceff6] px-2 transition-all hover:bg-[#e5e9f2] focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb]">
+                        <div className="flex h-[31px] items-center gap-2 rounded-[8.5px] bg-[#f3f5f9] pr-2.5 pl-[7px] transition-all hover:bg-[#eceff5] focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb]">
                           <label className="relative inline-flex h-[17px] w-[17px] shrink-0 cursor-pointer items-center justify-center">
-                            <span
-                              className="h-[17px] w-[17px] rounded-[4.5px] ring-1 ring-inset ring-slate-900/15"
-                              style={{ backgroundColor: hexInputVal }}
-                            />
+                            <span className="h-[17px] w-[17px] rounded-[4.5px] ring-1 ring-inset ring-slate-900/15" style={{ backgroundColor: hexInputVal }} />
                             <input
                               type="color"
                               disabled={locked}
@@ -443,7 +438,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
                           <div className="min-w-0 flex-1">
                             <TweakDraftInput
                               className="h-[27px] bg-transparent px-0 hover:bg-transparent focus-within:bg-transparent focus-within:ring-0"
-                              value={strVal}
+                              value={isHexString ? strVal.toUpperCase() : strVal}
                               disabled={locked}
                               ariaLabel={label}
                               onCommit={(next) => {
@@ -453,11 +448,12 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
                               }}
                             />
                           </div>
+                          {isHexString ? <span className="shrink-0 text-[11px] font-medium text-[#939bab] select-none">HEX</span> : null}
                         </div>
                       ) : null}
 
                       {control === 'segmented' && options ? (
-                        <div className="flex h-[31px] items-center gap-0.5 rounded-[8.5px] bg-[#eceff6] p-[3px]">
+                        <div className="flex h-[31px] items-center gap-0.5 rounded-[8.5px] bg-[#f1f3f8] p-[3px]">
                           {options.map((opt) => {
                             const active = areTweakValuesEqual(opt.value, rawVal);
                             return (
@@ -515,9 +511,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
                           <button
                             type="button"
                             disabled={locked}
-                            onClick={() =>
-                              onDismissIncompatibleOverride ? onDismissIncompatibleOverride(key) : onResetTweaks([key])
-                            }
+                            onClick={() => (onDismissIncompatibleOverride ? onDismissIncompatibleOverride(key) : onResetTweaks([key]))}
                             aria-label={t('tweaks.dismissIncompatibleAria', { key })}
                             className="shrink-0 cursor-pointer rounded-md bg-white/80 px-2 py-1 text-[11px] font-semibold text-[#384255] hover:bg-white disabled:opacity-45"
                           >
@@ -551,9 +545,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
                               onClick={() => onResolveConflict(conflict.key, 'accept-remote')}
                               className="inline-flex h-6.5 cursor-pointer items-center rounded-[7px] bg-white px-2.5 text-[11px] font-semibold text-[#222b3c] ring-1 ring-inset ring-slate-900/10 hover:text-[#2864eb] disabled:opacity-45"
                             >
-                              {t('tweaks.conflictUseLatest', {
-                                value: formatTweakDisplayValue(conflict.remoteEffectiveValue, unit),
-                              })}
+                              {t('tweaks.conflictUseLatest', { value: formatTweakDisplayValue(conflict.remoteEffectiveValue, unit) })}
                             </button>
                           </div>
                         </div>
@@ -567,7 +559,8 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
         </div>
       )}
 
-      <div className="flex shrink-0 items-center justify-between border-t border-slate-900/[0.06] px-[18px] py-2.5 text-[11.5px]">
+      {/* Bottom Green Status Footer: ✓ 已同步保存至设计稿 · 保留默认值 */}
+      <div className="mt-auto flex shrink-0 items-center justify-between border-t border-[#eef0f5] px-[18px] py-2.5 text-[11.5px]">
         {saveState === 'saving' ? (
           <span className="flex items-center gap-1.5 text-[#687285]">
             <span className="inline-grid animate-spin text-[#2864eb]" aria-hidden="true"><Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5" /></span>
@@ -582,13 +575,12 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
               </button>
             ) : null}
           </div>
-        ) : saveState === 'saved' ? (
-          <span className="flex items-center gap-1.5 font-medium text-[#15803d]">
-            <Icon icon="heroicons:check-circle" className="h-3.5 w-3.5" />
-            <span>{t('tweaks.savedToArtifact')}</span>
-          </span>
         ) : (
-          <span className="text-[#8a93a4]">{t('tweaks.autoSaveHint')}</span>
+          <span className="flex items-center gap-1.5 text-[#15803d]">
+            <Icon icon="lucide:check" className="h-3.5 w-3.5 shrink-0" />
+            <b className="font-semibold">{t('tweaks.savedToArtifact')}</b>
+            <span className="text-[#7a8394]">{t('tweaks.keepDefaultsSuffix')}</span>
+          </span>
         )}
       </div>
     </ShellTag>

@@ -493,7 +493,7 @@ export const FontPicker: React.FC<FontPickerProps> = ({
           aria-label={ariaLabel ?? t('fontPicker.triggerAria')}
           className={
             triggerClassName ??
-            'flex h-[31px] w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[8.5px] bg-[#eceff6] px-2.5 text-left text-[12.5px] text-[#181e29] outline-none transition-all hover:bg-[#e5e9f2] data-[state=open]:bg-white data-[state=open]:ring-[1.5px] data-[state=open]:ring-[#2864eb]'
+            'flex h-[31px] w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[8.5px] bg-[#f3f5f9] px-2.5 text-left text-[12.5px] text-[#181e29] outline-none transition-all hover:bg-[#eceff5] data-[state=open]:bg-white data-[state=open]:ring-[1.5px] data-[state=open]:ring-[#2864eb]'
           }
         >
           <span

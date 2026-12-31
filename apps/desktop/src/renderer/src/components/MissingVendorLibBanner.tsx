@@ -101,7 +101,7 @@ export const MissingVendorLibBanner: React.FC<MissingVendorLibBannerProps> = ({
       aria-label={t('vendorLib.bannerAria')}
       onPointerDown={(e) => e.stopPropagation()}
       className={cn(
-        'pointer-events-auto absolute top-[58px] left-1/2 z-25 flex w-[508px] max-w-[calc(100%-28px)] -translate-x-1/2 flex-col gap-2',
+        'pointer-events-auto absolute top-3.5 left-1/2 z-30 flex w-[540px] max-w-[calc(100%-28px)] -translate-x-1/2 flex-col gap-2',
         className,
       )}
     >
@@ -148,7 +148,19 @@ export const MissingVendorLibBanner: React.FC<MissingVendorLibBannerProps> = ({
                 ) : errorMessage ? (
                   <Icon icon="heroicons:exclamation-triangle" className="h-4 w-4" />
                 ) : (
-                  <Icon icon="heroicons:cube" className="h-4 w-4" />
+                  <svg
+                    viewBox="0 0 20 20"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.65"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m10 2.4 6.6 3.8v7.6L10 17.6l-6.6-3.8V6.2L10 2.4Z" />
+                    <path d="M10 10v7.6M10 10l6.6-3.8M10 10 3.4 6.2" />
+                  </svg>
                 )}
               </div>
 
