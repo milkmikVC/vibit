@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import type { MotionClipOutline } from '@antielement/shared';
 import { useI18n } from '../../i18n';
+import { MotionNoteActions } from './MotionNoteActions';
 import { copyTextToClipboard } from '../sharedWorkbenchTypes';
 import {
   formatMotionClockShort,
@@ -22,6 +23,7 @@ export interface MotionSimpleNotesSidebarProps {
   busy: boolean;
   composerFocusTick: number;
   onSelectPin: (pin: MotionResolvedPinView) => void;
+  onDeleteComment?: (commentId: string) => Promise<void>;
   onToggleResolve: (commentId: string, currentStatus: 'open' | 'resolved') => Promise<void>;
   onAddNoteAtPlayhead: (body: string, clip?: MotionClipOutline | null) => Promise<void>;
   onNotify?: (message: string) => void;
@@ -40,6 +42,7 @@ export const MotionSimpleNotesSidebar: React.FC<MotionSimpleNotesSidebarProps> =
   composerFocusTick,
   onSelectPin,
   onToggleResolve,
+  onDeleteComment,
   onAddNoteAtPlayhead,
   onNotify,
 }) => {
@@ -155,7 +158,6 @@ export const MotionSimpleNotesSidebar: React.FC<MotionSimpleNotesSidebarProps> =
             const isNearTime = Math.abs(currentTimeSec - pin.pinTimeSec) < 0.25;
             const isActive =
               activePinId === pin.commentId || (!activePinId && isNearTime);
-            const isDone = pin.commentStatus === 'resolved';
             const authorLabel = pin.authorName || t('motion.notesAuthorMe');
             const initial = authorLabel.slice(0, 1).toUpperCase();
             const clockStr = formatMotionCommentClock(pin.createdAt);
@@ -192,21 +194,12 @@ export const MotionSimpleNotesSidebar: React.FC<MotionSimpleNotesSidebarProps> =
                     <span className="truncate text-[11px] text-[#8a93a5]">{anchorTag}</span>
                   </div>
 
-                  <button
-                    type="button"
-                    title={isDone ? t('motion.notesReopen') : t('motion.notesMarkResolved')}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void onToggleResolve(pin.commentId, pin.commentStatus);
-                    }}
-                    className={`inline-flex h-[22px] w-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[6.5px] transition-colors ${
-                      isDone
-                        ? 'bg-[#ecfdf5] text-[#059669]'
-                        : 'text-[#8a93a5] hover:bg-[#eef3ff] hover:text-[#2864eb]'
-                    }`}
-                  >
-                    <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
-                  </button>
+                  <MotionNoteActions
+                    pin={pin}
+                    busy={busy}
+                    onToggleResolve={onToggleResolve}
+                    onDeleteComment={onDeleteComment}
+                  />
                 </div>
 
                 <div className="mb-1 flex items-center gap-1.5">

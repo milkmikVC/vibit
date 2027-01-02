@@ -326,6 +326,7 @@ describe('Stage 2 PropertiesDrawer, Linked Color Display, Capsule Toolbar & Note
         artifactId: 'art',
         anchor: { frameId: 'desktop', label: 'Hero CTA', xRatio: 0.4, yRatio: 0.3 },
         body: '把主按钮圆角调到 10px',
+        replies: [{ body: '次按钮也同步', createdAt: '2026-12-31T08:31:00.000Z' }],
         status: 'open',
         createdAt: '2026-12-31T08:30:00.000Z',
         updatedAt: '2026-12-31T08:30:00.000Z',
@@ -347,6 +348,7 @@ describe('Stage 2 PropertiesDrawer, Linked Color Display, Capsule Toolbar & Note
         onSelectComment={vi.fn()}
         onToggleCommentStatus={vi.fn()}
         onDeleteComment={vi.fn()}
+        onReplyOrCreate={vi.fn()}
       />,
       'zh-CN',
     );
@@ -357,6 +359,7 @@ describe('Stage 2 PropertiesDrawer, Linked Color Display, Capsule Toolbar & Note
     expect(html).toContain('已解决');
     expect(html).toContain('复制给 AI');
     expect(html).toContain('Hero CTA');
+    expect(html).toContain('次按钮也同步');
     expect(html).toContain('标为已解决');
     expect(html).toContain('↵ 发送');
     expect(html).toContain('补充批注或修改要求…');

@@ -61,7 +61,7 @@ export interface MotionInspectorPanelProps {
     currentStatus: 'open' | 'resolved',
   ) => Promise<void>;
   onAddNoteAtPlayhead: (body: string, clip?: MotionClipOutline | null) => Promise<void>;
-  onOpenCommentsDrawer?: () => void;
+  onDeleteComment?: (commentId: string) => Promise<void>;
   onNotify?: (message: string) => void;
 }
 
@@ -91,7 +91,7 @@ export const MotionInspectorPanel: React.FC<MotionInspectorPanelProps> = ({
   onSelectPin,
   onToggleResolveComment,
   onAddNoteAtPlayhead,
-  onOpenCommentsDrawer,
+  onDeleteComment,
   onNotify,
 }) => {
   const { t } = useI18n();
@@ -115,7 +115,7 @@ export const MotionInspectorPanel: React.FC<MotionInspectorPanelProps> = ({
         onSelectPin={onSelectPin}
         onToggleResolve={onToggleResolveComment}
         onAddNoteAtPlayhead={onAddNoteAtPlayhead}
-        onOpenCommentsDrawer={onOpenCommentsDrawer}
+        onDeleteComment={onDeleteComment}
         onNotify={onNotify}
       />
     );

@@ -163,7 +163,7 @@ interface ArtifactViewportProps {
   onPageFontsChange?: (families: string[]) => void;
   onOpenFullWindow: (frame: CanvasFrameInfo) => void;
   onExportArtboard: (format: ExportFormat, frameId: string) => Promise<void>;
-  onCreateComment: (anchor: CommentAnchor, body: string) => Promise<void>;
+  onCreateComment: (anchor: CommentAnchor, body: string) => Promise<boolean>;
 }
 
 export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
@@ -794,7 +794,7 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
     }
     setSubmitting(true);
     try {
-      await onCreateComment(draft.anchor, commentText.trim());
+      if (!(await onCreateComment(draft.anchor, commentText.trim()))) return;
       setDraft(null);
       setCommentText('');
     } finally {

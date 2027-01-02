@@ -20,7 +20,7 @@ export interface MotionRightInspectorAsideProps {
   onSeek: (targetSec: number) => void;
   onSelectPin: (pin: MotionResolvedPinView) => void;
   onAddNoteAtPlayhead: (body: string, clip?: MotionClipOutline | null) => Promise<void>;
-  onOpenCommentsDrawer?: () => void;
+  onDeleteComment?: (commentId: string) => Promise<void>;
   onNotify?: (message: string) => void;
 }
 
@@ -33,7 +33,7 @@ export const MotionRightInspectorAside: React.FC<MotionRightInspectorAsideProps>
   onSeek,
   onSelectPin,
   onAddNoteAtPlayhead,
-  onOpenCommentsDrawer,
+  onDeleteComment,
   onNotify,
 }) => {
   const { t } = useI18n();
@@ -54,6 +54,7 @@ export const MotionRightInspectorAside: React.FC<MotionRightInspectorAsideProps>
           composerFocusTick={ctrl.composerFocusTick}
           onSelectPin={onSelectPin}
           onToggleResolve={ctrl.toggleCommentResolved}
+          onDeleteComment={onDeleteComment}
           onAddNoteAtPlayhead={onAddNoteAtPlayhead}
           onNotify={onNotify}
         />
@@ -227,7 +228,7 @@ export const MotionRightInspectorAside: React.FC<MotionRightInspectorAsideProps>
               onSelectPin={onSelectPin}
               onToggleResolveComment={ctrl.toggleCommentResolved}
               onAddNoteAtPlayhead={onAddNoteAtPlayhead}
-              onOpenCommentsDrawer={onOpenCommentsDrawer}
+              onDeleteComment={onDeleteComment}
               onNotify={onNotify}
             />
           )}

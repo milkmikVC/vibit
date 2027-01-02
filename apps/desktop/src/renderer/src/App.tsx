@@ -17,6 +17,7 @@ import type {
   ArtifactMeta,
   CommentAnchor,
   CommentItem,
+  UpdateCommentInput,
   DaemonDiagnostics,
   DaemonInfo,
   DaemonWsEvent,
@@ -2232,16 +2233,16 @@ export const App: React.FC = () => {
   const handleCreateComment = useCallback(
     async (anchor: CommentAnchor, body: string) => {
       if (!client || !selectedProjectId || !selectedArtifactId) {
-        return;
+        return false;
       }
       if (artifactDetail?.meta.locked) {
         showCanvasNotice(t('canvas.noticeCommentArtifactLocked'));
-        return;
+        return false;
       }
       const frameId = anchor.frameId?.trim();
       if (frameId && artifactDetail?.locks?.frames.includes(frameId)) {
         showCanvasNotice(t('canvas.noticeCommentPageLocked', { frameId }));
-        return;
+        return false;
       }
       if (
         frameId &&
@@ -2253,7 +2254,7 @@ export const App: React.FC = () => {
         )
       ) {
         showCanvasNotice(t('canvas.noticeCommentElementLocked'));
-        return;
+        return false;
       }
       try {
         const res = await client.createComment(selectedProjectId, selectedArtifactId, { anchor, body });
@@ -2273,10 +2274,11 @@ export const App: React.FC = () => {
         setHighlightedCommentId(res.comment.id);
         setPropertiesOpen(false);
         setNotesOpen(true);
+        return true;
       } catch (err) {
         console.error('Failed to create comment:', err);
         setDialogError(sanitizeErrorForUser(err, 'comment', localeRef.current));
-        throw err;
+        return false;
       }
     },
     [
@@ -2290,33 +2292,30 @@ export const App: React.FC = () => {
     ],
   );
 
-  const handleToggleCommentStatus = async (comment: CommentItem) => {
-    if (!client || !selectedProjectId || !selectedArtifactId) {
-      return;
-    }
+  const handleUpdateComment = async (commentId: string, patch: UpdateCommentInput) => {
+    if (!client || !selectedProjectId || !selectedArtifactId) return false;
     try {
-      const nextStatus = comment.status === 'resolved' ? 'open' : 'resolved';
-      const res = await client.updateComment(selectedProjectId, selectedArtifactId, comment.id, {
-        status: nextStatus,
-      });
+      const { comment } = await client.updateComment(selectedProjectId, selectedArtifactId, commentId, patch);
       setArtifactDetail((prev) =>
         prev
-          ? {
-              ...prev,
-              comments: prev.comments.map((c) => (c.id === res.comment.id ? res.comment : c)),
-            }
+          ? { ...prev, comments: prev.comments.map((c) => (c.id === comment.id ? comment : c)) }
           : prev,
       );
-      if (
-        highlightedCommentId === comment.id &&
-        ((nextStatus === 'resolved' && !showResolvedComments) ||
-          (nextStatus === 'open' && !showOpenComments))
-      ) {
-        setHighlightedCommentId(null);
-      }
+      return true;
     } catch (err) {
-      console.error('Failed to update comment status:', err);
       setDialogError(sanitizeErrorForUser(err, 'comment', locale));
+      return false;
+    }
+  };
+
+  const handleToggleCommentStatus = async (comment: CommentItem) => {
+    const status = comment.status === 'resolved' ? 'open' : 'resolved';
+    if (!(await handleUpdateComment(comment.id, { status }))) return;
+    if (
+      highlightedCommentId === comment.id &&
+      (status === 'resolved' ? !showResolvedComments : !showOpenComments)
+    ) {
+      setHighlightedCommentId(null);
     }
   };
 
@@ -4310,6 +4309,7 @@ export const App: React.FC = () => {
   const renderNotesDrawer = () =>
     artifactDetail && currentProject ? (
       <NotesDrawer
+        key={tabState.activeTab}
         projectId={currentProject.id}
         projectName={currentProject.name}
         artifactId={artifactDetail.meta.id}
@@ -4328,8 +4328,10 @@ export const App: React.FC = () => {
         }}
         onToggleCommentStatus={handleToggleCommentStatus}
         onDeleteComment={handleDeleteComment}
-        onReplyOrCreate={
-          artifactDetail.comments.length === 0 ? ({ anchor, body }) => handleCreateComment(anchor, body) : undefined
+        onReplyOrCreate={(target, body) =>
+          target
+            ? handleUpdateComment(target.id, { replyBody: body })
+            : handleCreateComment({ xRatio: 0.5, yRatio: 0.5 }, body)
         }
       />
     ) : null;
@@ -4555,6 +4557,7 @@ export const App: React.FC = () => {
                     onInvokeDomainOp={handleInvokeWorkbenchDomainOp}
                     onToggleItemLock={handleToggleWorkbenchItemLock}
                     onCreateItemComment={handleCreateWorkbenchItemComment}
+                    onDeleteComment={handleDeleteComment}
                     onOpenCommentsDrawer={() => {
                       if (activeArtifactKind === 'motion') return;
                       setPropertiesOpen(false);

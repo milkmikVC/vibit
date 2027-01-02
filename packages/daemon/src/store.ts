@@ -1814,6 +1814,50 @@ export async function listComments(
   });
 }
 
+async function checkCommentTarget(
+  manifest: ProjectManifest,
+  meta: ArtifactMeta,
+  anchor: CommentItem['anchor'],
+  homeDir?: string,
+) {
+  if (isDesignSystemArtifactLocked(manifest, meta)) {
+    throw new StoreError(423, 'Artifact is locked. Unlock it to add comments.');
+  }
+  const locks = await readArtifactLocks(manifest.id, meta.id, homeDir);
+  const anchorFrame = anchor.frameId?.trim();
+  if (anchorFrame && locks.frames.includes(anchorFrame)) {
+    throw new StoreError(
+      423,
+      `Frame "${anchorFrame}" is locked. Unlock it to add comments.`,
+    );
+  }
+  if (anchorFrame) {
+    const matchedLockedEl = locks.elements.find(
+      (le) =>
+        le.frameId === anchorFrame &&
+        ((le.dcId && anchor.dcId && le.dcId === anchor.dcId) ||
+          (le.selector && anchor.selector && le.selector === anchor.selector)),
+    );
+    if (matchedLockedEl) {
+      throw new StoreError(
+        423,
+        `Element "${matchedLockedEl.label ?? matchedLockedEl.selector}" is locked. Unlock it to add comments.`,
+      );
+    }
+  }
+  const anchorItemKey =
+    typeof anchor.itemKey === 'string' && anchor.itemKey.trim()
+      ? anchor.itemKey.trim()
+      : undefined;
+  if (anchorItemKey && locks.items?.includes(anchorItemKey)) {
+    throw new StoreError(
+      423,
+      `Item "${anchor.label?.trim() || anchorItemKey}" is locked. Unlock it to add comments.`,
+    );
+  }
+  return anchorItemKey;
+}
+
 export async function createComment(
   projectId: string,
   artifactId: string,
@@ -1856,41 +1900,7 @@ export async function createComment(
       throw new StoreError(404, `Artifact "${artifactId}" not found in project "${projectId}".`);
     }
     assertArtifactNotArchived(meta, 'add comments');
-    if (isDesignSystemArtifactLocked(manifest, meta)) {
-      throw new StoreError(423, 'Artifact is locked. Unlock it to add comments.');
-    }
-    const locks = await readArtifactLocks(projectId, artifactId, homeDir);
-    const anchorFrame = input.anchor.frameId?.trim();
-    if (anchorFrame && locks.frames.includes(anchorFrame)) {
-      throw new StoreError(
-        423,
-        `Frame "${anchorFrame}" is locked. Unlock it to add comments.`,
-      );
-    }
-    if (anchorFrame) {
-      const matchedLockedEl = locks.elements.find(
-        (le) =>
-          le.frameId === anchorFrame &&
-          ((le.dcId && input.anchor.dcId && le.dcId === input.anchor.dcId) ||
-            (le.selector && input.anchor.selector && le.selector === input.anchor.selector)),
-      );
-      if (matchedLockedEl) {
-        throw new StoreError(
-          423,
-          `Element "${matchedLockedEl.label ?? matchedLockedEl.selector}" is locked. Unlock it to add comments.`,
-        );
-      }
-    }
-    const anchorItemKey =
-      typeof input.anchor.itemKey === 'string' && input.anchor.itemKey.trim()
-        ? input.anchor.itemKey.trim()
-        : undefined;
-    if (anchorItemKey && locks.items?.includes(anchorItemKey)) {
-      throw new StoreError(
-        423,
-        `Item "${input.anchor.label?.trim() || anchorItemKey}" is locked. Unlock it to add comments.`,
-      );
-    }
+    const anchorItemKey = await checkCommentTarget(manifest, meta, input.anchor, homeDir);
 
     const comments = await readArtifactComments(projectId, artifactId, homeDir);
     const now = new Date().toISOString();
@@ -1968,7 +1978,15 @@ export async function updateComment(
       target.body = input.body.trim();
     }
 
-    target.updatedAt = new Date().toISOString();
+    const now = new Date().toISOString();
+    if (input.replyBody !== undefined) {
+      if (typeof input.replyBody !== 'string' || !input.replyBody.trim()) {
+        throw new StoreError(400, 'Reply body cannot be empty.');
+      }
+      await checkCommentTarget(manifest, meta, target.anchor, homeDir);
+      (target.replies ??= []).push({ body: input.replyBody.trim(), createdAt: now });
+    }
+    target.updatedAt = now;
     await writeArtifactComments(projectId, artifactId, comments, homeDir);
     return { comment: target, comments };
   });

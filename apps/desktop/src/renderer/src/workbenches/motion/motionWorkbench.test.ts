@@ -31,6 +31,8 @@ import {
   getWorkbenchDescriptor,
 } from '../registry';
 import type { CustomWorkbenchProps } from '../types';
+import { MotionNotesPanel } from './MotionNotesPanel';
+import { getCaptionPreview } from './motionStudioAdapters';
 import { MotionStageTransportBar } from './MotionStageTransportBar';
 import {
   MotionApiError,
@@ -1853,6 +1855,27 @@ describe('Dual-Mode [Simple | Advanced] Motion Video Workbench Architecture', ()
     expect(proHeaderHtml).toContain('Copy /motion-video Prompt');
   });
 
+  it('shows imported captions once and hides only the managed preview when CC is off', () => {
+    const state = {
+      files: ['compositions/vibit-captions.html'],
+      preparedPreviewHtml: '<html><head></head><body><div data-vibit-managed-captions="1"></div></body></html>',
+    };
+    const original = state.preparedPreviewHtml;
+    const off = getCaptionPreview(state, false);
+    expect(off.hasMountedCaptionsComp).toBe(true);
+    expect(off.preparedPreviewHtml).toContain('[data-vibit-managed-captions="1"]{display:none!important}');
+    expect(getCaptionPreview(state, true)).toEqual({
+      preparedPreviewHtml: original, hasMountedCaptionsComp: true,
+    });
+
+    const unmounted = { ...state, preparedPreviewHtml: '<html><head></head><body></body></html>' };
+    expect(getCaptionPreview(unmounted, true).hasMountedCaptionsComp).toBe(false);
+    const custom = { ...unmounted, files: ['compositions/captions.html'] };
+    expect(getCaptionPreview(custom, false)).toEqual({
+      preparedPreviewHtml: custom.preparedPreviewHtml, hasMountedCaptionsComp: true,
+    });
+  });
+
   it('renders Simple Mode floating player card, numbered pins, notes sidebar, and AI review export', () => {
     expect(formatMotionClockShort(3.4)).toBe('00:03');
     expect(formatMotionClockFrames(3.4, 30)).toBe('00:03:12');
@@ -1949,6 +1972,7 @@ describe('Dual-Mode [Simple | Advanced] Motion Video Workbench Architecture', ()
         composerFocusTick: 0,
         onSelectPin: () => {},
         onToggleResolve: async () => {},
+        onDeleteComment: async () => {},
         onAddNoteAtPlayhead: async () => {},
       }),
     );
@@ -1957,6 +1981,23 @@ describe('Dual-Mode [Simple | Advanced] Motion Video Workbench Architecture', ()
     expect(sidebarHtml).toContain('Copy for AI');
     expect(sidebarHtml).toContain('Frame 00:03');
     expect(sidebarHtml).toContain('Align headline entrance with ribbon peak');
+
+    const advancedHtml = renderWithProviders(
+      React.createElement(MotionNotesPanel, {
+        selectedClip: null,
+        pins: samplePins,
+        currentTimeSec: 3.4,
+        fps: 30,
+        busy: false,
+        onSeek: () => {},
+        onToggleResolve: async () => {},
+        onDeleteComment: async () => {},
+        onAddNoteAtPlayhead: async () => {},
+      }),
+    );
+    for (const panel of [sidebarHtml, advancedHtml]) {
+      expect(panel).toContain('aria-label="Delete comment"');
+    }
 
     const aiPrompt = formatMotionNotesForAi({
       title: 'vibit Launch Film',

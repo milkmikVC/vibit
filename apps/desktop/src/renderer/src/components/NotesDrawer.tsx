@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
-import type { ArtifactKind, CommentAnchor, CommentItem } from '@antielement/shared';
+import { commentThreadText } from '@antielement/shared/i18n';
+import type { ArtifactKind, CommentItem } from '@antielement/shared';
 import { useI18n } from '../i18n';
 import {
   extractMotionNoteDisplay,
@@ -24,17 +25,7 @@ export interface NotesDrawerProps {
   onSelectComment: (comment: CommentItem) => void;
   onToggleCommentStatus: (comment: CommentItem) => Promise<void>;
   onDeleteComment: (commentId: string) => Promise<void>;
-  onReplyOrCreate?: (input: {
-    targetComment: CommentItem | null;
-    anchor: CommentAnchor;
-    body: string;
-  }) => Promise<void> | void;
-}
-
-interface LocalFollowUpReply {
-  id: string;
-  body: string;
-  timeLabel: string;
+  onReplyOrCreate: (target: CommentItem | null, body: string) => Promise<boolean>;
 }
 
 const DRAWER_CARD_CLASSES =
@@ -129,7 +120,6 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [draftReply, setDraftReply] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
-  const [localReplies, setLocalReplies] = useState<Record<string, LocalFollowUpReply[]>>({});
 
   const indexedComments = useMemo(
     () => comments.map((comment, idx) => ({ comment, displayIndex: idx + 1 })),
@@ -178,10 +168,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
   const handleCopyPromptForAi = async () => {
     if (openComments.length === 0) return;
     const lines = openComments.map((c, idx) => {
-      const followUps = localReplies[c.id] ?? [];
-      const followUpSuffix =
-        followUps.length > 0 ? ` (Follow-up: ${followUps.map((r) => r.body).join(' / ')})` : '';
-      return `${idx + 1}. [project="${projectId}" artifact="${artifactId}" ${formatCommentAnchorForPrompt(c)} commentId="${c.id}"]: ${c.body}${followUpSuffix}`;
+      return `${idx + 1}. [project="${projectId}" artifact="${artifactId}" ${formatCommentAnchorForPrompt(c)} commentId="${c.id}"]: ${commentThreadText(c)}`;
     });
     const isMotionPrompt =
       artifactKind === 'motion' || openComments.some((c) => Boolean(c.anchor.motion));
@@ -200,34 +187,11 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
     e?.preventDefault();
     const trimmed = draftReply.trim();
     if (!trimmed || sendingReply) return;
-    const targetComment = activeThreadEntry?.comment ?? null;
-    const anchor: CommentAnchor = targetComment?.anchor ?? { xRatio: 0.5, yRatio: 0.5 };
-
     setSendingReply(true);
     try {
-      if (onReplyOrCreate) {
-        await onReplyOrCreate({ targetComment, anchor, body: trimmed });
-      } else if (targetComment) {
-        const timeLabel = formatShortTime(new Date().toISOString());
-        setLocalReplies((prev) => ({
-          ...prev,
-          [targetComment.id]: [
-            ...(prev[targetComment.id] ?? []),
-            { id: `rep-${Date.now()}`, body: trimmed, timeLabel },
-          ],
-        }));
-      } else {
-        const header = t('notes.copyPromptHeader', { projectName, projectId, artifactId });
-        if (
-          await writeClipboardSafe(
-            `${header}\n\n1. [project="${projectId}" artifact="${artifactId}"]: ${trimmed}`,
-          )
-        ) {
-          setCopiedPrompt(true);
-          window.setTimeout(() => setCopiedPrompt(false), 2200);
-        }
+      if (await onReplyOrCreate(activeThreadEntry?.comment ?? null, trimmed)) {
+        setDraftReply('');
       }
-      setDraftReply('');
     } finally {
       setSendingReply(false);
     }
@@ -370,7 +334,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
             const anchorParts = formatCommentAnchorParts(comment);
             const motionInfo = extractMotionNoteDisplay(comment);
             const timeLabel = formatShortTime(comment.createdAt);
-            const replies = localReplies[comment.id] ?? [];
+            const replies = comment.replies ?? [];
             const statusActionLabel = isResolved ? t('notes.reopen') : t('notes.resolve');
 
             return (
@@ -493,13 +457,13 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
 
                   {replies.length > 0 ? (
                     <div className="mt-2 space-y-1.5 border-l-2 border-[#dfe5f1] pl-2.5">
-                      {replies.map((rep) => (
-                        <div key={rep.id}>
+                      {replies.map((rep, index) => (
+                        <div key={index}>
                           <div className="flex items-center gap-1.5 text-[11.5px]">
                             <b className="font-semibold text-[#485266]">{youLabel}</b>
-                            {rep.timeLabel ? (
+                            {rep.createdAt ? (
                               <span className="text-[11px] tabular-nums text-[#959eae]">
-                                {rep.timeLabel}
+                                {formatShortTime(rep.createdAt)}
                               </span>
                             ) : null}
                           </div>
@@ -542,6 +506,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
             type="text"
             maxLength={320}
             value={draftReply}
+            readOnly={sendingReply}
             onChange={(e) => setDraftReply(e.target.value)}
             placeholder={t('notes.replyPlaceholder')}
             aria-label={t('notes.replyPlaceholder')}

@@ -9,6 +9,7 @@ import { MotionRightInspectorAside } from './MotionRightInspectorAside';
 import { MotionSimplePlayer } from './MotionSimplePlayer';
 import { MotionStage } from './MotionStage';
 import { MotionTimeline } from './MotionTimeline';
+import { getCaptionPreview } from './motionStudioAdapters';
 import { ToolchainInstallDialog } from './ToolchainInstallDialog';
 import {
   buildSpatiotemporalCommentAnchor,
@@ -35,7 +36,7 @@ const DOT_GRID_STYLE: React.CSSProperties = {
 };
 
 export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
-  const { project, detail, onCreateItemComment, onOpenCommentsDrawer, onNotify } = props;
+  const { project, detail, onCreateItemComment, onDeleteComment, onNotify } = props;
   const { t } = useI18n();
   const mediaInputRef = useRef<HTMLInputElement | null>(null);
   const stageHandleRef = useRef<MotionStageHandle | null>(null);
@@ -49,9 +50,9 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
     [ctrl.pins],
   );
 
-  const hasMountedCaptionsComp = useMemo(
-    () => Boolean(ctrl.motionState?.files.some((f) => f.endsWith('compositions/captions.html'))),
-    [ctrl.motionState?.files],
+  const { preparedPreviewHtml, hasMountedCaptionsComp } = useMemo(
+    () => getCaptionPreview(ctrl.motionState, ctrl.showCaptions),
+    [ctrl.motionState, ctrl.showCaptions],
   );
 
   const handleCopyPrompt = async () => {
@@ -285,7 +286,7 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
               mode={ctrl.workbenchMode}
               hideEmbeddedTransport
               stageHandleRef={stageHandleRef}
-              preparedPreviewHtml={ctrl.motionState?.preparedPreviewHtml ?? ''}
+              preparedPreviewHtml={preparedPreviewHtml}
               runtimeUrl={ctrl.apiClient.getRuntimeScriptUrl()}
               compositionId={ctrl.activeComposition?.compositionId ?? 'root'}
               width={ctrl.widthVal}
@@ -526,7 +527,7 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
             onSeek={handleSeek}
             onSelectPin={handleSelectPin}
             onAddNoteAtPlayhead={handleAddNoteAtPlayhead}
-            onOpenCommentsDrawer={onOpenCommentsDrawer}
+            onDeleteComment={onDeleteComment}
             onNotify={onNotify}
           />
         </div>

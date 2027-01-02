@@ -1,6 +1,6 @@
 import { App, applyDocumentTheme, applyHostStyleVariables } from '@modelcontextprotocol/ext-apps';
 import type { AiHostId, ArtifactMeta, CommentItem, ProjectManifest, ProjectSnapshot } from '@antielement/shared';
-import { resolveLocale, type SupportedLocale } from '@antielement/shared/i18n';
+import { commentThreadText, resolveLocale, type SupportedLocale } from '@antielement/shared/i18n';
 import { APP_VERSION } from '@antielement/shared/version';
 import {
   buildCommentsPrompt, createPaneTranslator, formatArtifactKindLabel,
@@ -707,7 +707,7 @@ function clearAndRender(): void {
 
       const body = document.createElement('p');
       body.className = 'comment-body';
-      body.textContent = c.body;
+      body.textContent = commentThreadText(c);
 
       const toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';

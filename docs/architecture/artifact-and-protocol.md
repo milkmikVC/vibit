@@ -167,6 +167,7 @@
     - `artifactId`：所属 Artifact ID
     - `anchor`：`{ kind?: 'element' | 'glyph' | 'icon' | 'swatch' | 'logo-variant', frameId?: string, dcId?: string, selector?: string, itemKey?: string, variantKey?: string, label?: string, xRatio: number, yRatio: number }`（非画布工作台条目锚点默认 `xRatio: 0.5, yRatio: 0.5`）
     - `body`：用户修改意见文本
+    - 可选的 `replies` 按提交顺序保存 `{ body, createdAt }`。通过批注 PATCH 的 `replyBody` 追加回复，沿用新建批注的锁校验。回复保留原文、锚点和解决状态，随原批注一起删除。
     - `status`：`open` | `resolved`
     - `createdAt` / `updatedAt`：时间戳
 - **待处理队列与多宿主回传闭环**：桌面端（HTML 画布或 `Icon/Font/Palette/Logo/Motion` 原生工作台）提交的批注写入 `artifacts/<id>/comments.json`，桌面端多标签切换实时同步 `PUT /api/studio/context`；MCP App 侧栏按产物 `kind` 渲染 7 类本地化类型徽章与多态锚点摘要，支持一键回传对话或通过 `/design-comments`（Codex `$design-comments`）自动定位并执行多态局部更新。

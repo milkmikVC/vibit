@@ -87,6 +87,7 @@ export interface CustomWorkbenchProps {
     body: string,
   ) => Promise<void>;
   onOpenCommentsDrawer?: () => void;
+  onDeleteComment?: (commentId: string) => Promise<void>;
   onNotify?: (message: string) => void;
   onRegisterSelfMutation?: (mutationId: string) => void;
 }

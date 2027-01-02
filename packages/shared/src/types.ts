@@ -284,6 +284,7 @@ export interface CommentItem {
   artifactId: string;
   anchor: CommentAnchor;
   body: string;
+  replies?: { body: string; createdAt: string }[];
   status: 'open' | 'resolved';
   createdAt: string;
   updatedAt: string;
@@ -798,6 +799,7 @@ export interface CreateCommentInput {
 }
 
 export interface UpdateCommentInput {
+  replyBody?: string;
   status?: 'open' | 'resolved';
   body?: string;
 }
