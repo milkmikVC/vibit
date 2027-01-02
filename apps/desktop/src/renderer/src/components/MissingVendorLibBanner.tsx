@@ -143,10 +143,10 @@ export const MissingVendorLibBanner: React.FC<MissingVendorLibBannerProps> = ({
               >
                 {isDownloading ? (
                   <span className="inline-grid animate-spin" aria-hidden="true">
-                    <Icon icon="heroicons:arrow-path" className="h-4 w-4" />
+                    <Icon icon="vibit-solid:refresh" className="h-4 w-4" />
                   </span>
                 ) : errorMessage ? (
-                  <Icon icon="heroicons:exclamation-triangle" className="h-4 w-4" />
+                  <Icon icon="vibit-solid:warning" className="h-4 w-4" />
                 ) : (
                   <svg
                     viewBox="0 0 20 20"
@@ -231,7 +231,7 @@ export const MissingVendorLibBanner: React.FC<MissingVendorLibBannerProps> = ({
                   aria-label={t('vendorLib.dismissAria', { name: displayName })}
                   className="inline-grid h-[25px] w-[25px] cursor-pointer place-items-center rounded-[7px] text-[#858e9e] transition-colors hover:bg-[#f2f4f8] hover:text-[#151923]"
                 >
-                  <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
+                  <Icon icon="vibit-solid:close" className="h-3.5 w-3.5" />
                 </button>
               ) : null}
             </div>

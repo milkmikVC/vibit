@@ -115,7 +115,7 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
             onClick={onClose}
             className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#f3f5f9] px-2.5 text-[12px] font-medium text-[#273042] transition-colors hover:bg-[#e9edf5] hover:text-[#2864eb]"
           >
-            <Icon icon="heroicons:arrow-left" className="h-3.5 w-3.5" />
+            <Icon icon="vibit-solid:chevron-left" className="h-3.5 w-3.5" />
             <span>{t('dsViewer.canvas')}</span>
           </button>
           <span className="text-[#c0c5ce]">/</span>
@@ -132,7 +132,7 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
               onClick={() => onJumpToFrame(doc.frameId!)}
               className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#eef3ff] px-2.5 text-[12px] font-medium text-[#2864eb] transition-colors hover:bg-[#e1ebff]"
             >
-              <Icon icon="heroicons:squares-2x2" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:grid" className="h-3.5 w-3.5" />
               <span>{t('dsViewer.viewOnCanvas')}</span>
             </button>
           ) : null}
@@ -143,14 +143,14 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
               onClick={() => setSvgSourceMode((v) => !v)}
               className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#f3f5f9] px-2.5 text-[12px] font-medium text-[#273042] transition-colors hover:bg-[#e9edf5]"
             >
-              <Icon icon="lucide:code-2" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:code" className="h-3.5 w-3.5" />
               <span>{svgSourceMode ? t('dsViewer.previewSvg') : t('dsViewer.viewSource')}</span>
             </button>
           ) : null}
 
           {doc.isProjectDesignMd && locked && !doc.loading && !doc.error ? (
             <div className="inline-flex h-[30px] items-center gap-1.5 rounded-[8.5px] bg-[#e8f0ff] px-2.5 text-[11.5px] font-medium text-[#2864eb]">
-              <Icon icon="lucide:lock" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:lock" className="h-3.5 w-3.5" />
               <span>{t('common.locked')}</span>
               {onUnlock ? (
                 <button
@@ -212,7 +212,7 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
               }`}
             >
               <Icon
-                icon={copied ? 'heroicons:check' : 'heroicons:clipboard'}
+                icon={copied ? 'vibit-solid:check' : 'vibit-solid:copy'}
                 className="h-3.5 w-3.5"
               />
               <span>{copied ? t('common.copied') : t('common.copy')}</span>
@@ -236,7 +236,7 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
 
       {saveSuccess ? (
         <div className="flex items-center gap-2 border-b border-[#d1fae5] bg-[#ecfdf5] px-5 py-2 text-[12px] font-medium text-[#15803d]">
-          <Icon icon="heroicons:check-circle" className="h-4 w-4" />
+          <Icon icon="vibit-solid:success" className="h-4 w-4" />
           <span>{t('dsViewer.savedDesignMd')}</span>
         </div>
       ) : null}
@@ -288,11 +288,11 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
                       className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-[12px] font-medium text-[#5c6577] hover:text-[#151923]"
                     >
                       <span className="inline-flex items-center gap-2">
-                        <Icon icon="lucide:braces" className="h-3.5 w-3.5 text-[#2864eb]" />
+                        <Icon icon="vibit-solid:braces" className="h-3.5 w-3.5 text-[#2864eb]" />
                         <span>{t('dsViewer.frontMatterTitle')}</span>
                       </span>
                       <Icon
-                        icon={frontMatterOpen ? 'heroicons:chevron-up' : 'heroicons:chevron-down'}
+                        icon={frontMatterOpen ? 'vibit-solid:chevron-up' : 'vibit-solid:chevron-down'}
                         className="h-3.5 w-3.5"
                       />
                     </button>

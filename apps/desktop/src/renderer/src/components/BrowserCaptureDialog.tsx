@@ -206,13 +206,13 @@ export const BrowserCaptureDialog: React.FC<BrowserCaptureDialogProps> = ({
             onClick={onClose}
             className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </button>
         </div>
 
         {/* URL Input Bar (#f3f5f9) */}
         <label className="mt-4 flex h-10 items-center gap-2.5 rounded-[12px] bg-[#f3f5f9] px-3.5 transition-all focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb]">
-          <Icon icon="lucide:link-2" className="h-4 w-4 shrink-0 text-[#6c7585]" />
+          <Icon icon="vibit-solid:link" className="h-4 w-4 shrink-0 text-[#6c7585]" />
           <input
             type="url"
             value={urlInput}
@@ -228,7 +228,7 @@ export const BrowserCaptureDialog: React.FC<BrowserCaptureDialogProps> = ({
             className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#5c6577] transition-colors hover:bg-black/[0.06] hover:text-[#15171d]"
           >
             <Icon
-              icon="heroicons:arrow-path"
+              icon="vibit-solid:refresh"
               className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`}
             />
           </button>
@@ -244,12 +244,12 @@ export const BrowserCaptureDialog: React.FC<BrowserCaptureDialogProps> = ({
               [
                 {
                   id: 'desktop' as const,
-                  icon: 'lucide:monitor',
+                  icon: 'vibit-solid:desktop',
                   label: isZh ? '桌面端' : 'Desktop',
                 },
                 {
                   id: 'mobile' as const,
-                  icon: 'lucide:smartphone',
+                  icon: 'vibit-solid:phone',
                   label: isZh ? '移动端' : 'Mobile',
                 },
               ] as const
@@ -445,7 +445,7 @@ export const BrowserCaptureDialog: React.FC<BrowserCaptureDialogProps> = ({
                       className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] bg-[#f3f5f9] px-2 py-1 text-[11px] font-medium text-[#3c4556] hover:text-[#15171d] disabled:opacity-50"
                     >
                       <Icon
-                        icon={copiedId === 'ext-dir' ? 'heroicons:check' : 'lucide:copy'}
+                        icon={copiedId === 'ext-dir' ? 'vibit-solid:check' : 'vibit-solid:copy'}
                         className="h-3 w-3"
                       />
                       <span>
@@ -461,7 +461,7 @@ export const BrowserCaptureDialog: React.FC<BrowserCaptureDialogProps> = ({
                         onClick={() => void handleOpenExtensionDir()}
                         className="inline-flex cursor-pointer items-center gap-1 rounded-[6px] bg-[#eef3ff] px-2 py-1 text-[11px] font-medium text-[#2864eb] hover:opacity-85 disabled:opacity-50"
                       >
-                        <Icon icon="lucide:folder-open" className="h-3 w-3" />
+                        <Icon icon="vibit-solid:folder-open" className="h-3 w-3" />
                         <span>
                           {extOpening
                             ? t('captureDialog.extOpening')
@@ -489,7 +489,7 @@ export const BrowserCaptureDialog: React.FC<BrowserCaptureDialogProps> = ({
                       onClick={(e) => e.preventDefault()}
                       className="inline-flex h-8 cursor-grab items-center gap-1.5 rounded-full bg-[#2864eb] px-3.5 text-[12px] font-medium text-white shadow-xs active:cursor-grabbing"
                     >
-                      <Icon icon="lucide:scan" className="h-3.5 w-3.5" />
+                      <Icon icon="vibit-solid:fit" className="h-3.5 w-3.5" />
                       <span>{t('captureDialog.bookmarkLabel')}</span>
                     </a>
                     <button
@@ -498,7 +498,7 @@ export const BrowserCaptureDialog: React.FC<BrowserCaptureDialogProps> = ({
                       className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] bg-[#f3f5f9] px-2.5 text-[11.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4]"
                     >
                       <Icon
-                        icon={copiedId === 'bookmarklet' ? 'heroicons:check' : 'lucide:copy'}
+                        icon={copiedId === 'bookmarklet' ? 'vibit-solid:check' : 'vibit-solid:copy'}
                         className="h-3 w-3"
                       />
                       <span>
@@ -513,7 +513,7 @@ export const BrowserCaptureDialog: React.FC<BrowserCaptureDialogProps> = ({
                       className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] bg-[#f3f5f9] px-2.5 text-[11.5px] font-medium text-[#2b3342] hover:bg-[#e9edf4]"
                     >
                       <Icon
-                        icon={copiedId === 'console' ? 'heroicons:check' : 'lucide:copy'}
+                        icon={copiedId === 'console' ? 'vibit-solid:check' : 'vibit-solid:copy'}
                         className="h-3 w-3"
                       />
                       <span>

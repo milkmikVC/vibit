@@ -20,19 +20,28 @@ interface DesignSystemSidebarProps {
 
 interface LinkedFoundationItem { artifactId: string; kind: string; title: string; }
 
-const NAV_ICON_SET = new Set([
-  'heroicons:book-open', 'heroicons:swatch', 'lucide:type', 'lucide:move-horizontal',
-  'lucide:square-round-corner', 'heroicons:square-2-stack', 'lucide:circle-dot',
-  'lucide:layout-panel-left', 'lucide:sparkles', 'heroicons:cube', 'heroicons:photo',
-]);
-const resolveNavIcon = (raw: string) => (NAV_ICON_SET.has(raw) ? raw : 'heroicons:rectangle-stack');
+const NAV_ICON_MAP: Record<string, string> = {
+  'heroicons:book-open': 'vibit-solid:library',
+  'heroicons:swatch': 'vibit-solid:palette',
+  'lucide:type': 'vibit-solid:type',
+  'lucide:move-horizontal': 'lucide:move-horizontal',
+  'lucide:square-round-corner': 'lucide:square-round-corner',
+  'heroicons:square-2-stack': 'vibit-solid:layers',
+  'lucide:circle-dot': 'vibit-solid:target',
+  'lucide:layout-panel-left': 'vibit-solid:canvas',
+  'lucide:sparkles': 'vibit-solid:spark',
+  'heroicons:cube': 'vibit-solid:system',
+  'heroicons:photo': 'vibit-solid:capture',
+};
+const resolveNavIcon = (raw: string) =>
+  raw.startsWith('vibit-solid:') ? raw : (NAV_ICON_MAP[raw] ?? 'vibit-solid:layers');
 
 function getFoundationKindMeta(kind: string, isZh: boolean): { icon: string; label: string } {
-  if (kind === 'palette') return { icon: 'heroicons:swatch', label: isZh ? '色板' : 'Palette' };
-  if (kind === 'font') return { icon: 'lucide:type', label: isZh ? '字体' : 'Font' };
-  if (kind === 'logo') return { icon: 'heroicons:cube', label: isZh ? '标志' : 'Logo' };
-  if (kind === 'icon') return { icon: 'lucide:sparkles', label: isZh ? '图标集' : 'Icons' };
-  return { icon: 'heroicons:rectangle-stack', label: kind };
+  if (kind === 'palette') return { icon: 'vibit-solid:palette', label: isZh ? '色板' : 'Palette' };
+  if (kind === 'font') return { icon: 'vibit-solid:type', label: isZh ? '字体' : 'Font' };
+  if (kind === 'logo') return { icon: 'vibit-solid:logo', label: isZh ? '标志' : 'Logo' };
+  if (kind === 'icon') return { icon: 'vibit-solid:icons', label: isZh ? '图标集' : 'Icons' };
+  return { icon: 'vibit-solid:layers', label: kind };
 }
 
 function parsePaletteCssToSwatches(css: string): LinkedPaletteSwatch[] {
@@ -114,7 +123,7 @@ const CollapsibleSpecGroup: React.FC<{
         className="flex w-full cursor-pointer items-center justify-between rounded-[8.5px] px-2.5 py-1.5 text-left text-[12px] font-medium text-[#5c6577] hover:bg-[#eceff6]/75 hover:text-[#151923]"
       >
         <span className="flex items-center gap-2">
-          <Icon icon={expanded ? 'heroicons:chevron-down' : 'heroicons:chevron-right'} className="h-3.5 w-3.5" />
+          <Icon icon={expanded ? 'heroicons:chevron-down' : 'vibit-solid:chevron-right'} className="h-3.5 w-3.5" />
           <span>{label}</span>
         </span>
         <span className="font-mono text-[10.5px] tabular-nums">{docs.length}</span>
@@ -289,7 +298,7 @@ export const DesignSystemSidebar: React.FC<DesignSystemSidebarProps> = ({
       <div className="pb-2.5">
         <div className="relative">
           <Icon
-            icon="heroicons:magnifying-glass"
+            icon="vibit-solid:search"
             className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#868e9e]"
           />
           <input
@@ -306,7 +315,7 @@ export const DesignSystemSidebar: React.FC<DesignSystemSidebarProps> = ({
               aria-label={t('dsSidebar.clearSearchAria')}
               className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-[#868e9e] hover:text-[#151923]"
             >
-              <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:close" className="h-3.5 w-3.5" />
             </button>
           ) : null}
         </div>
@@ -318,7 +327,7 @@ export const DesignSystemSidebar: React.FC<DesignSystemSidebarProps> = ({
         {isLegacy ? (
           <div className="rounded-[12px] bg-[#eef3ff] p-2.5 text-[11.5px] leading-relaxed shadow-[inset_0_0_0_1px_rgba(40,100,235,0.18)]">
             <div className="flex items-center gap-1.5 font-semibold text-[#151923]">
-              <Icon icon="lucide:sparkles" className="h-3.5 w-3.5 text-[#2864eb]" />
+              <Icon icon="vibit-solid:spark" className="h-3.5 w-3.5 text-[#2864eb]" />
               <span>{t('dsSidebar.legacyTitle')}</span>
             </div>
             <p className="mt-1 text-[11px] text-[#5c6577]">{t('dsSidebar.legacyDesc')}</p>
@@ -327,7 +336,7 @@ export const DesignSystemSidebar: React.FC<DesignSystemSidebarProps> = ({
               onClick={() => void handleCopyUpgradePrompt()}
               className="mt-2 inline-flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8px] bg-[#2864eb] px-2 text-[11px] font-semibold text-white transition-colors hover:bg-[#1f55d1]"
             >
-              <Icon icon={copiedUpgrade ? 'heroicons:check' : 'heroicons:clipboard'} className="h-3.5 w-3.5" />
+              <Icon icon={copiedUpgrade ? 'heroicons:check' : 'vibit-solid:copy'} className="h-3.5 w-3.5" />
               <span>{copiedUpgrade ? t('dsSidebar.promptCopied') : t('dsSidebar.copyUpgradePrompt')}</span>
             </button>
           </div>
@@ -384,7 +393,7 @@ export const DesignSystemSidebar: React.FC<DesignSystemSidebarProps> = ({
                             aria-label={t('dsSidebar.toggleGroupsAria')}
                             className="ml-0.5 inline-grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-[6px] text-[#7c8596] hover:bg-[#eceff6] hover:text-[#151923]"
                           >
-                            <Icon icon={expanded ? 'heroicons:chevron-down' : 'heroicons:chevron-right'} className="h-3 w-3" />
+                            <Icon icon={expanded ? 'heroicons:chevron-down' : 'vibit-solid:chevron-right'} className="h-3 w-3" />
                           </button>
                         ) : null}
                       </div>
@@ -428,7 +437,7 @@ export const DesignSystemSidebar: React.FC<DesignSystemSidebarProps> = ({
                       }`}
                     >
                       <Icon
-                        icon="heroicons:rectangle-stack"
+                        icon="vibit-solid:layers"
                         className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-[#2864eb]' : 'text-[#7c8596]'}`}
                       />
                       <span className="truncate">{frame.title}</span>
@@ -496,14 +505,14 @@ export const DesignSystemSidebar: React.FC<DesignSystemSidebarProps> = ({
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Icon
-                  icon="lucide:file-pen-line"
+                  icon="vibit-solid:edit"
                   className={`h-3.5 w-3.5 shrink-0 ${activeDocId === 'project-design-md' ? 'text-[#2864eb]' : 'text-[#7c8596]'}`}
                 />
                 <span className="truncate">DESIGN.md</span>
               </span>
               {locked ? (
                 <span className="inline-flex items-center gap-1 rounded-[5px] bg-[#e8f0ff] px-1.5 py-0.5 text-[10px] font-semibold text-[#2864eb]">
-                  <Icon icon="lucide:lock" className="h-2.5 w-2.5" />
+                  <Icon icon="vibit-solid:lock" className="h-2.5 w-2.5" />
                   <span>{t('common.locked')}</span>
                 </span>
               ) : (
@@ -528,7 +537,7 @@ export const DesignSystemSidebar: React.FC<DesignSystemSidebarProps> = ({
                 key={doc.id} type="button" onClick={() => onOpenDoc(doc)}
                 className={`flex w-full cursor-pointer items-center gap-2 rounded-[8.5px] px-2.5 py-1.5 text-left text-[12px] transition-all ${activeDocId === doc.id ? activeItemClass : idleItemClass}`}
               >
-                <Icon icon="lucide:code-2" className={`h-3.5 w-3.5 shrink-0 ${activeDocId === doc.id ? 'text-[#2864eb]' : 'text-[#7c8596]'}`} />
+                <Icon icon="vibit-solid:code" className={`h-3.5 w-3.5 shrink-0 ${activeDocId === doc.id ? 'text-[#2864eb]' : 'text-[#7c8596]'}`} />
                 <span className="truncate font-mono">{doc.title}</span>
               </button>
             ))}
@@ -541,7 +550,7 @@ export const DesignSystemSidebar: React.FC<DesignSystemSidebarProps> = ({
               type="button" onClick={() => setFilesOpen((v) => !v)}
               className="flex w-full cursor-pointer items-center justify-between rounded-[8.5px] px-2 py-1 text-left text-[12px] font-medium text-[#5c6577] hover:bg-[#eceff6]/75 hover:text-[#151923]"
             >
-              <span className="flex items-center gap-2"><Icon icon="heroicons:folder" className="h-3.5 w-3.5" /><span>{t('dsSidebar.files')}</span></span>
+              <span className="flex items-center gap-2"><Icon icon="vibit-solid:folder" className="h-3.5 w-3.5" /><span>{t('dsSidebar.files')}</span></span>
               <span className="font-mono text-[10.5px] tabular-nums">{filteredFiles.length}</span>
             </button>
             {filesOpen || Boolean(query) ? (
@@ -572,7 +581,7 @@ export const DesignSystemSidebar: React.FC<DesignSystemSidebarProps> = ({
           onClick={() => void handleCopyCssVars()}
           className="inline-flex h-[34px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[9.5px] bg-[#2864eb] px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#1f55d1]"
         >
-          <Icon icon={copiedCssVars ? 'heroicons:check' : 'lucide:copy'} className="h-3.5 w-3.5" />
+          <Icon icon={copiedCssVars ? 'heroicons:check' : 'vibit-solid:copy'} className="h-3.5 w-3.5" />
           <span>
             {copiedCssVars
               ? isZh ? '已复制 CSS 变量' : 'Copied CSS Variables'

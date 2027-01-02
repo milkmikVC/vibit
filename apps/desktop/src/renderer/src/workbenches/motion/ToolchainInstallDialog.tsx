@@ -96,7 +96,7 @@ export const ToolchainInstallDialog: React.FC<ToolchainInstallDialogProps> = ({
             aria-label={t('common.close')}
             className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821] disabled:pointer-events-none disabled:opacity-45"
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </button>
         </div>
 
@@ -120,7 +120,7 @@ export const ToolchainInstallDialog: React.FC<ToolchainInstallDialogProps> = ({
                     }`}
                   >
                     <Icon
-                      icon={installed ? 'heroicons:check' : 'heroicons:arrow-down-tray'}
+                      icon={installed ? 'vibit-solid:check' : 'vibit-solid:download'}
                       className="h-3.5 w-3.5"
                     />
                   </span>
@@ -173,7 +173,7 @@ export const ToolchainInstallDialog: React.FC<ToolchainInstallDialogProps> = ({
 
         {error || status?.error ? (
           <div className="mt-3 flex items-start gap-2 rounded-[10px] border border-danger/30 bg-danger-soft px-3 py-2 text-[12px] text-danger">
-            <Icon icon="heroicons:exclamation-triangle" className="mt-0.5 h-4 w-4 shrink-0" />
+            <Icon icon="vibit-solid:warning" className="mt-0.5 h-4 w-4 shrink-0" />
             <span className="min-w-0 flex-1 break-words">{error || status?.error}</span>
           </div>
         ) : null}
@@ -201,7 +201,7 @@ export const ToolchainInstallDialog: React.FC<ToolchainInstallDialogProps> = ({
                 onClick={onClose}
                 className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#2864eb] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#2257cf]"
               >
-                <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                 <span>{t('motion.toolchainReady')}</span>
               </button>
             ) : (
@@ -211,7 +211,7 @@ export const ToolchainInstallDialog: React.FC<ToolchainInstallDialogProps> = ({
                 onClick={() => void onInstall()}
                 className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#2864eb] px-3.5 text-[12.5px] font-semibold text-white shadow-[0_3px_10px_-3px_rgba(40,100,235,0.4)] transition-colors hover:bg-[#2257cf] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Icon icon="heroicons:arrow-down-tray" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:download" className="h-3.5 w-3.5" />
                 <span>
                   {isBusy ? t('motion.toolchainInstalling') : t('motion.toolchainInstallBtn')}
                 </span>

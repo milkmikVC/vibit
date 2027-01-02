@@ -353,7 +353,7 @@ export const InspectorColorControl: React.FC<{
           <PopoverTrigger asChild>
             <button type="button" aria-label={ariaLabel} className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left">
               {swatchNode}
-              <Icon icon="lucide:link-2" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
+              <Icon icon="vibit-solid:link" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
               <span className="truncate text-[12px] font-semibold text-[#172133]">{resolved.tokenDisplayLabel}</span>
             </button>
           </PopoverTrigger>
@@ -364,7 +364,7 @@ export const InspectorColorControl: React.FC<{
             aria-label={t('properties.unlinkToken')}
             className="inline-grid h-[22px] w-[22px] shrink-0 cursor-pointer place-items-center rounded-[6px] text-[#6f7b91] transition-colors hover:bg-white hover:text-[#151923]"
           >
-            <Icon icon="lucide:unlink-2" className="h-3 w-3" />
+            <Icon icon="vibit-solid:unlink" className="h-3 w-3" />
           </button>
           {opacitySuffixNode}
         </div>
@@ -402,7 +402,7 @@ export const InspectorColorControl: React.FC<{
                 aria-label={ariaLabel}
                 className="inline-grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded text-[#858e9e] hover:bg-black/[0.05] hover:text-[#151923]"
               >
-                <Icon icon="lucide:plus" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:plus" className="h-3.5 w-3.5" />
               </button>
             </PopoverTrigger>
           ) : (
@@ -412,7 +412,7 @@ export const InspectorColorControl: React.FC<{
               title={t('properties.transparentFillTitle')}
               className="inline-grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded text-[#858e9e] hover:bg-black/[0.05] hover:text-[#151923]"
             >
-              <Icon icon="lucide:minus" className="h-3 w-3" />
+              <Icon icon="vibit-solid:minus" className="h-3 w-3" />
             </button>
           )
         ) : null}

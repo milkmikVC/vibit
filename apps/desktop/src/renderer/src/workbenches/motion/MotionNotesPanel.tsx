@@ -93,7 +93,7 @@ export const MotionNotesPanel: React.FC<MotionNotesPanelProps> = ({
           onClick={() => void handleCopyForAi()}
           className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-[7px] px-2 py-1 text-[11.3px] font-[570] text-[#2864eb] transition-colors hover:bg-[#e8f0ff]"
         >
-          <Icon icon="lucide:copy" className="h-3 w-3" />
+          <Icon icon="vibit-solid:copy" className="h-3 w-3" />
           <span>{t('motion.notesCopyForAi')}</span>
         </button>
       </div>
@@ -162,7 +162,7 @@ export const MotionNotesPanel: React.FC<MotionNotesPanelProps> = ({
                           : 'text-[#8a93a5] hover:bg-[#eef3ff] hover:text-[#2864eb]'
                       }`}
                     >
-                      <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                      <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                     </button>
                   ) : null}
                 </div>
@@ -188,7 +188,7 @@ export const MotionNotesPanel: React.FC<MotionNotesPanelProps> = ({
       <div className="mt-auto flex shrink-0 flex-col gap-1.5 rounded-[13px] border border-[#e2e7f1] bg-white px-[11px] pt-2.5 pb-[9px] shadow-[0_2px_8px_-4px_rgba(15,26,48,0.06)] transition-all focus-within:border-[#2864eb]/48 focus-within:shadow-[0_0_0_3px_rgba(40,100,235,0.09)]">
         <div className="flex items-center justify-between gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-[#eef3ff] px-[7.5px] py-0.5 text-[11px] font-[580] text-[#2864eb] tabular-nums">
-            <Icon icon="lucide:pin" className="h-3 w-3" />
+            <Icon icon="vibit-solid:pin" className="h-3 w-3" />
             <span>
               {t('motion.notesCurrentFrame', { time: formatMotionClockShort(currentTimeSec) })}
             </span>

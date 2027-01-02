@@ -185,7 +185,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
         style={{ left: `${left}px`, top: `${top}px` }}
         className="ae-glass ae-pop-in ae-toolbar-shadow absolute z-30 flex h-[38px] items-center gap-1.5 rounded-full border border-amber-500/35 bg-surface/95 px-2.5 text-foreground shadow-[0_8px_28px_rgba(17,19,24,0.13)] backdrop-blur-md"
       >
-        <Icon icon="lucide:lock" className="h-3.5 w-3.5 text-amber-600" />
+        <Icon icon="vibit-solid:lock" className="h-3.5 w-3.5 text-amber-600" />
         <span className="text-[12px] font-medium text-foreground">{t('common.locked')}</span>
         <div className="mx-0.5 h-3.5 w-px bg-border" />
         <button
@@ -193,7 +193,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
           onClick={onToggleLock}
           className="inline-flex h-6.5 cursor-pointer items-center gap-1 rounded-full bg-amber-500/12 px-2.5 text-[11.5px] font-semibold text-amber-700 transition-colors hover:bg-amber-500/20"
         >
-          <Icon icon="lucide:lock-open" className="h-3 w-3" />
+          <Icon icon="vibit-solid:unlock" className="h-3 w-3" />
           <span>{t('common.unlock')}</span>
         </button>
       </div>
@@ -228,7 +228,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
               >
                 <span className="text-[11px] text-muted-foreground">TT</span>
                 <span>{fontSizeNum}</span>
-                <Icon icon="heroicons:chevron-down" className="h-3 w-3 text-muted-foreground" />
+                <Icon icon="vibit-solid:chevron-down" className="h-3 w-3 text-muted-foreground" />
               </button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-[152px] rounded-xl p-1.5">
@@ -373,7 +373,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
                 title={t('selection.borderTitle')}
                 className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] text-foreground hover:bg-surface-hover"
               >
-                <Icon icon="lucide:square" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:artboard" className="h-3.5 w-3.5" />
               </button>
             </PopoverTrigger>
             <PopoverContent align="center" className="w-[210px] rounded-xl p-3">
@@ -466,7 +466,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
                 title={t('selection.paddingTitle', { padding: styles.padding })}
                 className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] text-foreground hover:bg-surface-hover"
               >
-                <Icon icon="lucide:scan" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:fit" className="h-3.5 w-3.5" />
               </button>
             </PopoverTrigger>
             <PopoverContent align="center" className="w-[196px] rounded-xl p-3">
@@ -503,7 +503,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
         className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] text-foreground hover:bg-surface-hover"
         aria-label={t('selection.addCommentAria')}
       >
-        <Icon icon="lucide:message-circle" className="h-3.5 w-3.5" />
+        <Icon icon="vibit-solid:comment" className="h-3.5 w-3.5" />
       </button>
 
       <button
@@ -513,7 +513,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
         className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[7px] text-foreground hover:bg-surface-hover"
         aria-label={t('selection.lockElementAria')}
       >
-        <Icon icon="lucide:lock-open" className="h-3.5 w-3.5" />
+        <Icon icon="vibit-solid:unlock" className="h-3.5 w-3.5" />
       </button>
 
       <button
@@ -527,7 +527,7 @@ export const ElementSelectionToolbar: React.FC<ElementSelectionToolbarProps> = (
         }`}
         aria-label={t('selection.propertiesAria')}
       >
-        <Icon icon="lucide:ellipsis" className="h-4 w-4" />
+        <Icon icon="vibit-solid:more" className="h-4 w-4" />
       </button>
     </div>
   );

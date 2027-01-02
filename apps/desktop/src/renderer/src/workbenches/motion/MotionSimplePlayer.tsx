@@ -182,7 +182,7 @@ export const MotionSimplePlayer: React.FC<MotionSimplePlayerProps> = ({
                 <rect x="9.5" y="2.5" width="3.5" height="11" rx="0.9" />
               </svg>
             ) : (
-              <Icon icon="lucide:play" className="h-3.5 w-3.5 fill-current" />
+              <Icon icon="vibit-solid:play" className="h-3.5 w-3.5 fill-current" />
             )}
           </button>
 
@@ -192,7 +192,7 @@ export const MotionSimplePlayer: React.FC<MotionSimplePlayerProps> = ({
             onClick={() => onSeekTo(0)}
             className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[8px] text-[#5b6476] transition-colors hover:bg-[#f2f4f9] hover:text-[#151923]"
           >
-            <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
+            <Icon icon="vibit-solid:undo" className="h-3.5 w-3.5" />
           </button>
 
           <span className="ml-1 inline-flex items-baseline gap-[5px] font-mono text-[12px] tabular-nums">
@@ -241,7 +241,7 @@ export const MotionSimplePlayer: React.FC<MotionSimplePlayerProps> = ({
                 >
                   <span>{rate}x</span>
                   {playbackRate === rate ? (
-                    <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                    <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                   ) : null}
                 </button>
               ))}
@@ -253,7 +253,7 @@ export const MotionSimplePlayer: React.FC<MotionSimplePlayerProps> = ({
             onClick={onCommentAtCurrentFrame}
             className="inline-flex h-7 cursor-pointer items-center gap-[5px] rounded-[8px] bg-[#e9f0ff] px-[11px] text-[11.8px] font-[590] text-[#2864eb] transition-colors hover:bg-[#dce7ff]"
           >
-            <Icon icon="lucide:pin" className="h-3 w-3" />
+            <Icon icon="vibit-solid:pin" className="h-3 w-3" />
             <span>{t('motion.pinAtCurrentFrame')}</span>
           </button>
         </div>

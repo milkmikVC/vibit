@@ -343,7 +343,7 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
       {dragActive && !locked ? (
         <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-[#2864eb] bg-[#eef3ff]/85 backdrop-blur-xs">
           <div className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#2864eb] shadow-md">
-            <Icon icon="heroicons:arrow-up-tray" className="h-4.5 w-4.5" />
+            <Icon icon="vibit-solid:export" className="h-4.5 w-4.5" />
             {wt('wb.common.dropActive')}
           </div>
         </div>
@@ -351,7 +351,7 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
 
       {locked ? (
         <div className="flex items-center gap-2 border-b border-[rgba(15,23,42,0.07)] bg-[#f3f5f9] px-5 py-2 text-[12px] text-[#5c6577]">
-          <Icon icon="lucide:lock" className="h-3.5 w-3.5 text-[#2864eb]" />
+          <Icon icon="vibit-solid:lock" className="h-3.5 w-3.5 text-[#2864eb]" />
           <span>{wt('wb.common.lockedBanner')}</span>
         </div>
       ) : null}
@@ -359,7 +359,7 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
       {errorState ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-danger/30 bg-danger-soft px-5 py-2 text-[12.5px] text-danger">
           <div className="flex items-center gap-2">
-            <Icon icon="heroicons:exclamation-triangle" className="h-4 w-4 shrink-0" />
+            <Icon icon="vibit-solid:warning" className="h-4 w-4 shrink-0" />
             <span>{errorState.message}</span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -370,7 +370,7 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
                 disabled={effectiveBusy}
                 onClick={() => void runGuarded(errorState.retry!)}
               >
-                <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:refresh" className="h-3.5 w-3.5" />
                 {wt('wb.common.retry')}
               </Button>
             ) : null}
@@ -405,7 +405,7 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
             {!payload.hasExplicitContent ? (
               <div className="mx-auto my-10 flex max-w-lg flex-col items-center rounded-[18px] border border-dashed border-[#c8d0dc] bg-[#f8f9fc] p-8 text-center">
                 <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef3ff] text-[#2864eb]">
-                  <Icon icon="heroicons:swatch" className="h-6 w-6" />
+                  <Icon icon="vibit-solid:palette" className="h-6 w-6" />
                 </div>
                 <h3 className="text-[15.5px] font-semibold text-[#151923]">
                   {wt('wb.palette.emptyTitle')}
@@ -420,7 +420,7 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
                     onClick={() => void handleCreateStarter()}
                     className="inline-flex h-[35px] cursor-pointer items-center gap-1.5 rounded-[11px] bg-[#2864eb] px-4 text-[13px] font-semibold text-white hover:bg-[#1f55d1] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    <Icon icon="heroicons:swatch" className="h-4 w-4" />
+                    <Icon icon="vibit-solid:palette" className="h-4 w-4" />
                     {wt('wb.palette.createStarter')}
                   </button>
                   <button
@@ -429,7 +429,7 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
                     onClick={() => fileInputRef.current?.click()}
                     className="inline-flex h-[35px] cursor-pointer items-center gap-1.5 rounded-[11px] bg-[#eceff6] px-3.5 text-[13px] font-medium text-[#1c2434] hover:bg-[#e2e7f1] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4" />
+                    <Icon icon="vibit-solid:export" className="h-4 w-4" />
                     {wt('wb.palette.importTokens')}
                   </button>
                   <button
@@ -438,7 +438,7 @@ export const PaletteWorkbench: React.FC<CustomWorkbenchProps> = ({
                     className="inline-flex h-[35px] cursor-pointer items-center gap-1.5 rounded-[11px] bg-white px-3.5 text-[13px] font-medium text-[#2864eb] shadow-[inset_0_0_0_1px_rgba(40,100,235,0.25)] hover:bg-[#eef3ff]"
                   >
                     <Icon
-                      icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+                      icon={copiedPrompt ? 'vibit-solid:check' : 'vibit-solid:spark'}
                       className="h-4 w-4 text-[#2864eb]"
                     />
                     {copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}

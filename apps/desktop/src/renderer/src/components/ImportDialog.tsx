@@ -258,7 +258,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
             aria-label={t('import.closeAria')}
             className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </button>
         </div>
 
@@ -283,10 +283,10 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
                     <Icon
                       icon={
                         selectedDirPath
-                          ? 'lucide:film'
+                          ? 'vibit-solid:motion'
                           : isZip
-                            ? 'heroicons:archive-box'
-                            : 'heroicons:code-bracket-square'
+                            ? 'vibit-solid:archive'
+                            : 'vibit-solid:code'
                       }
                       className="h-4.5 w-4.5"
                     />
@@ -316,7 +316,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
                   aria-label={t('common.clear')}
                   className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-black/[0.06] hover:text-[#15171d]"
                 >
-                  <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+                  <Icon icon="vibit-solid:close" className="h-4 w-4" />
                 </button>
               </div>
             ) : (
@@ -338,7 +338,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
                 className="flex cursor-pointer flex-col items-center justify-center rounded-[14px] border border-dashed border-[#c7d5fa] bg-[#f5f7ff] px-4 py-5 text-center transition-colors hover:border-[#2864eb] hover:bg-[#eff4ff]"
               >
                 <span className="mb-2 inline-grid h-9 w-9 place-items-center rounded-[10px] bg-[#e6edfd] text-[#2864eb]">
-                  <Icon icon="heroicons:arrow-up-tray" className="h-4.5 w-4.5" />
+                  <Icon icon="vibit-solid:export" className="h-4.5 w-4.5" />
                 </span>
                 <span className="text-[13px] font-semibold text-[#15171d]">
                   {t('import.chooseFile')}
@@ -355,7 +355,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
               onClick={() => void handlePickFolder()}
               className="flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-dashed border-[#c9cef8] bg-[#fafaff] px-3 text-[12.5px] font-medium text-[#4752d9] transition-all duration-140 hover:border-[#2864eb] hover:bg-[#f3f6ff] hover:text-[#2864eb] active:scale-[0.99] disabled:opacity-45"
             >
-              <Icon icon="heroicons:folder" className="h-4 w-4 shrink-0" />
+              <Icon icon="vibit-solid:folder" className="h-4 w-4 shrink-0" />
               <span>
                 {canPickFolder
                   ? isZh
@@ -425,7 +425,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
               <div className="space-y-2">
                 <div className="relative flex h-9 w-full items-center rounded-[10px] bg-[#f3f5f9] px-3 transition-all focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb]">
                   <Icon
-                    icon="heroicons:folder"
+                    icon="vibit-solid:folder"
                     className="mr-2 h-4 w-4 shrink-0 text-[#4b5568]"
                   />
                   <select
@@ -442,7 +442,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
                     <option value="__new__">{t('import.createNewProjectOption')}</option>
                   </select>
                   <Icon
-                    icon="heroicons:chevron-down"
+                    icon="vibit-solid:chevron-down"
                     className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#7a8292]"
                   />
                 </div>

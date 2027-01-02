@@ -56,7 +56,7 @@ export const MotionSplitTweenPopover: React.FC<MotionSplitTweenPopoverProps> = (
           onClick={onClose}
           className="inline-flex h-[22px] w-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[6px] text-[#788192] hover:bg-[#f2f4f8] hover:text-[#151821]"
         >
-          <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
+          <Icon icon="vibit-solid:close" className="h-3.5 w-3.5" />
         </button>
       </div>
       <div className="mt-[11px] grid grid-cols-2 gap-[7px]">

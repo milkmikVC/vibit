@@ -186,10 +186,10 @@ export function getFoundationSlotMeta(
   kind: 'palette' | 'font' | 'logo' | 'icon',
   isZh: boolean,
 ): { kindLabel: string; icon: string } {
-  if (kind === 'palette') return { kindLabel: isZh ? '色板' : 'Palette', icon: 'heroicons:swatch' };
-  if (kind === 'font') return { kindLabel: isZh ? '字体' : 'Font', icon: 'lucide:type' };
-  if (kind === 'logo') return { kindLabel: isZh ? '标志' : 'Logo', icon: 'lucide:gem' };
-  return { kindLabel: isZh ? '图标集' : 'Icon Set', icon: 'heroicons:squares-2x2' };
+  if (kind === 'palette') return { kindLabel: isZh ? '色板' : 'Palette', icon: 'vibit-solid:palette' };
+  if (kind === 'font') return { kindLabel: isZh ? '字体' : 'Font', icon: 'vibit-solid:type' };
+  if (kind === 'logo') return { kindLabel: isZh ? '标志' : 'Logo', icon: 'vibit-solid:logo' };
+  return { kindLabel: isZh ? '图标集' : 'Icon Set', icon: 'vibit-solid:icons' };
 }
 
 export function resolveLinkedFoundations(
@@ -315,10 +315,34 @@ export function deriveOverviewPaletteSwatches(
   linkedPalette: LinkedPaletteSnapshot | null,
   colorRows: ResolvedDsColorTokenRow[],
 ): string[] {
-  if (linkedPalette && linkedPalette.swatches.length >= 5) {
-    return linkedPalette.swatches.slice(0, 7).map((s) => s.hex.toUpperCase());
+  if (linkedPalette && linkedPalette.swatches.length > 0) {
+    const firstLabel = linkedPalette.swatches[0]?.label ?? '';
+    const rampPrefixMatch = /^(.+?)\s+\d+$/.exec(firstLabel);
+    if (rampPrefixMatch?.[1]) {
+      const prefix = `${rampPrefixMatch[1]} `;
+      const rampEntries = linkedPalette.swatches
+        .filter((s) => s.label.startsWith(prefix))
+        .map((s) => ({
+          step: Number(s.label.slice(prefix.length)),
+          hex: s.hex.toUpperCase(),
+        }))
+        .filter((e) => Number.isFinite(e.step))
+        .sort((a, b) => a.step - b.step);
+      if (rampEntries.length >= 7) {
+        const preferred = [100, 200, 300, 500, 600, 700, 900];
+        const byStep = new Map(rampEntries.map((e) => [e.step, e.hex]));
+        const matched = preferred.map((st) => byStep.get(st)).filter((v): v is string => Boolean(v));
+        if (matched.length === 7) return matched;
+        const indices = [1, 2, 3, 5, 6, 7, 9].filter((i) => i < rampEntries.length);
+        if (indices.length >= 5) return indices.map((i) => rampEntries[i]!.hex);
+      }
+    }
+    if (linkedPalette.swatches.length >= 5) {
+      return linkedPalette.swatches.slice(0, 7).map((s) => s.hex.toUpperCase());
+    }
   }
-  if (colorRows.length >= 7) return colorRows.slice(0, 7).map((r) => r.hex);
+  const uniqueRows = [...new Set(colorRows.map((r) => r.hex.toUpperCase()))];
+  if (uniqueRows.length >= 7) return uniqueRows.slice(0, 7);
   return [...DEFAULT_OVERVIEW_BLUE_SWATCHES];
 }
 

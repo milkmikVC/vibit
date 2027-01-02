@@ -888,12 +888,12 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
               </span>
             ) : agentActivity.phase === 'done' ? (
               <Icon
-                icon="heroicons:check-circle-solid"
+                icon="vibit-solid:success"
                 className="h-4 w-4 shrink-0 text-success"
               />
             ) : (
               <Icon
-                icon="heroicons:exclamation-circle-solid"
+                icon="vibit-solid:warning"
                 className="h-4 w-4 shrink-0 text-danger"
               />
             )}
@@ -927,7 +927,7 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
                 aria-label={t('agent.dismissAria')}
                 className="ml-0.5 inline-grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
               >
-                <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:close" className="h-3.5 w-3.5" />
               </button>
             ) : null}
           </div>
@@ -1047,7 +1047,7 @@ export const ArtifactViewport: React.FC<ArtifactViewportProps> = ({
               onClick={() => setDraft(null)}
               aria-label={t('viewport.cancelCommentAria')}
             >
-              <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:close" className="h-3.5 w-3.5" />
             </Button>
           </div>
           <form onSubmit={handleSubmitComment}>

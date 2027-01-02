@@ -96,7 +96,7 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
             >
               <span className="truncate">{triggerLabel}</span>
               <Icon
-                icon="heroicons:chevron-down"
+                icon="vibit-solid:chevron-down"
                 className="h-3.5 w-3.5 shrink-0 text-[#626e82]"
               />
             </button>
@@ -121,7 +121,7 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
             >
               <span className="truncate">{t('canvas.allFramesOverview')}</span>
               {isOverview ? (
-                <Icon icon="heroicons:check" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
+                <Icon icon="vibit-solid:check" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
               ) : (
                 <span className="text-[11px] tabular-nums text-[#8a93a4]">{frames.length}</span>
               )}
@@ -132,7 +132,7 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
                 const frameLocked = Boolean(artifactDetail?.locks?.frames.includes(frame.id));
                 const isCurrent = !isOverview && (activeFrame?.id === frame.id || focusedFrameId === frame.id);
                 const frameIcon =
-                  frame.width <= 520 ? 'lucide:smartphone' : 'lucide:monitor';
+                  frame.width <= 520 ? 'vibit-solid:phone' : 'vibit-solid:desktop';
                 return (
                   <button
                     key={frame.id}
@@ -158,10 +158,10 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
                     </span>
                     <span className="flex shrink-0 items-center gap-1.5">
                       {frameLocked ? (
-                        <Icon icon="lucide:lock" className="h-3.5 w-3.5 text-amber-600" />
+                        <Icon icon="vibit-solid:lock" className="h-3.5 w-3.5 text-amber-600" />
                       ) : null}
                       {isCurrent ? (
-                        <Icon icon="heroicons:check" className="h-3.5 w-3.5 text-[#2864eb]" />
+                        <Icon icon="vibit-solid:check" className="h-3.5 w-3.5 text-[#2864eb]" />
                       ) : null}
                     </span>
                   </button>
@@ -322,7 +322,7 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
                       : 'cursor-pointer text-[#263041] hover:bg-white/75 hover:text-[#15171d]'
                   }`}
                 >
-                  <Icon icon="lucide:undo-2" className="h-4 w-4" />
+                  <Icon icon="vibit-solid:undo" className="h-4 w-4" />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={10}>
@@ -343,7 +343,7 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
                       : 'cursor-pointer text-[#263041] hover:bg-white/75 hover:text-[#15171d]'
                   }`}
                 >
-                  <Icon icon="lucide:redo-2" className="h-4 w-4" />
+                  <Icon icon="vibit-solid:redo" className="h-4 w-4" />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={10}>
@@ -368,7 +368,7 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
             >
               <span>{zoomPercent}%</span>
               <Icon
-                icon="heroicons:chevron-down"
+                icon="vibit-solid:chevron-down"
                 className="h-3.5 w-3.5 shrink-0 text-[#626e82]"
               />
             </button>
@@ -410,7 +410,7 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
                   >
                     <span>{pct}%</span>
                     {isActiveZoom ? (
-                      <Icon icon="heroicons:check" className="h-3.5 w-3.5 text-[#2864eb]" />
+                      <Icon icon="vibit-solid:check" className="h-3.5 w-3.5 text-[#2864eb]" />
                     ) : null}
                   </button>
                 );
@@ -424,7 +424,7 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
                 aria-label={t('canvas.zoomOut')}
                 className="inline-flex h-7 flex-1 cursor-pointer items-center justify-center rounded-[9px] text-[#384255] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d]"
               >
-                <Icon icon="lucide:minus" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:minus" className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
@@ -432,7 +432,7 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
                 aria-label={t('canvas.zoomIn')}
                 className="inline-flex h-7 flex-1 cursor-pointer items-center justify-center rounded-[9px] text-[#384255] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d]"
               >
-                <Icon icon="lucide:plus" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:plus" className="h-3.5 w-3.5" />
               </button>
             </div>
           </PopoverContent>
@@ -524,7 +524,7 @@ export const CanvasCapsuleToolbar: React.FC<CanvasCapsuleToolbarProps> = ({
                   }
                   className="inline-grid h-8 w-8 cursor-pointer place-items-center rounded-full text-[#263041] transition-colors hover:bg-white/75 hover:text-[#2864eb]"
                 >
-                  <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5" />
+                  <Icon icon="vibit-solid:refresh" className="h-3.5 w-3.5" />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={10}>

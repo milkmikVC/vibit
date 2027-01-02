@@ -134,7 +134,7 @@ export const MotionInspectorAppearanceSections: React.FC<
                 >
                   <span className="truncate">{fontFamilyDraft}</span>
                   <Icon
-                    icon="heroicons:chevron-down"
+                    icon="vibit-solid:chevron-down"
                     className="h-3.5 w-3.5 shrink-0 text-[#858e9e]"
                   />
                 </button>
@@ -157,7 +157,7 @@ export const MotionInspectorAppearanceSections: React.FC<
                   >
                     <span className="truncate">{fam}</span>
                     {fam === fontFamilyDraft ? (
-                      <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                      <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                     ) : null}
                   </button>
                 ))}
@@ -178,7 +178,7 @@ export const MotionInspectorAppearanceSections: React.FC<
                 >
                   <span className="truncate">{activeWeight.label.split(' · ')[0]}</span>
                   <Icon
-                    icon="heroicons:chevron-down"
+                    icon="vibit-solid:chevron-down"
                     className="h-3.5 w-3.5 shrink-0 text-[#858e9e]"
                   />
                 </button>
@@ -201,7 +201,7 @@ export const MotionInspectorAppearanceSections: React.FC<
                   >
                     <span>{w.label}</span>
                     {w.value === fontWeightDraft ? (
-                      <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                      <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                     ) : null}
                   </button>
                 ))}

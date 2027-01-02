@@ -331,7 +331,7 @@ export const LogoMatrixAndInspector: React.FC<LogoMatrixAndInspectorProps> = ({
       {candidates.length > 0 ? (
         <section className="rounded-[15px] border border-[#2864eb]/25 bg-[#f6f9ff] p-4">
           <div className="mb-3 flex items-center gap-2">
-            <Icon icon="lucide:sparkles" className="h-4 w-4 text-[#2864eb]" />
+            <Icon icon="vibit-solid:spark" className="h-4 w-4 text-[#2864eb]" />
             <span className="text-[13px] font-semibold text-[#151923]">
               {wt('wb.logo.candidatesTitle', { count: candidates.length })}
             </span>
@@ -366,7 +366,7 @@ export const LogoMatrixAndInspector: React.FC<LogoMatrixAndInspectorProps> = ({
                     onClick={() => void onSelectCandidate(cand)}
                     className="mt-2 inline-flex h-[30px] w-full cursor-pointer items-center justify-center gap-1 rounded-[8px] bg-[#2864eb] text-[11.5px] font-semibold text-white transition-colors hover:bg-[#1f55d1] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                    <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                     <span>{wt('wb.logo.selectCandidate')}</span>
                   </button>
                 </div>
@@ -428,7 +428,7 @@ export const LogoMatrixAndInspector: React.FC<LogoMatrixAndInspectorProps> = ({
               {isCellLocked || openComments > 0 ? (
                 <span className="absolute top-2 right-2 z-10 flex items-center gap-1">
                   {isCellLocked ? (
-                    <Icon icon="lucide:lock" className="h-3 w-3 text-[#2864eb]" />
+                    <Icon icon="vibit-solid:lock" className="h-3 w-3 text-[#2864eb]" />
                   ) : null}
                   {openComments > 0 ? (
                     <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2864eb] px-1 font-mono text-[9.5px] font-bold text-white">

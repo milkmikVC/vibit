@@ -280,7 +280,7 @@ export const MotionInspectorPanel: React.FC<MotionInspectorPanelProps> = ({
                 }
                 className="inline-flex h-[27px] w-[27px] cursor-pointer items-center justify-center rounded-[7px] text-[#6c7587] transition-colors hover:bg-[#eceff6] hover:text-[#151923] disabled:pointer-events-none disabled:opacity-45"
               >
-                <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:undo" className="h-3.5 w-3.5" />
               </button>
 
               <button
@@ -298,7 +298,7 @@ export const MotionInspectorPanel: React.FC<MotionInspectorPanelProps> = ({
                 }`}
               >
                 <Icon
-                  icon={clipDirectlyLocked ? 'lucide:lock' : 'lucide:lock-open'}
+                  icon={clipDirectlyLocked ? 'vibit-solid:lock' : 'vibit-solid:unlock'}
                   className="h-3.5 w-3.5"
                 />
               </button>
@@ -366,7 +366,7 @@ export const MotionInspectorPanel: React.FC<MotionInspectorPanelProps> = ({
                   }
                   className="inline-flex h-[30px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8.5px] bg-[#e9f0ff] px-2.5 text-[11.8px] font-[580] text-[#2864eb] hover:bg-[#dce7ff]"
                 >
-                  <Icon icon="lucide:sparkles" className="h-3.5 w-3.5" />
+                  <Icon icon="vibit-solid:spark" className="h-3.5 w-3.5" />
                   <span>{t('motion.askAgentTiming')}</span>
                 </button>
               ) : (
@@ -383,7 +383,7 @@ export const MotionInspectorPanel: React.FC<MotionInspectorPanelProps> = ({
                       >
                         <span className="truncate">{activeEase.label}</span>
                         <Icon
-                          icon="heroicons:chevron-down"
+                          icon="vibit-solid:chevron-down"
                           className="h-3.5 w-3.5 shrink-0 text-[#858e9e]"
                         />
                       </button>
@@ -406,7 +406,7 @@ export const MotionInspectorPanel: React.FC<MotionInspectorPanelProps> = ({
                         >
                           <span className="truncate">{preset.label}</span>
                           {preset.id === drafts.easeId ? (
-                            <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                            <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                           ) : null}
                         </button>
                       ))}

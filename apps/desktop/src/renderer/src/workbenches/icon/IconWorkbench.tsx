@@ -67,9 +67,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
   const [showWallKeylines, setShowWallKeylines] = useState(false);
   const [showBlueprintGuides, setShowBlueprintGuides] = useState(true);
   const [selectedIconName, setSelectedIconName] = useState<string | null>(null);
-  const [reviewModalOpen, setReviewModalOpen] = useState<boolean>(
-    () => payload.candidates.length > 0,
-  );
+  const [reviewModalOpen, setReviewModalOpen] = useState<boolean>(false);
   const [reviewFocusName, setReviewFocusName] = useState<string | null>(null);
 
   const [localBusy, setLocalBusy] = useState(false);
@@ -328,7 +326,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
       {dragActive && !locked ? (
         <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-[#2864eb] bg-[#2864eb]/10 backdrop-blur-xs">
           <div className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#2864eb] shadow-md">
-            <Icon icon="heroicons:arrow-up-tray" className="h-4.5 w-4.5" />
+            <Icon icon="vibit-solid:export" className="h-4.5 w-4.5" />
             {wt('wb.common.dropActive')}
           </div>
         </div>
@@ -336,7 +334,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
 
       {locked ? (
         <div className="flex items-center gap-2 border-b border-[rgba(15,26,48,0.07)] bg-[#f4f6fa] px-5 py-2 text-[12px] text-[#6c7586] dark:bg-surface-elevated">
-          <Icon icon="lucide:lock" className="h-3.5 w-3.5 text-[#2864eb]" />
+          <Icon icon="vibit-solid:lock" className="h-3.5 w-3.5 text-[#2864eb]" />
           <span>{wt('wb.common.lockedBanner')}</span>
         </div>
       ) : null}
@@ -344,7 +342,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
       {errorState ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-danger/30 bg-danger-soft px-5 py-2 text-[12.5px] text-danger">
           <div className="flex items-center gap-2">
-            <Icon icon="heroicons:exclamation-triangle" className="h-4 w-4 shrink-0" />
+            <Icon icon="vibit-solid:warning" className="h-4 w-4 shrink-0" />
             <span>{errorState.message}</span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -355,7 +353,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
                 disabled={effectiveBusy}
                 onClick={() => void runGuarded(errorState.retry!)}
               >
-                <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:refresh" className="h-3.5 w-3.5" />
                 {wt('wb.common.retry')}
               </Button>
             ) : null}
@@ -404,7 +402,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
             {isEmpty ? (
               <div className="mx-auto my-10 flex max-w-lg flex-col items-center rounded-[16px] border border-dashed border-[#d8dee9] bg-[#fafbfd] p-8 text-center dark:border-border-strong dark:bg-surface-elevated">
                 <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-[14px] bg-[#edf2ff] text-[#2864eb]">
-                  <Icon icon="heroicons:squares-2x2" className="h-6 w-6" />
+                  <Icon icon="vibit-solid:grid" className="h-6 w-6" />
                 </div>
                 <h3 className="text-[15px] font-semibold text-[#151923] dark:text-foreground">
                   {wt('wb.icon.emptyTitle')}
@@ -419,7 +417,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
                     onClick={() => fileInputRef.current?.click()}
                     className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[12px] bg-[#2864eb] px-4 text-[13px] font-semibold text-white hover:bg-[#1e54d4] disabled:opacity-45"
                   >
-                    <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4" />
+                    <Icon icon="vibit-solid:export" className="h-4 w-4" />
                     <span>{wt('wb.icon.uploadSvgs')}</span>
                   </button>
                   <button
@@ -428,7 +426,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
                     className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[12px] bg-[#eef1f7] px-4 text-[13px] font-medium text-[#242b38] hover:bg-[#e4e9f2]"
                   >
                     <Icon
-                      icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+                      icon={copiedPrompt ? 'vibit-solid:check' : 'vibit-solid:spark'}
                       className="h-4 w-4 text-[#2864eb]"
                     />
                     <span>
@@ -480,7 +478,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
                           ) : null}
                           {isItemLocked ? (
                             <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#e8f0ff] text-[#2864eb]">
-                              <Icon icon="lucide:lock" className="h-2.5 w-2.5" />
+                              <Icon icon="vibit-solid:lock" className="h-2.5 w-2.5" />
                             </span>
                           ) : null}
                           {openComments > 0 ? (

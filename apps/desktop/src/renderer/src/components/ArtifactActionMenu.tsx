@@ -247,7 +247,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                 }`
           }
         >
-          <Icon icon="lucide:ellipsis" className="h-4 w-4" />
+          <Icon icon="vibit-solid:more" className="h-4 w-4" />
         </button>
       </PopoverTrigger>
 
@@ -291,7 +291,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                   className={itemClass}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon icon="lucide:link-2" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <Icon icon="vibit-solid:link" className="h-4 w-4 shrink-0 text-[#5d6471]" />
                     <span>{t('actionMenu.copyId')}</span>
                   </span>
                   <span className="text-[12px] font-medium text-[#929aa8]">C</span>
@@ -311,7 +311,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                 >
                   <span className="flex items-center gap-2.5">
                     <Icon
-                      icon={artifact.pinned ? 'lucide:pin-off' : 'lucide:pin'}
+                      icon={artifact.pinned ? 'lucide:pin-off' : 'vibit-solid:pin'}
                       className={`h-4 w-4 shrink-0 ${artifact.pinned ? 'text-[#2864eb]' : 'text-[#5d6471]'}`}
                     />
                     <span>{artifact.pinned ? t('actionMenu.unpin') : t('actionMenu.pin')}</span>
@@ -331,7 +331,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                 >
                   <span className="flex items-center gap-2.5">
                     <Icon
-                      icon={artifact.locked ? 'lucide:lock-open' : 'lucide:lock'}
+                      icon={artifact.locked ? 'vibit-solid:unlock' : 'vibit-solid:lock'}
                       className={`h-4 w-4 shrink-0 ${artifact.locked ? 'text-amber-600' : 'text-[#5d6471]'}`}
                     />
                     <span>{artifact.locked ? t('common.unlock') : t('common.lock')}</span>
@@ -351,7 +351,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                   className={itemClass}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon icon="lucide:pencil" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <Icon icon="vibit-solid:edit" className="h-4 w-4 shrink-0 text-[#5d6471]" />
                     <span>{t('actionMenu.rename')}</span>
                   </span>
                   <span className="text-[12px] font-medium text-[#929aa8]">R</span>
@@ -368,7 +368,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                   className={itemClass}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon icon="lucide:copy" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <Icon icon="vibit-solid:copy" className="h-4 w-4 shrink-0 text-[#5d6471]" />
                     <span>{t('actionMenu.duplicate')}</span>
                   </span>
                 </button>
@@ -383,7 +383,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                   className={itemClass}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon icon="lucide:link-2" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <Icon icon="vibit-solid:link" className="h-4 w-4 shrink-0 text-[#5d6471]" />
                     <span>{t('actionMenu.copyId')}</span>
                   </span>
                   <span className="text-[12px] font-medium text-[#929aa8]">C</span>
@@ -397,10 +397,10 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                   className={itemClass}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon icon="lucide:forward" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <Icon icon="vibit-solid:share" className="h-4 w-4 shrink-0 text-[#5d6471]" />
                     <span>{t('actionMenu.moveTo')}</span>
                   </span>
-                  <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5 text-[#929aa8]" />
+                  <Icon icon="vibit-solid:chevron-right" className="h-3.5 w-3.5 text-[#929aa8]" />
                 </button>
 
                 {onUpdateProjectWorkspaces ? (
@@ -413,14 +413,14 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                   >
                     <span className="flex items-center gap-2.5">
                       <Icon
-                        icon="lucide:folder-open"
+                        icon="vibit-solid:folder-open"
                         className="h-4 w-4 shrink-0 text-[#5d6471]"
                       />
                       <span>{t('actionMenu.linkedRepos')}</span>
                     </span>
                     <span className="inline-flex items-center gap-1 text-[11.5px] font-medium tabular-nums text-[#929aa8]">
                       {linkedWorkspaces.length > 0 ? <span>{linkedWorkspaces.length}</span> : null}
-                      <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5" />
+                      <Icon icon="vibit-solid:chevron-right" className="h-3.5 w-3.5" />
                     </span>
                   </button>
                 ) : null}
@@ -437,7 +437,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                   className={itemClass}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon icon="lucide:archive" className="h-4 w-4 shrink-0 text-[#5d6471]" />
+                    <Icon icon="vibit-solid:archive" className="h-4 w-4 shrink-0 text-[#5d6471]" />
                     <span>{t('actionMenu.archive')}</span>
                   </span>
                   <span className="text-[12px] font-medium text-[#929aa8]">A</span>
@@ -458,7 +458,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
               }}
               className="flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-[13.5px] font-normal text-danger transition-colors hover:bg-danger-soft disabled:pointer-events-none disabled:opacity-45"
             >
-              <Icon icon="lucide:trash-2" className="h-4 w-4 shrink-0" />
+              <Icon icon="vibit-solid:trash" className="h-4 w-4 shrink-0" />
               <span>{t('common.delete')}</span>
             </button>
           </div>
@@ -469,7 +469,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
               onClick={() => setMenuView('main')}
               className="flex w-full cursor-pointer items-center gap-1.5 rounded-[10px] border-b border-[#eef0f5] px-2 py-1.5 text-[12.5px] font-medium text-[#6a717e] transition-colors hover:bg-[#f5f6fa] hover:text-[#15171d]"
             >
-              <Icon icon="heroicons:chevron-left" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:chevron-left" className="h-3.5 w-3.5" />
               <span>{t('actionMenu.moveToProject')}</span>
             </button>
 
@@ -490,7 +490,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                     <span className="truncate">{targetProject.name}</span>
                     {isCurrent ? (
                       <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#2864eb]">
-                        <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                        <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                         {t('actionMenu.current')}
                       </span>
                     ) : null}
@@ -513,7 +513,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
               className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] border-b border-[#eef0f5] px-2 py-1.5 text-[12.5px] font-medium text-[#6a717e] transition-colors hover:bg-[#f5f6fa] hover:text-[#15171d]"
             >
               <span className="inline-flex items-center gap-1.5">
-                <Icon icon="heroicons:chevron-left" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:chevron-left" className="h-3.5 w-3.5" />
                 <span>{t('actionMenu.linkedRepos')}</span>
               </span>
               <span className="max-w-[110px] truncate text-[11px] font-normal text-[#8a909b]">
@@ -610,7 +610,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                               }`}
                             >
                               {trusted ? (
-                                <Icon icon="heroicons:check" className="h-2.5 w-2.5" />
+                                <Icon icon="vibit-solid:check" className="h-2.5 w-2.5" />
                               ) : null}
                               <span>
                                 {trusted
@@ -629,7 +629,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                         aria-label={t('actionMenu.removeRepoAria')}
                         className="inline-grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-[7px] text-[#707784] transition-colors hover:bg-black/[0.06] hover:text-[#15171d] disabled:opacity-45"
                       >
-                        <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
+                        <Icon icon="vibit-solid:close" className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   );
@@ -644,7 +644,7 @@ export const ArtifactActionMenu: React.FC<ArtifactActionMenuProps> = ({
                 onClick={() => void handleAddWorkspaceRepo()}
                 className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[9.5px] bg-[#f3f5f9] px-2.5 text-[12.5px] font-medium text-[#2b3342] transition-colors hover:bg-[#e9edf4] disabled:opacity-50"
               >
-                <Icon icon="heroicons:plus" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:plus" className="h-3.5 w-3.5" />
                 <span>{updatingRepos ? t('common.saving') : t('actionMenu.addRepo')}</span>
               </button>
             ) : null}
@@ -755,7 +755,7 @@ export const RenameArtifactDialog: React.FC<RenameArtifactDialogProps> = ({
             aria-label={t('actionMenu.closeRenameAria')}
             className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </button>
         </div>
 
@@ -880,7 +880,7 @@ export const DeleteArtifactDialog: React.FC<DeleteArtifactDialogProps> = ({
       >
         <div className="flex items-start gap-3">
           <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-danger-soft text-danger">
-            <Icon icon="lucide:trash-2" className="h-4.5 w-4.5" />
+            <Icon icon="vibit-solid:trash" className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0 flex-1">
             <h2
@@ -905,7 +905,7 @@ export const DeleteArtifactDialog: React.FC<DeleteArtifactDialogProps> = ({
             aria-label={t('actionMenu.closeDeleteAria')}
             className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </button>
         </div>
 
@@ -1057,7 +1057,7 @@ export const RestoreArtifactDialog: React.FC<RestoreArtifactDialogProps> = ({
             </p>
             {hasSizeStats ? (
               <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-[9px] bg-[#f5f7fb] px-2.5 py-1 text-[11.5px] tabular-nums text-[#5c6577]">
-                <Icon icon="lucide:archive" className="h-3.5 w-3.5 text-[#707784]" />
+                <Icon icon="vibit-solid:archive" className="h-3.5 w-3.5 text-[#707784]" />
                 <span>
                   {t('actionMenu.restoreStorageSummary', {
                     compressed: formatStorageBytes(entry.artifact.archiveCompressedBytes!),
@@ -1074,7 +1074,7 @@ export const RestoreArtifactDialog: React.FC<RestoreArtifactDialogProps> = ({
             aria-label={t('actionMenu.closeRestoreAria')}
             className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </button>
         </div>
 

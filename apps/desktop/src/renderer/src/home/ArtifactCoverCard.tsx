@@ -113,11 +113,11 @@ export const ArtifactCoverCard: React.FC<ArtifactCoverCardProps> = ({
           </span>
           {artifact.locked ? (
             <span title={t('common.locked')}>
-              <Icon icon="lucide:lock" className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+              <Icon icon="vibit-solid:lock" className="h-3.5 w-3.5 shrink-0 text-amber-600" />
             </span>
           ) : null}
           {artifact.pinned ? (
-            <Icon icon="lucide:pin" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
+            <Icon icon="vibit-solid:pin" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
           ) : null}
         </div>
 
@@ -207,11 +207,11 @@ export const ArtifactCoverCard: React.FC<ArtifactCoverCardProps> = ({
             </div>
             {artifact.locked ? (
               <span title={t('common.locked')}>
-                <Icon icon="lucide:lock" className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                <Icon icon="vibit-solid:lock" className="h-3.5 w-3.5 shrink-0 text-amber-600" />
               </span>
             ) : null}
             {artifact.pinned ? (
-              <Icon icon="lucide:pin" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
+              <Icon icon="vibit-solid:pin" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
             ) : null}
           </div>
 

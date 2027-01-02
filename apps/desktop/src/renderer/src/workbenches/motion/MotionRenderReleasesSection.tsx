@@ -65,7 +65,7 @@ export const MotionRenderReleasesSection: React.FC<MotionRenderReleasesSectionPr
                     rel="noreferrer"
                     className="inline-flex h-[27px] items-center gap-1 rounded-[7.5px] bg-white px-2.5 text-[11.5px] font-[570] text-[#222b3c] shadow-[0_1px_2px_rgba(15,26,48,0.06),inset_0_0_0_1px_rgba(15,23,42,0.06)] transition-colors hover:text-[#2864eb]"
                   >
-                    <Icon icon="heroicons:arrow-down-tray" className="h-3 w-3" />
+                    <Icon icon="vibit-solid:download" className="h-3 w-3" />
                     <span>{t('motion.renderDownloadShort')}</span>
                   </a>
                 ) : null}

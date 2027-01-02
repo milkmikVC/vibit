@@ -239,7 +239,7 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
     >
       {transportProps ? <MotionStageTransportBar {...transportProps} /> : null}
 
-      <div className="mb-[7px] grid h-6 grid-cols-[58px_minmax(0,1fr)] items-center gap-2.5">
+      <div className="mb-[7px] grid h-6 grid-cols-[96px_minmax(0,1fr)] items-center gap-2.5">
         <div aria-hidden="true" />
 
         <div
@@ -327,7 +327,7 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
       <div className="ae-scroll-y relative flex max-h-52 flex-col gap-[6px] overflow-y-auto">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-0.5 right-0 bottom-0 left-[68px] z-30"
+          className="pointer-events-none absolute -top-0.5 right-0 bottom-0 left-[106px] z-30"
         >
           <div
             style={{ left: `${playheadPct}%` }}
@@ -341,10 +341,10 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
           <div
             key={lane.id}
             data-lane={lane.kind}
-            className="group/lane grid h-[33px] shrink-0 grid-cols-[58px_minmax(0,1fr)] items-center gap-2.5"
+            className="group/lane grid h-[33px] shrink-0 grid-cols-[96px_minmax(0,1fr)] items-center gap-2.5"
           >
-            <div className="flex items-center justify-between pr-0.5 text-[11.5px] font-[530] text-[#6e778a]">
-              <span className="truncate">{laneLabel(lane.kind)}</span>
+            <div className="flex items-center justify-between pr-0.5 text-[11.5px] font-[530] whitespace-nowrap text-[#6e778a]">
+              <span>{laneLabel(lane.kind)}</span>
               <button
                 type="button"
                 disabled={artifactLocked || busy}
@@ -358,7 +358,7 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
                 }`}
               >
                 <Icon
-                  icon={lane.locked ? 'lucide:lock' : 'lucide:lock-open'}
+                  icon={lane.locked ? 'vibit-solid:lock' : 'vibit-solid:unlock'}
                   className="h-3 w-3"
                 />
               </button>
@@ -428,7 +428,7 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
 
                     <div className="relative z-10 flex shrink-0 items-center gap-1">
                       {ui.isLocked ? (
-                        <Icon icon="lucide:lock" className="h-3 w-3 text-[#8a93a6]" />
+                        <Icon icon="vibit-solid:lock" className="h-3 w-3 text-[#8a93a6]" />
                       ) : null}
                       {ui.tier === 'splittable' ? (
                         <button
@@ -474,7 +474,7 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
                               }}
                               className="inline-flex h-[29px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8px] bg-[#2864eb] px-2.5 text-[11.5px] font-[570] text-white hover:bg-[#2257cf]"
                             >
-                              <Icon icon="lucide:sparkles" className="h-3.5 w-3.5" />
+                              <Icon icon="vibit-solid:spark" className="h-3.5 w-3.5" />
                               <span>{t('motion.askAgentTiming')}</span>
                             </button>
                           </PopoverContent>

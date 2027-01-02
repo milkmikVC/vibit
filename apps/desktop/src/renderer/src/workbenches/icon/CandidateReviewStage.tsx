@@ -377,7 +377,7 @@ export const CandidateReviewStage: React.FC<CandidateReviewStageProps> = ({
               aria-label={wt('wb.common.dismiss')}
               className="inline-grid h-8 w-8 cursor-pointer place-items-center rounded-[9px] text-[#7c8596] transition-colors hover:bg-[#f2f4f8] hover:text-[#15171d] disabled:opacity-40"
             >
-              <Icon icon="heroicons:x-mark" className="h-5 w-5" />
+              <Icon icon="vibit-solid:close" className="h-5 w-5" />
             </button>
           ) : null}
         </div>
@@ -399,7 +399,7 @@ export const CandidateReviewStage: React.FC<CandidateReviewStageProps> = ({
             <span className="truncate text-[13.5px] text-[#838b98]">{artifactTitle}</span>
             {isItemLocked ? (
               <span className="inline-flex items-center gap-1 rounded-[6px] bg-[#e8f0ff] px-2 py-0.5 text-[11px] font-medium text-[#2864eb]">
-                <Icon icon="lucide:lock" className="h-3 w-3" />
+                <Icon icon="vibit-solid:lock" className="h-3 w-3" />
                 {wt('wb.common.lockedBadge')}
               </span>
             ) : null}
@@ -417,7 +417,7 @@ export const CandidateReviewStage: React.FC<CandidateReviewStageProps> = ({
               aria-label={isZh ? '上一个图标' : 'Previous icon'}
               className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#5d6471] transition-colors hover:bg-[#f2f4f8] hover:text-[#15171d] disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <Icon icon="heroicons:chevron-left" className="h-4 w-4" />
+              <Icon icon="vibit-solid:chevron-left" className="h-4 w-4" />
             </button>
             <span className="min-w-[52px] text-center font-mono text-[12.5px] tabular-nums text-[#707784]">
               {clampedIndex + 1} / {candidates.length > 0 ? reviewIconNames.length : totalStepperCount}
@@ -433,7 +433,7 @@ export const CandidateReviewStage: React.FC<CandidateReviewStageProps> = ({
               aria-label={isZh ? '下一个图标' : 'Next icon'}
               className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#5d6471] transition-colors hover:bg-[#f2f4f8] hover:text-[#15171d] disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <Icon icon="heroicons:chevron-right" className="h-4 w-4" />
+              <Icon icon="vibit-solid:chevron-right" className="h-4 w-4" />
             </button>
           </div>
         </div>

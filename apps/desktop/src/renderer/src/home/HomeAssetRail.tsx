@@ -1,6 +1,7 @@
 import React from 'react';
+import { VibitRailMotionIcon } from '../components/VibitRailMotionIcon';
 import { useI18n } from '../i18n';
-import { HOME_KIND_SOLID_ICON, HomeSolidIcon } from './HomeSolidIcons';
+import { HOME_KIND_SOLID_ICON } from './HomeSolidIcons';
 import {
   getHomeKindLabel,
   HOME_TYPE_FILTER_ORDER,
@@ -66,7 +67,7 @@ export const HomeAssetRail: React.FC<HomeAssetRailProps> = ({
                   : 'text-[#465062] hover:bg-white/[0.86] hover:text-[#15171d] hover:shadow-[0_1px_4px_rgba(27,39,54,0.09),inset_0_1px_1px_#ffffff]'
               }`}
             >
-              <HomeSolidIcon
+              <VibitRailMotionIcon
                 name={HOME_KIND_SOLID_ICON[item]}
                 className="h-[20px] w-[20px] shrink-0"
               />

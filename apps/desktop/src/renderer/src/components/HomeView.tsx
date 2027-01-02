@@ -490,7 +490,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   {activeEntriesCount === 0 && archivedEntriesCount > 0 && !showArchived ? (
                     <>
                       <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#f3f5f9] text-[#6a717e]">
-                        <Icon icon="lucide:archive" className="h-4.5 w-4.5" />
+                        <Icon icon="vibit-solid:archive" className="h-4.5 w-4.5" />
                       </div>
                       <p className="text-[14px] font-semibold text-[#15171d]">
                         {t('home.allArchivedTitle')}
@@ -503,7 +503,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         onClick={() => setShowArchived(true)}
                         className="mt-4 inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[12px] bg-[#15171c] px-4 text-[12.5px] font-medium whitespace-nowrap text-white transition-all hover:bg-[#2c303a] active:scale-[0.98]"
                       >
-                        <Icon icon="lucide:archive" className="h-3.5 w-3.5" />
+                        <Icon icon="vibit-solid:archive" className="h-3.5 w-3.5" />
                         <span>{t('home.showArchivedAction')}</span>
                       </button>
                     </>

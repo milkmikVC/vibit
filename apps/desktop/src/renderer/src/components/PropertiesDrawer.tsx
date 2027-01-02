@@ -81,7 +81,7 @@ const WeightPopoverPicker: React.FC<{
           className="flex h-[31px] w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-[8.5px] bg-[#f3f5f9] px-2.5 text-left text-[12.5px] text-[#181e29] transition-all hover:bg-[#eceff5] data-[state=open]:bg-white data-[state=open]:ring-[1.5px] data-[state=open]:ring-[#2864eb]"
         >
           <span className="truncate">{current.shortLabel}</span>
-          <Icon icon="heroicons:chevron-down" className="h-3.5 w-3.5 shrink-0 text-[#858e9e]" />
+          <Icon icon="vibit-solid:chevron-down" className="h-3.5 w-3.5 shrink-0 text-[#858e9e]" />
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -210,7 +210,7 @@ export const PropertiesDrawer: React.FC<PropertiesDrawerProps> = ({
               aria-label={t('canvas.replayAria')}
               className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821]"
             >
-              <Icon icon="heroicons:arrow-path" className="h-4 w-4" />
+              <Icon icon="vibit-solid:refresh" className="h-4 w-4" />
             </button>
           ) : null}
           <button
@@ -219,7 +219,7 @@ export const PropertiesDrawer: React.FC<PropertiesDrawerProps> = ({
             aria-label={t('properties.closeAria')}
             className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821]"
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </button>
         </div>
       );
@@ -236,7 +236,7 @@ export const PropertiesDrawer: React.FC<PropertiesDrawerProps> = ({
             aria-label={t('properties.resetTitle')}
             className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821] disabled:cursor-default disabled:opacity-40"
           >
-            <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5" />
+            <Icon icon="vibit-solid:refresh" className="h-3.5 w-3.5" />
           </button>
         ) : null}
         {selection && (onToggleLock || isElementLocked) ? (
@@ -253,7 +253,7 @@ export const PropertiesDrawer: React.FC<PropertiesDrawerProps> = ({
             }`}
           >
             <Icon
-              icon={isElementLocked ? 'lucide:lock' : 'lucide:lock-open'}
+              icon={isElementLocked ? 'vibit-solid:lock' : 'vibit-solid:unlock'}
               className="h-3.5 w-3.5"
             />
           </button>
@@ -264,7 +264,7 @@ export const PropertiesDrawer: React.FC<PropertiesDrawerProps> = ({
           aria-label={t('properties.closeAria')}
           className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821]"
         >
-          <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+          <Icon icon="vibit-solid:close" className="h-4 w-4" />
         </button>
       </div>
     );
@@ -320,7 +320,7 @@ export const PropertiesDrawer: React.FC<PropertiesDrawerProps> = ({
       ) : !selection ? (
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
           <div className="mb-2.5 grid h-9 w-9 place-items-center rounded-[10px] bg-[#f3f5f9] text-[#7a8292]">
-            <Icon icon="lucide:mouse-pointer-2" className="h-4.5 w-4.5" />
+            <Icon icon="vibit-solid:cursor" className="h-4.5 w-4.5" />
           </div>
           <div className="text-[13px] font-semibold text-[#151923]">
             {t('properties.emptyTitle')}
@@ -361,7 +361,7 @@ export const PropertiesDrawer: React.FC<PropertiesDrawerProps> = ({
                 {isElementLocked ? (
                   <div className="mx-[18px] mt-3 flex shrink-0 items-center justify-between gap-2 rounded-[9px] bg-[#f5f7fb] px-3 py-2 text-[12px] text-[#5d6677]">
                     <span className="flex items-center gap-1.5 font-medium">
-                      <Icon icon="lucide:lock" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
+                      <Icon icon="vibit-solid:lock" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
                       <span>
                         {artifactLocked
                           ? t('properties.artifactLockedBanner')
@@ -554,7 +554,7 @@ export const PropertiesDrawer: React.FC<PropertiesDrawerProps> = ({
                     {saveState === 'saving' ? (
                       <span className="flex items-center gap-1.5 text-[#687285]">
                         <Icon
-                          icon="heroicons:arrow-path"
+                          icon="vibit-solid:refresh"
                           className="h-3.5 w-3.5 animate-spin text-[#2864eb]"
                         />
                         <span>{t('properties.savingChanges')}</span>
@@ -572,7 +572,7 @@ export const PropertiesDrawer: React.FC<PropertiesDrawerProps> = ({
                       </div>
                     ) : (
                       <span className="flex items-center gap-1.5 font-medium text-[#15803d]">
-                        <Icon icon="lucide:check" className="h-3.5 w-3.5" />
+                        <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                         <span>{t('properties.savedToArtifact')}</span>
                       </span>
                     )}

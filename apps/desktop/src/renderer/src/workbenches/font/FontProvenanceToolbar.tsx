@@ -158,7 +158,7 @@ export const FontProvenanceToolbar: React.FC<FontProvenanceToolbarProps> = ({
                   {family}
                 </span>
                 <Icon
-                  icon="heroicons:chevron-down"
+                  icon="vibit-solid:chevron-down"
                   className="h-[18px] w-[18px] shrink-0 text-[#9096a1] transition-all group-hover:translate-y-[1px] group-hover:text-[#2864eb]"
                 />
               </button>
@@ -197,7 +197,7 @@ export const FontProvenanceToolbar: React.FC<FontProvenanceToolbarProps> = ({
                 onClick={onImportFont}
                 className="flex h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px] text-[#1c2434] transition-colors hover:bg-[#f3f5f9] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4 text-[#5c6577]" />
+                <Icon icon="vibit-solid:export" className="h-4 w-4 text-[#5c6577]" />
                 <span>{wt('wb.font.importFont')}</span>
               </button>
 
@@ -207,7 +207,7 @@ export const FontProvenanceToolbar: React.FC<FontProvenanceToolbarProps> = ({
                 className="flex h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px] text-[#1c2434] transition-colors hover:bg-[#f3f5f9]"
               >
                 <Icon
-                  icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+                  icon={copiedPrompt ? 'vibit-solid:check' : 'vibit-solid:spark'}
                   className="h-4 w-4 text-[#2864eb]"
                 />
                 <span>{copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}</span>
@@ -220,7 +220,7 @@ export const FontProvenanceToolbar: React.FC<FontProvenanceToolbarProps> = ({
                   onClick={onExportPack}
                   className="flex h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px] text-[#1c2434] transition-colors hover:bg-[#f3f5f9] disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4 text-[#5c6577]" />
+                  <Icon icon="vibit-solid:download" className="h-4 w-4 text-[#5c6577]" />
                   <span>{wt('wb.font.exportPack')}</span>
                 </button>
               ) : null}
@@ -308,18 +308,18 @@ export const FontInfoStage: React.FC<FontInfoStageProps> = ({
       ? {
           label: wt('wb.font.licenseRisk'),
           badgeClass: 'bg-[#fcebee] text-[#ad405f]',
-          icon: 'heroicons:exclamation-triangle',
+          icon: 'vibit-solid:warning',
         }
       : licenseAudit.status === 'unknown'
         ? {
             label: wt('wb.font.licenseUnknown'),
             badgeClass: 'bg-[#eff2f7] text-[#687285]',
-            icon: 'heroicons:information-circle',
+            icon: 'vibit-solid:info',
           }
         : {
             label: wt('wb.font.licenseOpen'),
             badgeClass: 'bg-[#e6f6ee] text-[#197045]',
-            icon: 'heroicons:check-circle',
+            icon: 'vibit-solid:success',
           };
 
   const totalGlyphs = styles.reduce(
@@ -392,7 +392,7 @@ export const FontInfoStage: React.FC<FontInfoStageProps> = ({
           onClick={onImportFont}
           className="inline-flex h-[37px] cursor-pointer items-center gap-2 rounded-[14px] bg-[#f3f5f9] px-4 text-[13px] font-medium text-[#1c2434] transition-colors hover:bg-[#e9edf5] disabled:cursor-not-allowed disabled:opacity-45"
         >
-          <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4 text-[#5c6577]" />
+          <Icon icon="vibit-solid:export" className="h-4 w-4 text-[#5c6577]" />
           <span>{wt('wb.font.importFont')} (.woff2 / .ttf)</span>
         </button>
 
@@ -402,7 +402,7 @@ export const FontInfoStage: React.FC<FontInfoStageProps> = ({
           className="inline-flex h-[37px] cursor-pointer items-center gap-2 rounded-[14px] bg-[#eef3ff] px-4 text-[13px] font-medium text-[#2864eb] transition-colors hover:bg-[#e2ecff]"
         >
           <Icon
-            icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+            icon={copiedPrompt ? 'vibit-solid:check' : 'vibit-solid:spark'}
             className="h-4 w-4"
           />
           <span>{copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}</span>
@@ -414,7 +414,7 @@ export const FontInfoStage: React.FC<FontInfoStageProps> = ({
           onClick={onExportPack}
           className="inline-flex h-[37px] cursor-pointer items-center gap-2 rounded-[14px] bg-[#15171c] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#2c303a] disabled:cursor-not-allowed disabled:opacity-45"
         >
-          <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4" />
+          <Icon icon="vibit-solid:download" className="h-4 w-4" />
           <span>{wt('wb.font.exportPack')}</span>
         </button>
       </div>

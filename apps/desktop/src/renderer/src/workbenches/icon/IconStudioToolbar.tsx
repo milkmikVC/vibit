@@ -103,7 +103,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
                   {title}
                 </span>
                 <Icon
-                  icon="heroicons:chevron-down"
+                  icon="vibit-solid:chevron-down"
                   className="h-[19px] w-[19px] shrink-0 text-[#9096a1] transition-all duration-150 group-hover:translate-y-0.5 group-hover:text-[#2864eb]"
                 />
               </button>
@@ -127,7 +127,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
                   className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-[10px] px-3 text-left text-[13px] font-medium text-[#2864eb] transition-colors hover:bg-[#2864eb]/[0.07]"
                 >
                   <span className="inline-flex items-center gap-2.5">
-                    <Icon icon="lucide:sparkles" className="h-4 w-4" />
+                    <Icon icon="vibit-solid:spark" className="h-4 w-4" />
                     <span>{isZh ? '对比候选图标' : 'Compare Candidates'}</span>
                   </span>
                   <span className="rounded-full bg-[#2864eb] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-white">
@@ -141,7 +141,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
                 onClick={onClickUpload}
                 className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4 text-[#555d6d]" />
+                <Icon icon="vibit-solid:export" className="h-4 w-4 text-[#555d6d]" />
                 <span>{wt('wb.icon.uploadSvgs')}</span>
               </button>
               <button
@@ -150,7 +150,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
                 className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb]"
               >
                 <Icon
-                  icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+                  icon={copiedPrompt ? 'vibit-solid:check' : 'vibit-solid:spark'}
                   className="h-4 w-4 text-[#555d6d]"
                 />
                 <span>{copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}</span>
@@ -161,7 +161,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
                 onClick={onClickExport}
                 className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4 text-[#555d6d]" />
+                <Icon icon="vibit-solid:download" className="h-4 w-4 text-[#555d6d]" />
                 <span>{wt('wb.common.exportZip')}</span>
               </button>
             </PopoverContent>
@@ -170,7 +170,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
 
         <div className="flex shrink-0 items-center gap-2.5">
           <label className="inline-flex h-[37px] w-[220px] cursor-text items-center gap-2.5 rounded-[16px] bg-[#f5f6f8] px-3.5 text-[13.5px] text-[#777e8d] transition-all focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb] dark:bg-surface-elevated">
-            <Icon icon="heroicons:magnifying-glass" className="h-[17px] w-[17px] shrink-0" />
+            <Icon icon="vibit-solid:search" className="h-[17px] w-[17px] shrink-0" />
             <input
               type="search"
               value={search}
@@ -187,7 +187,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
                 onClick={() => onChangeSearch('')}
                 className="cursor-pointer text-[#888f9c] hover:text-[#15171d]"
               >
-                <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:close" className="h-3.5 w-3.5" />
               </button>
             ) : null}
           </label>
@@ -200,7 +200,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
                 aria-label={isZh ? '显示与工作台操作' : 'Display & Actions'}
                 className="inline-grid h-[34px] w-[34px] cursor-pointer place-items-center rounded-[11px] text-[#5d6471] transition-colors hover:bg-[#111827]/[0.05] hover:text-[#15171d] data-[state=open]:bg-[#2864eb]/[0.08] data-[state=open]:text-[#2864eb]"
               >
-                <Icon icon="lucide:sliders-horizontal" className="h-[18px] w-[18px]" />
+                <Icon icon="vibit-solid:sliders" className="h-[18px] w-[18px]" />
               </button>
             </PopoverTrigger>
             <PopoverContent
@@ -314,7 +314,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
                   onClick={onClickUpload}
                   className="flex h-[33px] w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4" />
+                  <Icon icon="vibit-solid:export" className="h-4 w-4" />
                   <span>{wt('wb.icon.uploadSvgs')}</span>
                 </button>
                 <button
@@ -323,7 +323,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
                   className="flex h-[33px] w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb]"
                 >
                   <Icon
-                    icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+                    icon={copiedPrompt ? 'vibit-solid:check' : 'vibit-solid:spark'}
                     className="h-4 w-4 text-[#2864eb]"
                   />
                   <span>
@@ -336,7 +336,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
                   onClick={onClickExport}
                   className="flex h-[33px] w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 text-left text-[12.5px] font-medium text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4" />
+                  <Icon icon="vibit-solid:download" className="h-4 w-4" />
                   <span>{wt('wb.common.exportZip')}</span>
                 </button>
               </div>
@@ -384,7 +384,7 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
             onClick={onOpenCandidateModal}
             className="inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#eef3ff] px-3 text-[12px] font-semibold text-[#2864eb] transition-colors hover:bg-[#e1ebff]"
           >
-            <Icon icon="lucide:sparkles" className="h-3.5 w-3.5" />
+            <Icon icon="vibit-solid:spark" className="h-3.5 w-3.5" />
             <span>
               {isZh
                 ? `${pendingCandidatesCount} 项候选待对比`

@@ -62,7 +62,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = 'p
         >
           <span className="truncate">{t('language.systemOption', { locale: systemLabel })}</span>
           {preference === 'system' ? (
-            <Icon icon="heroicons:check" className="h-3.5 w-3.5 shrink-0 text-accent" />
+            <Icon icon="vibit-solid:check" className="h-3.5 w-3.5 shrink-0 text-accent" />
           ) : null}
         </button>
 
@@ -82,7 +82,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = 'p
             >
               <span>{opt.nativeName}</span>
               {selected ? (
-                <Icon icon="heroicons:check" className="h-3.5 w-3.5 shrink-0 text-accent" />
+                <Icon icon="vibit-solid:check" className="h-3.5 w-3.5 shrink-0 text-accent" />
               ) : null}
             </button>
           );

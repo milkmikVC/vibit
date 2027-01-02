@@ -211,7 +211,7 @@ const SAMPLE_OUTLINE: MotionCompositionOutline[] = [
 
 describe('MotionWorkbench registry, sealed stage, and 4 UI states', () => {
   it('wires MotionWorkbench into registry.ts and ARTIFACT_KIND_VISUALS.motion', () => {
-    expect(ARTIFACT_KIND_VISUALS.motion.icon).toBe('lucide:film');
+    expect(ARTIFACT_KIND_VISUALS.motion.icon).toBe('vibit-solid:motion');
     expect(getWorkbenchComponent('motion')).toBe(MotionWorkbench);
     expect(getCustomWorkbenchComponent('motion')).toBe(MotionWorkbench);
     expect(getWorkbenchDescriptor('motion')).toMatchObject({

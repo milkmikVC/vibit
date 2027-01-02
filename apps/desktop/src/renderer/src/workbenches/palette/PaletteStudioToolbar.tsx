@@ -68,7 +68,7 @@ export const PaletteStudioToolbar: React.FC<PaletteStudioToolbarProps> = ({
                   {title}
                 </span>
                 <Icon
-                  icon="heroicons:chevron-down"
+                  icon="vibit-solid:chevron-down"
                   className="h-[19px] w-[19px] shrink-0 text-[#9096a1] transition-all duration-150 group-hover:translate-y-0.5 group-hover:text-[#2864eb]"
                 />
               </button>
@@ -118,7 +118,7 @@ export const PaletteStudioToolbar: React.FC<PaletteStudioToolbarProps> = ({
                 onClick={onClickImport}
                 className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4 text-[#555d6d]" />
+                <Icon icon="vibit-solid:export" className="h-4 w-4 text-[#555d6d]" />
                 <span>{wt('wb.palette.importTokens')}</span>
               </button>
               <button
@@ -127,7 +127,7 @@ export const PaletteStudioToolbar: React.FC<PaletteStudioToolbarProps> = ({
                 className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb]"
               >
                 <Icon
-                  icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+                  icon={copiedPrompt ? 'vibit-solid:check' : 'vibit-solid:spark'}
                   className="h-4 w-4 text-[#2864eb]"
                 />
                 <span>{copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}</span>
@@ -138,7 +138,7 @@ export const PaletteStudioToolbar: React.FC<PaletteStudioToolbarProps> = ({
                 onClick={onExportZip}
                 className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4 text-[#555d6d]" />
+                <Icon icon="vibit-solid:download" className="h-4 w-4 text-[#555d6d]" />
                 <span>{wt('wb.common.exportZip')}</span>
               </button>
             </PopoverContent>
@@ -153,7 +153,7 @@ export const PaletteStudioToolbar: React.FC<PaletteStudioToolbarProps> = ({
                 disabled={locked || busy}
                 className="inline-flex h-[37px] cursor-pointer items-center gap-1.5 rounded-[16px] bg-[#15171c] px-4 text-[13.5px] font-medium text-white transition-all hover:bg-[#2c303a] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Icon icon="heroicons:plus" className="h-4 w-4" />
+                <Icon icon="vibit-solid:plus" className="h-4 w-4" />
                 <span>{isZh ? '添加色阶' : 'Add Ramp'}</span>
               </button>
             </PopoverTrigger>
@@ -212,7 +212,7 @@ export const PaletteStudioToolbar: React.FC<PaletteStudioToolbarProps> = ({
                 }}
                 className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-[#2864eb] text-[13px] font-semibold text-white transition-colors hover:bg-[#1f55d1] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Icon icon="lucide:sparkles" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:spark" className="h-3.5 w-3.5" />
                 <span>{wt('wb.palette.regenerateRamp')}</span>
               </button>
             </PopoverContent>

@@ -29,7 +29,7 @@ export interface ArtifactKindVisualMeta {
 export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVisualMeta> = {
   design: {
     kind: 'design',
-    icon: 'heroicons:rectangle-stack',
+    icon: 'vibit-solid:canvas',
     labelKey: 'common.kindDesign',
     shortLabelKey: 'common.design',
     badgeClass: 'border-accent/20 bg-accent-soft text-accent',
@@ -37,7 +37,7 @@ export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVis
   },
   'design-system': {
     kind: 'design-system',
-    icon: 'heroicons:swatch',
+    icon: 'vibit-solid:system',
     labelKey: 'common.kindDesignSystem',
     shortLabelKey: 'common.designSystem',
     badgeClass: 'border-accent/20 bg-accent-soft text-accent',
@@ -45,7 +45,7 @@ export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVis
   },
   icon: {
     kind: 'icon',
-    icon: 'lucide:sparkles',
+    icon: 'vibit-solid:icons',
     labelKey: 'common.kindIcon',
     shortLabelKey: 'common.kindIcon',
     badgeClass: 'border-accent/20 bg-accent-soft text-accent',
@@ -54,7 +54,7 @@ export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVis
   },
   font: {
     kind: 'font',
-    icon: 'lucide:type',
+    icon: 'vibit-solid:type',
     labelKey: 'common.kindFont',
     shortLabelKey: 'common.kindFont',
     badgeClass: 'border-accent/20 bg-accent-soft text-accent',
@@ -63,7 +63,7 @@ export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVis
   },
   palette: {
     kind: 'palette',
-    icon: 'lucide:pipette',
+    icon: 'vibit-solid:palette',
     labelKey: 'common.kindPalette',
     shortLabelKey: 'common.kindPalette',
     badgeClass: 'border-accent/20 bg-accent-soft text-accent',
@@ -72,7 +72,7 @@ export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVis
   },
   logo: {
     kind: 'logo',
-    icon: 'lucide:circle-dot',
+    icon: 'vibit-solid:logo',
     labelKey: 'common.kindLogo',
     shortLabelKey: 'common.kindLogo',
     badgeClass: 'border-accent/20 bg-accent-soft text-accent',
@@ -81,7 +81,7 @@ export const ARTIFACT_KIND_VISUALS: Record<ExtendedArtifactKind, ArtifactKindVis
   },
   motion: {
     kind: 'motion',
-    icon: 'lucide:film',
+    icon: 'vibit-solid:motion',
     labelKey: 'common.kindMotion',
     shortLabelKey: 'common.kindMotion',
     badgeClass: 'border-accent/20 bg-accent-soft text-accent',
@@ -199,7 +199,7 @@ function createFallbackWorkbench(kind: CustomWorkbenchKind): CustomWorkbenchComp
                 className:
                   'mt-3 inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11.5px] font-medium text-amber-700',
               },
-              React.createElement(Icon, { icon: 'lucide:lock', className: 'h-3 w-3' }),
+              React.createElement(Icon, { icon: 'vibit-solid:lock', className: 'h-3 w-3' }),
               React.createElement('span', null, t('common.locked')),
             )
           : null,
@@ -215,7 +215,7 @@ function createFallbackWorkbench(kind: CustomWorkbenchKind): CustomWorkbenchComp
                 'inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[10px] bg-accent px-3.5 text-[12.5px] font-medium text-white transition-opacity hover:opacity-92',
             },
             React.createElement(Icon, {
-              icon: 'heroicons:clipboard-document',
+              icon: 'vibit-solid:copy',
               className: 'h-3.5 w-3.5',
             }),
             React.createElement('span', null, t('tabs.copyAiPrompt')),
@@ -230,7 +230,7 @@ function createFallbackWorkbench(kind: CustomWorkbenchKind): CustomWorkbenchComp
                     'inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-[10px] border border-border-strong bg-surface px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-surface-elevated',
                 },
                 React.createElement(Icon, {
-                  icon: 'lucide:message-circle-more',
+                  icon: 'vibit-solid:comment',
                   className: 'h-3.5 w-3.5',
                 }),
                 React.createElement(

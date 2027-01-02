@@ -28,6 +28,7 @@ import {
   deriveIconNameFromFilename,
   normalizeIconPayload,
 } from './icon/iconHelpers';
+import { CandidateReviewStage } from './icon/CandidateReviewStage';
 import { IconWorkbench } from './icon/IconWorkbench';
 import {
   buildDynamicFontFaceCss,
@@ -711,12 +712,51 @@ describe('Layered Foundation Workbenches & Design System Surfaces (Workstream 4)
     expect(iconCandidateHtml).toContain('ae-layered-inspector');
     expect(iconCandidateHtml).toContain('#2864eb');
     expect(iconCandidateHtml).not.toContain('#c86446');
-    // 10 · 图标候选 multi-size 16/24/32/48 & light/dark surface comparison
+    // 10 · 图标候选 multi-size 16/24/32/48 & light/dark surface comparison modal
     expect(iconCandidateHtml).toContain('>16<');
     expect(iconCandidateHtml).toContain('>24<');
     expect(iconCandidateHtml).toContain('>32<');
     expect(iconCandidateHtml).toContain('>48<');
-    expect(iconCandidateHtml).toContain('#181d28');
+
+    const normCandPayload = normalizeIconPayload({
+      style: 'outline',
+      revision: 2,
+      versions: {
+        'v-base': {
+          versionId: 'v-base',
+          name: 'custom:compass',
+          style: 'outline',
+          svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>',
+        },
+        'v-cand': {
+          versionId: 'v-cand',
+          name: 'custom:compass',
+          style: 'outline',
+          svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>',
+        },
+      },
+      icons: { 'custom:compass': { current: 'v-base', history: ['v-base'] } },
+      candidates: [{ name: 'custom:compass', versionIds: ['v-cand'] }],
+    });
+    const candidateModalHtml = renderWorkbenchHtml(
+      React.createElement(CandidateReviewStage, {
+        open: true,
+        artifactTitle: 'Vibit Solid',
+        allIcons: normCandPayload.icons,
+        candidates: normCandPayload.candidates,
+        iconsByName: new Map(normCandPayload.icons.map((i) => [i.name, i])),
+        lockedItems: new Set(),
+        locked: false,
+        busy: false,
+        primaryColor: '#2864eb',
+        accentColor: '#2864eb',
+        surfaceMode: 'light',
+        onApproveChanges: async () => {},
+        onRollbackIcon: async () => {},
+      }),
+    );
+    expect(candidateModalHtml).toContain('#181d28');
+    expect(candidateModalHtml).toContain('ae-no-drag');
 
     const paletteHtml = renderWorkbenchHtml(
       React.createElement(PaletteWorkbench, makeMockWorkbenchProps(createStarterPalettePayload())),

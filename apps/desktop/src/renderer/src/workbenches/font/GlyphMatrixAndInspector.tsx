@@ -138,7 +138,7 @@ export const GlyphMatrixAndInspector: React.FC<GlyphMatrixAndInspectorProps> = (
                 : 'bg-[#f3f5f9] text-[#5c6577] hover:bg-[#e8ecf4] hover:text-[#151923]'
             }`}
           >
-            <Icon icon={isSelectedLocked ? 'lucide:lock' : 'lucide:lock-open'} className="h-3.5 w-3.5" />
+            <Icon icon={isSelectedLocked ? 'vibit-solid:lock' : 'vibit-solid:unlock'} className="h-3.5 w-3.5" />
           </button>
 
           <Popover>
@@ -147,7 +147,7 @@ export const GlyphMatrixAndInspector: React.FC<GlyphMatrixAndInspectorProps> = (
                 type="button"
                 className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[8px] bg-[#f3f5f9] px-2 text-[12px] font-medium text-[#5c6577] transition-colors hover:bg-[#e8ecf4] hover:text-[#151923]"
               >
-                <Icon icon="lucide:message-square-plus" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:comment-add" className="h-3.5 w-3.5" />
                 {selectedComments.length > 0 ? (
                   <span className="font-mono text-[11px] font-semibold text-[#2864eb]">
                     {selectedComments.length}
@@ -193,7 +193,7 @@ export const GlyphMatrixAndInspector: React.FC<GlyphMatrixAndInspectorProps> = (
                   disabled={!commentDraft.trim() || busy || submitting}
                   className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[8.5px] bg-[#2864eb] text-white hover:bg-[#1f55d1] disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  <Icon icon="lucide:arrow-up" className="h-3.5 w-3.5" />
+                  <Icon icon="vibit-solid:chevron-up" className="h-3.5 w-3.5" />
                 </button>
               </form>
             </PopoverContent>
@@ -203,7 +203,7 @@ export const GlyphMatrixAndInspector: React.FC<GlyphMatrixAndInspectorProps> = (
 
       {activeTab === 'cjk' ? (
         <div className="flex h-[35px] items-center gap-2 rounded-[11px] bg-[#f3f5f9] px-3 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2864eb]">
-          <Icon icon="heroicons:magnifying-glass" className="h-3.5 w-3.5 text-[#7c8596]" />
+          <Icon icon="vibit-solid:search" className="h-3.5 w-3.5 text-[#7c8596]" />
           <input
             type="text"
             value={cjkQuery}
@@ -240,7 +240,7 @@ export const GlyphMatrixAndInspector: React.FC<GlyphMatrixAndInspectorProps> = (
               {isLocked || openComments > 0 ? (
                 <span className="absolute top-1.5 right-1.5 flex items-center gap-0.5">
                   {isLocked ? (
-                    <Icon icon="lucide:lock" className="h-2.5 w-2.5 text-[#2864eb]" />
+                    <Icon icon="vibit-solid:lock" className="h-2.5 w-2.5 text-[#2864eb]" />
                   ) : null}
                   {openComments > 0 ? (
                     <span className="inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#2864eb] px-1 font-mono text-[9px] font-bold text-white">

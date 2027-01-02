@@ -129,7 +129,7 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
                 <rect x="9.5" y="2.5" width="3.5" height="11" rx="0.9" />
               </svg>
             ) : (
-              <Icon icon="lucide:play" className="h-3.5 w-3.5 fill-current" />
+              <Icon icon="vibit-solid:play" className="h-3.5 w-3.5 fill-current" />
             )}
           </button>
 
@@ -140,7 +140,7 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
               onClick={() => onSeekTo(0)}
               className="inline-flex h-6 w-[25px] cursor-pointer items-center justify-center rounded-[6.5px] text-[#596377] transition-all hover:bg-white hover:text-[#151923] hover:shadow-[0_1px_2px_rgba(15,26,48,0.06)]"
             >
-              <Icon icon="lucide:rotate-ccw" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:undo" className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
@@ -148,7 +148,7 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
               onClick={() => onSeekTo(stepFrameTime(currentTimeSec, -1, fps, safeDuration))}
               className="inline-flex h-6 w-[25px] cursor-pointer items-center justify-center rounded-[6.5px] text-[#596377] transition-all hover:bg-white hover:text-[#151923] hover:shadow-[0_1px_2px_rgba(15,26,48,0.06)]"
             >
-              <Icon icon="heroicons:chevron-left" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:chevron-left" className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
@@ -156,7 +156,7 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
               onClick={() => onSeekTo(stepFrameTime(currentTimeSec, 1, fps, safeDuration))}
               className="inline-flex h-6 w-[25px] cursor-pointer items-center justify-center rounded-[6.5px] text-[#596377] transition-all hover:bg-white hover:text-[#151923] hover:shadow-[0_1px_2px_rgba(15,26,48,0.06)]"
             >
-              <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:chevron-right" className="h-3.5 w-3.5" />
             </button>
           </div>
 
@@ -180,7 +180,7 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
               onClick={() => onUndo?.()}
               className="inline-flex h-6 w-[25px] cursor-pointer items-center justify-center rounded-[6.5px] text-[#596377] transition-all hover:bg-white hover:text-[#151923] hover:shadow-[0_1px_2px_rgba(15,26,48,0.06)] disabled:pointer-events-none disabled:opacity-40"
             >
-              <Icon icon="lucide:undo-2" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:undo" className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
@@ -189,7 +189,7 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
               onClick={() => onRedo?.()}
               className="inline-flex h-6 w-[25px] cursor-pointer items-center justify-center rounded-[6.5px] text-[#596377] transition-all hover:bg-white hover:text-[#151923] hover:shadow-[0_1px_2px_rgba(15,26,48,0.06)] disabled:pointer-events-none disabled:opacity-40"
             >
-              <Icon icon="lucide:redo-2" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:redo" className="h-3.5 w-3.5" />
             </button>
           </div>
 
@@ -221,7 +221,7 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
                 >
                   <span>{rate}x</span>
                   {playbackRate === rate ? (
-                    <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                    <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                   ) : null}
                 </button>
               ))}
@@ -256,7 +256,7 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
                     }`}
                   >
                     <span>{preset.label}</span>
-                    {active ? <Icon icon="heroicons:check" className="h-3.5 w-3.5" /> : null}
+                    {active ? <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" /> : null}
                   </button>
                 );
               })}
@@ -287,7 +287,7 @@ export const MotionStageTransportBar: React.FC<MotionStageTransportBarProps> = (
                 : 'bg-[#e9f0ff] text-[#2864eb] hover:bg-[#dce7ff]'
             }`}
           >
-            <Icon icon="lucide:pin" className="h-3 w-3" />
+            <Icon icon="vibit-solid:pin" className="h-3 w-3" />
             <span>{t('motion.proPinNoteBtn')}</span>
           </button>
         </div>

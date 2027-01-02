@@ -172,7 +172,7 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
               title={wt('wb.common.lockedBadge')}
               className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e8f0ff] text-[#2864eb]"
             >
-              <Icon icon="lucide:lock" className="h-3 w-3" />
+              <Icon icon="vibit-solid:lock" className="h-3 w-3" />
             </span>
           ) : null}
         </div>
@@ -184,7 +184,7 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
               aria-label={isZh ? '更多图标操作' : 'More icon actions'}
               className="-mr-1.5 inline-grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-[10px] text-[#5d6471] transition-colors hover:bg-[#111827]/[0.05] hover:text-[#15171d] data-[state=open]:bg-[#2864eb]/[0.08] data-[state=open]:text-[#2864eb]"
             >
-              <Icon icon="heroicons:ellipsis-horizontal" className="h-5 w-5" />
+              <Icon icon="vibit-solid:more" className="h-5 w-5" />
             </button>
           </PopoverTrigger>
           <PopoverContent
@@ -197,7 +197,7 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
               className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-[10px] px-3 text-left text-[13px] font-medium text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb]"
             >
               <span className="inline-flex items-center gap-2.5">
-                <Icon icon="lucide:layers" className="h-4 w-4 text-[#555d6d]" />
+                <Icon icon="vibit-solid:layers" className="h-4 w-4 text-[#555d6d]" />
                 <span>{isZh ? '对比候选图标' : 'Compare Versions'}</span>
               </span>
               {pendingCandidate || pendingCandidatesCount > 0 ? (
@@ -208,7 +208,7 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
             </button>
 
             <button type="button" disabled={locked || busy} onClick={() => void onToggleLock(icon.name)} className={menuRowCls}>
-              <Icon icon={isItemLocked ? 'lucide:lock-open' : 'lucide:lock'} className="h-4 w-4 text-[#555d6d]" />
+              <Icon icon={isItemLocked ? 'vibit-solid:unlock' : 'vibit-solid:lock'} className="h-4 w-4 text-[#555d6d]" />
               <span>{isItemLocked ? wt('wb.common.unlockItem') : wt('wb.common.lockItem')}</span>
             </button>
 
@@ -218,7 +218,7 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
               className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb]"
             >
               <span className="inline-flex items-center gap-2.5">
-                <Icon icon="lucide:message-circle-more" className="h-4 w-4 text-[#555d6d]" />
+                <Icon icon="vibit-solid:comment" className="h-4 w-4 text-[#555d6d]" />
                 <span>{wt('wb.common.addComment')}</span>
               </span>
               {itemComments.length > 0 ? (
@@ -233,7 +233,7 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
                 onClick={() => void onRestoreVersion(icon.name, icon.previousVersionId!)}
                 className={menuRowCls}
               >
-                <Icon icon="heroicons:arrow-uturn-left" className="h-4 w-4 text-[#555d6d]" />
+                <Icon icon="vibit-solid:undo" className="h-4 w-4 text-[#555d6d]" />
                 <span>{wt('wb.icon.rollback')}</span>
               </button>
             ) : null}
@@ -245,26 +245,26 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
               onClick={() => downloadIconSvgFile(icon.currentSvg, icon.name, inspectorColor, accentColor)}
               className={menuRowCls}
             >
-              <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4 text-[#555d6d]" />
+              <Icon icon="vibit-solid:download" className="h-4 w-4 text-[#555d6d]" />
               <span>{wt('wb.icon.downloadSvg')}</span>
             </button>
             <button type="button" onClick={() => void handleDownloadPng()} className={menuRowCls}>
-              <Icon icon="lucide:image" className="h-4 w-4 text-[#555d6d]" />
+              <Icon icon="vibit-solid:capture" className="h-4 w-4 text-[#555d6d]" />
               <span>{wt('wb.icon.downloadPng')}</span>
             </button>
 
             <hr className="my-1 border-t border-[#e9ebf0]" />
 
             <button type="button" disabled={locked || busy} onClick={onClickUpload} className={menuRowCls}>
-              <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4 text-[#555d6d]" />
+              <Icon icon="vibit-solid:export" className="h-4 w-4 text-[#555d6d]" />
               <span>{wt('wb.icon.uploadSvgs')}</span>
             </button>
             <button type="button" onClick={onCopyPrompt} className={menuRowCls}>
-              <Icon icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'} className="h-4 w-4 text-[#2864eb]" />
+              <Icon icon={copiedPrompt ? 'vibit-solid:check' : 'vibit-solid:spark'} className="h-4 w-4 text-[#2864eb]" />
               <span>{copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}</span>
             </button>
             <button type="button" disabled={busy || !hasIcons} onClick={onClickExport} className={menuRowCls}>
-              <Icon icon="lucide:archive" className="h-4 w-4 text-[#555d6d]" />
+              <Icon icon="vibit-solid:archive" className="h-4 w-4 text-[#555d6d]" />
               <span>{wt('wb.common.exportZip')}</span>
             </button>
           </PopoverContent>
@@ -372,7 +372,7 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
                 <span className="font-mono text-[13px] font-medium">
                   {inspectorColor.toUpperCase()}
                 </span>
-                <Icon icon="heroicons:chevron-down" className="h-3.5 w-3.5 text-[#8a909b]" />
+                <Icon icon="vibit-solid:chevron-down" className="h-3.5 w-3.5 text-[#8a909b]" />
               </button>
             </PopoverTrigger>
             <PopoverContent
@@ -452,7 +452,7 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
         onClick={() => void handleCopySvg()}
         className="inline-flex h-[38px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[13px] bg-[#2864eb] text-[13.5px] font-semibold text-white shadow-[0_1px_2px_rgba(20,56,145,0.16),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all hover:bg-[#1e54d4] active:scale-[0.985]"
       >
-        <Icon icon={copiedSvg ? 'heroicons:check' : 'lucide:copy'} className="h-4 w-4" />
+        <Icon icon={copiedSvg ? 'vibit-solid:check' : 'vibit-solid:copy'} className="h-4 w-4" />
         <span>{copiedSvg ? (isZh ? '已复制 SVG' : 'Copied SVG') : wt('wb.icon.copySvg')}</span>
       </button>
 
@@ -466,7 +466,7 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
           >
             <span>{wt('wb.icon.rawSvg')}</span>
             <Icon
-              icon={showRawSvg ? 'heroicons:chevron-down' : 'heroicons:chevron-right'}
+              icon={showRawSvg ? 'vibit-solid:chevron-down' : 'vibit-solid:chevron-right'}
               className="h-4 w-4 text-[#838b99]"
             />
           </button>
@@ -493,7 +493,7 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
                 </span>
               ) : null}
             </span>
-            <Icon icon="heroicons:chevron-right" className="h-4 w-4 text-[#838b99]" />
+            <Icon icon="vibit-solid:chevron-right" className="h-4 w-4 text-[#838b99]" />
           </button>
         </div>
 

@@ -446,7 +446,7 @@ export const HomeProjectPopover: React.FC<HomeProjectPopoverProps> = ({
                                 }`}
                               >
                                 {trustInfo.trusted ? (
-                                  <Icon icon="heroicons:check" className="h-2.5 w-2.5" />
+                                  <Icon icon="vibit-solid:check" className="h-2.5 w-2.5" />
                                 ) : null}
                                 <span>
                                   {trustInfo.trusted

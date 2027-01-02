@@ -150,22 +150,22 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
                     <span className="whitespace-nowrap text-[28px] leading-[1.22] font-semibold tracking-[-0.035em] text-[#15171d] sm:text-[32px]">
                       {artifact.meta.title}
                     </span>
-                    <Icon icon="heroicons:chevron-down" className="h-[18px] w-[18px] shrink-0 text-[#9096a1] transition-all group-hover:translate-y-[1px] group-hover:text-[#2864eb]" />
+                    <Icon icon="vibit-solid:chevron-down" className="h-[18px] w-[18px] shrink-0 text-[#9096a1] transition-all group-hover:translate-y-[1px] group-hover:text-[#2864eb]" />
                   </button>
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-60 space-y-1 rounded-[15px] p-1.5 text-[13px]">
                   <button type="button" onClick={onViewSourceCanvas} className="flex h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[#1c2434] hover:bg-[#f3f5f9]">
-                    <Icon icon="lucide:code-2" className="h-4 w-4 text-[#5c6577]" />
+                    <Icon icon="vibit-solid:code" className="h-4 w-4 text-[#5c6577]" />
                     <span>{isZh ? '查看源码画板' : 'View Source Canvas'}</span>
                   </button>
                   {onOpenManageLinks ? (
                     <button type="button" onClick={onOpenManageLinks} className="flex h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[#1c2434] hover:bg-[#f3f5f9]">
-                      <Icon icon="lucide:link-2" className="h-4 w-4 text-[#2864eb]" />
+                      <Icon icon="vibit-solid:link" className="h-4 w-4 text-[#2864eb]" />
                       <span>{isZh ? '管理关联资产' : 'Manage Linked Assets'}</span>
                     </button>
                   ) : null}
                   <button type="button" onClick={() => void handleCopyAllCssVars()} className="flex h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[#1c2434] hover:bg-[#f3f5f9]">
-                    <Icon icon="lucide:copy" className="h-4 w-4 text-[#5c6577]" />
+                    <Icon icon="vibit-solid:copy" className="h-4 w-4 text-[#5c6577]" />
                     <span>{isZh ? '复制 CSS 变量' : 'Copy CSS Variables'}</span>
                   </button>
                 </PopoverContent>
@@ -173,7 +173,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
             </h1>
 
             <button type="button" onClick={onViewSourceCanvas} className="inline-flex h-[37px] shrink-0 cursor-pointer items-center gap-2 rounded-[16px] bg-[#15171c] px-4 text-[13.5px] font-medium whitespace-nowrap text-white transition-all hover:bg-[#2c303a] active:scale-[0.98]">
-              <Icon icon="lucide:code-xml" className="h-4 w-4" />
+              <Icon icon="vibit-solid:code" className="h-4 w-4" />
               <span>{isZh ? '查看源码' : 'View Source'}</span>
             </button>
           </div>
@@ -261,7 +261,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
                       title: isZh ? '图标' : 'Icons',
                       preview: (
                         <div className="flex items-center gap-5 text-[#2864eb]">
-                          {['heroicons:swatch-solid', 'heroicons:cube-solid', 'lucide:gem', 'heroicons:pencil-solid', 'heroicons:sparkles-solid'].map((ic) => (
+                          {['vibit-solid:library', 'vibit-solid:system', 'vibit-solid:logo', 'vibit-solid:edit', 'vibit-solid:spark'].map((ic) => (
                             <Icon key={ic} icon={ic} className="h-6 w-6" />
                           ))}
                         </div>
@@ -275,7 +275,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
                     </div>
                     <span className="flex w-full items-center justify-between px-2 text-[13.5px] font-medium text-[#242b38]">
                       <span>{card.title}</span>
-                      <Icon icon="lucide:square-arrow-out-up-right" className="h-3.5 w-3.5 text-[#828999] transition-colors group-hover:text-[#2864eb]" />
+                      <Icon icon="vibit-solid:external" className="h-3.5 w-3.5 text-[#828999] transition-colors group-hover:text-[#2864eb]" />
                     </span>
                   </button>
                 ))}
@@ -295,7 +295,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
                     onClick={() => (linkedPaletteEntry ? onOpenArtifactTab(project.id, linkedPaletteEntry.artifactId) : onOpenManageLinks?.())}
                     className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-[#2864eb] transition-opacity hover:opacity-75">
                     <span>{isZh ? '打开色板' : 'Open Palette'}</span>
-                    <Icon icon="lucide:square-arrow-out-up-right" className="h-3.5 w-3.5" />
+                    <Icon icon="vibit-solid:external" className="h-3.5 w-3.5" />
                   </button>
                 ) : null}
               </div>
@@ -313,16 +313,16 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
                       {matched ? (
                         <button type="button" disabled={locked} onClick={(e) => { e.stopPropagation(); handleOpenColorRowEditor(row, e); }}
                           className="inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] bg-[#f2f6ff] px-2.5 text-[12.5px] shadow-[inset_0_0_0_1px_rgba(40,100,235,0.15)] transition-colors hover:bg-[#eaf0ff] disabled:cursor-default">
-                          <Icon icon="lucide:link-2" className="h-3.5 w-3.5 text-[#2864eb]" />
+                          <Icon icon="vibit-solid:link" className="h-3.5 w-3.5 text-[#2864eb]" />
                           <span className="text-[12px] text-[#758095]">{matched.paletteTitle} /</span>
                           <span className="font-semibold text-[#182132]">{matched.label}</span>
-                          {!locked ? <Icon icon="lucide:pencil" className="ml-0.5 h-3 w-3 text-[#8b94a6]" /> : null}
+                          {!locked ? <Icon icon="vibit-solid:edit" className="ml-0.5 h-3 w-3 text-[#8b94a6]" /> : null}
                         </button>
                       ) : (
                         <button type="button" disabled={locked} onClick={(e) => { e.stopPropagation(); handleOpenColorRowEditor(row, e); }}
                           className="inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[8px] px-2 font-mono text-[12.5px] font-medium text-[#252e3f] transition-colors hover:bg-[#f3f5f9] disabled:cursor-default">
                           <span>{row.hex}</span>
-                          {!locked ? <Icon icon="lucide:pencil" className="h-3 w-3 text-[#8b94a6]" /> : null}
+                          {!locked ? <Icon icon="vibit-solid:edit" className="h-3 w-3 text-[#8b94a6]" /> : null}
                         </button>
                       )}
                     </div>
@@ -356,7 +356,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
                   key: 'primary', label: isZh ? '主要按钮' : 'Primary Button',
                   node: (
                     <button type="button" className="inline-flex h-[38px] cursor-pointer items-center gap-2 rounded-[14px] px-4 text-[13.5px] font-medium text-white shadow-xs transition-transform active:scale-[0.98]" style={{ backgroundColor: accentHex }}>
-                      <Icon icon="heroicons:plus" className="h-4 w-4" /><span>{isZh ? '新建资产' : 'Create Asset'}</span>
+                      <Icon icon="vibit-solid:plus" className="h-4 w-4" /><span>{isZh ? '新建资产' : 'Create Asset'}</span>
                     </button>
                   ),
                 },
@@ -364,7 +364,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
                   key: 'secondary', label: isZh ? '次要按钮' : 'Secondary Button',
                   node: (
                     <button type="button" className="inline-flex h-[36px] cursor-pointer items-center gap-2 rounded-[14px] bg-white px-4 text-[13px] font-medium text-[#151923] shadow-[inset_0_0_0_1px_#e2e6ef,0_1px_2px_rgba(15,26,48,0.04)] hover:bg-[#f3f5f9]">
-                      <Icon icon="lucide:copy" className="h-3.5 w-3.5 text-[#5c6577]" /><span>{isZh ? '复制变量' : 'Copy Token'}</span>
+                      <Icon icon="vibit-solid:copy" className="h-3.5 w-3.5 text-[#5c6577]" /><span>{isZh ? '复制变量' : 'Copy Token'}</span>
                     </button>
                   ),
                 },
@@ -400,7 +400,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
             <div className="flex items-center justify-between rounded-[14px] bg-[#f7f8fb] px-4 py-3 text-[13px] shadow-[inset_0_0_0_1px_#e9ebf0]">
               <span className="text-[#5c6577]">{isZh ? '在源码画板中查看全部组件状态与交互画板帧' : 'Inspect all live component states and artboard frames on the source canvas'}</span>
               <button type="button" onClick={onViewSourceCanvas} className="inline-flex h-[32px] cursor-pointer items-center gap-1.5 rounded-[10px] bg-white px-3 text-[12.5px] font-semibold text-[#2864eb] shadow-[inset_0_0_0_1px_rgba(40,100,235,0.2)] hover:bg-[#eef3ff]">
-                <Icon icon="lucide:code-xml" className="h-3.5 w-3.5" /><span>{isZh ? '打开源码画板' : 'Open Source Canvas'}</span>
+                <Icon icon="vibit-solid:code" className="h-3.5 w-3.5" /><span>{isZh ? '打开源码画板' : 'Open Source Canvas'}</span>
               </button>
             </div>
           </div>
@@ -428,7 +428,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
                   if (ok) { setCopiedGuide(true); window.setTimeout(() => setCopiedGuide(false), 1800); }
                 })}
                 className="inline-flex h-[31px] cursor-pointer items-center gap-1.5 rounded-[9px] bg-[#f3f5f9] px-3 text-[12px] font-medium text-[#273042] hover:bg-[#e8ecf4]">
-                <Icon icon={copiedGuide ? 'heroicons:check' : 'lucide:copy'} className="h-3.5 w-3.5" />
+                <Icon icon={copiedGuide ? 'vibit-solid:check' : 'vibit-solid:copy'} className="h-3.5 w-3.5" />
                 <span>{copiedGuide ? (isZh ? '已复制' : 'Copied') : 'Markdown'}</span>
               </button>
             </div>
@@ -463,7 +463,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
           {onOpenManageLinks ? (
             <button type="button" onClick={onOpenManageLinks} title={isZh ? '管理关联' : 'Manage Links'} aria-label={isZh ? '管理关联' : 'Manage Links'}
               className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[9px] text-[#5d6471] transition-colors hover:bg-white hover:text-[#151923]">
-              <Icon icon="lucide:link-2" className="h-4 w-4" />
+              <Icon icon="vibit-solid:link" className="h-4 w-4" />
             </button>
           ) : null}
         </div>
@@ -480,7 +480,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
                   <span className="block truncate text-[13.5px] leading-snug">{item.title}</span>
                   <small className="block text-[11.5px] font-normal text-[#707784]">{item.kindLabel}</small>
                 </strong>
-                <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5 shrink-0 text-[#828999] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2864eb]" />
+                <Icon icon="vibit-solid:chevron-right" className="h-3.5 w-3.5 shrink-0 text-[#828999] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2864eb]" />
               </button>
             ))}
           </div>
@@ -489,7 +489,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
             <p className="text-[12px] text-[#707784]">{isZh ? '尚未关联色板、字体、标志或图标集' : 'No foundation assets linked yet'}</p>
             {onOpenManageLinks ? (
               <button type="button" onClick={onOpenManageLinks} className="mt-2 inline-flex h-[29px] cursor-pointer items-center gap-1.5 rounded-[8px] bg-[#eef3ff] px-3 text-[12px] font-medium text-[#2864eb] hover:bg-[#e2ecff]">
-                <Icon icon="lucide:link-2" className="h-3.5 w-3.5" /><span>{isZh ? '关联基础资产' : 'Link Assets'}</span>
+                <Icon icon="vibit-solid:link" className="h-3.5 w-3.5" /><span>{isZh ? '关联基础资产' : 'Link Assets'}</span>
               </button>
             ) : null}
           </div>
@@ -508,7 +508,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
                 className="inline-flex max-w-[175px] cursor-pointer items-center gap-1 font-medium text-[#2864eb] transition-opacity hover:opacity-75">
                 <span className="truncate">{firstUsage.title}</span>
                 {resolvedUsages.length > 1 ? <span className="shrink-0 font-mono text-[11.5px]">+{resolvedUsages.length - 1}</span> : null}
-                <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5 shrink-0" />
+                <Icon icon="vibit-solid:chevron-right" className="h-3.5 w-3.5 shrink-0" />
               </button>
             ) : (
               <span className="text-[#868e9e]">{isZh ? '暂无引用' : 'None yet'}</span>
@@ -523,7 +523,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
 
         <button type="button" onClick={() => void handleCopyAllCssVars()}
           className="mt-5 inline-flex h-[37px] w-full cursor-pointer items-center justify-center gap-2 rounded-[9.5px] bg-[#2864eb] px-3 text-[13px] font-semibold text-white shadow-[0_1px_2px_rgba(20,56,145,0.15),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all hover:bg-[#1f55d1] active:scale-[0.985]">
-          <Icon icon={copiedCss ? 'heroicons:check' : 'lucide:copy'} className="h-3.5 w-3.5" />
+          <Icon icon={copiedCss ? 'vibit-solid:check' : 'vibit-solid:copy'} className="h-3.5 w-3.5" />
           <span>{copiedCss ? (isZh ? '已复制 CSS 变量' : 'Copied CSS Variables') : (isZh ? '复制 CSS 变量' : 'Copy CSS Variables')}</span>
         </button>
 
@@ -531,7 +531,7 @@ export const DesignSystemWorkbenchView: React.FC<DesignSystemWorkbenchViewProps>
           <button type="button" onClick={() => setHistoryOpen((v) => !v)}
             className="flex h-[42px] w-full cursor-pointer items-center justify-between border-t border-[rgba(15,26,48,0.065)] text-left text-[13px] font-medium text-[#454e5e] transition-colors hover:text-[#151923]">
             <span>{isZh ? '版本记录' : 'Version History'}</span>
-            <Icon icon="heroicons:chevron-right" className={`h-3.5 w-3.5 text-[#838b99] transition-transform ${historyOpen ? 'rotate-90' : ''}`} />
+            <Icon icon="vibit-solid:chevron-right" className={`h-3.5 w-3.5 text-[#838b99] transition-transform ${historyOpen ? 'rotate-90' : ''}`} />
           </button>
           <div hidden={!historyOpen} className={historyOpen ? 'space-y-1.5 rounded-[10px] border border-[rgba(15,26,48,0.06)] bg-white p-3 text-[12px] text-[#5c6577]' : 'hidden'}>
             <div className="flex items-center justify-between">

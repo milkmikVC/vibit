@@ -154,7 +154,7 @@ export const FullWindowView: React.FC<FullWindowViewProps> = ({
             className="h-9 gap-1.5 px-2.5 text-[14px] text-foreground"
             onClick={onExit}
           >
-            <Icon icon="heroicons:chevron-left" className="h-4.5 w-4.5" />
+            <Icon icon="vibit-solid:chevron-left" className="h-4.5 w-4.5" />
             <span className="max-w-[300px] truncate font-medium">{frameTitle}</span>
           </Button>
           <span className="rounded-md border border-border bg-black/[0.045] px-2.5 py-0.5 text-[12px] font-medium text-muted-foreground">
@@ -171,7 +171,7 @@ export const FullWindowView: React.FC<FullWindowViewProps> = ({
             aria-label={t('canvas.replayAria')}
             title={t('canvas.replayTooltip')}
           >
-            <Icon icon="heroicons:arrow-path" className="h-4 w-4" />
+            <Icon icon="vibit-solid:refresh" className="h-4 w-4" />
             <span>{t('canvas.replay')}</span>
           </Button>
 
@@ -183,7 +183,7 @@ export const FullWindowView: React.FC<FullWindowViewProps> = ({
             aria-label={t('fullWindow.downloadHtml')}
             title={t('fullWindow.downloadHtml')}
           >
-            <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4" />
+            <Icon icon="vibit-solid:download" className="h-4 w-4" />
           </Button>
 
           <div className="flex items-center gap-0.5 rounded-[11px] border border-border bg-black/[0.045] p-[3px]">

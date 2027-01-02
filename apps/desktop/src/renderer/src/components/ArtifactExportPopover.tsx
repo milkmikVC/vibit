@@ -119,7 +119,7 @@ export const ArtifactExportPopover: React.FC<ArtifactExportPopoverProps> = ({
             aria-label={t('export.closeAria')}
             className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </button>
         </div>
 
@@ -219,7 +219,7 @@ export const ArtifactExportPopover: React.FC<ArtifactExportPopoverProps> = ({
 
         {exporting ? (
           <div className="mt-3 flex items-center gap-2 rounded-[10px] bg-[#eef3ff] px-3 py-2 text-[12px] font-medium text-[#2864eb]">
-            <Icon icon="heroicons:arrow-path" className="h-4 w-4 shrink-0 animate-spin" />
+            <Icon icon="vibit-solid:refresh" className="h-4 w-4 shrink-0 animate-spin" />
             <span className="truncate">
               {progress && progress.total > 1
                 ? t('export.progressItem', {
@@ -335,7 +335,7 @@ export const ArtifactExportPopover: React.FC<ArtifactExportPopoverProps> = ({
                 : 'text-[#5d6471] hover:bg-[#111827]/[0.045] hover:text-foreground dark:text-muted-foreground'
             }`}
           >
-            <Icon icon="heroicons:arrow-up-tray" className="h-[17px] w-[17px]" />
+            <Icon icon="vibit-solid:export" className="h-[17px] w-[17px]" />
           </button>
         </TooltipTrigger>
         <TooltipContent>{t('export.triggerTitle')}</TooltipContent>

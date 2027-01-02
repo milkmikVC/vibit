@@ -254,7 +254,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
         }`}
       >
         <Icon
-          icon={hasOutdated ? 'heroicons:arrow-path' : 'lucide:link-2'}
+          icon={hasOutdated ? 'vibit-solid:refresh' : 'vibit-solid:link'}
           className="h-[17px] w-[17px]"
         />
         {hasOutdated ? (
@@ -279,7 +279,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
         }`}
       >
         <Icon
-          icon={hasOutdated ? 'heroicons:arrow-path' : 'lucide:link-2'}
+          icon={hasOutdated ? 'vibit-solid:refresh' : 'vibit-solid:link'}
           className={`h-3.5 w-3.5 shrink-0 ${hasOutdated ? 'text-accent' : ''}`}
         />
         <span>{t('refs.buttonLabel')}</span>
@@ -319,7 +319,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
             </h2>
             {locked ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#eef3ff] px-2 py-0.5 text-[11px] font-medium text-[#2864eb]">
-                <Icon icon="lucide:lock" className="h-3 w-3" />
+                <Icon icon="vibit-solid:lock" className="h-3 w-3" />
                 <span>{t('common.locked')}</span>
               </span>
             ) : null}
@@ -331,7 +331,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
             aria-label={t('common.close')}
             className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </button>
         </div>
 
@@ -347,7 +347,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
           <div className="mt-3.5 flex items-center justify-between gap-3 rounded-[12px] bg-[#eef3ff] px-3.5 py-2.5">
             <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-[#2864eb]">
               <Icon
-                icon="heroicons:arrow-path"
+                icon="vibit-solid:refresh"
                 className={`h-4 w-4 shrink-0 text-[#2864eb] ${syncing ? 'animate-spin' : ''}`}
               />
               <span className="truncate">{outdatedBannerText}</span>
@@ -428,7 +428,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
                         : 'border border-[#d5dbe6] bg-white'
                     }`}
                   >
-                    {checked ? <Icon icon="heroicons:check" className="h-3 w-3 stroke-[2.5]" /> : null}
+                    {checked ? <Icon icon="vibit-solid:check" className="h-3 w-3 stroke-[2.5]" /> : null}
                   </span>
                 </div>
               );
@@ -456,7 +456,7 @@ export const LinkedArtifactsPopover: React.FC<LinkedArtifactsPopoverProps> = ({
                       <Icon icon={visual.icon} className="h-4 w-4 shrink-0 text-[#576379]" />
                       <span className="truncate">{consumer.title}</span>
                     </span>
-                    <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5 shrink-0 text-[#8a93a4]" />
+                    <Icon icon="vibit-solid:chevron-right" className="h-3.5 w-3.5 shrink-0 text-[#8a93a4]" />
                   </button>
                 );
               })}

@@ -284,14 +284,14 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
     {
       id: 'codex',
       name: 'Codex',
-      icon: 'lucide:code-2',
+      icon: 'vibit-solid:code',
       tileClass: 'bg-[#181b22] text-white',
       hostStatus: codexStatus,
     },
     {
       id: 'antigravity',
       name: 'Antigravity',
-      icon: 'lucide:sparkles',
+      icon: 'vibit-solid:spark',
       tileClass: 'bg-[#edf2ff] text-[#2864eb]',
       hostStatus: agyStatus,
     },
@@ -327,7 +327,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
             aria-label={t('setup.closeAria')}
             className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d]"
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </button>
         </div>
 
@@ -463,7 +463,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
 
         {installNotice ? (
           <div className="mt-3 flex items-center gap-2 rounded-[10px] border border-success/30 bg-success-soft px-3 py-2 text-[12px] text-success">
-            <Icon icon="heroicons:check-circle" className="h-4 w-4 shrink-0" />
+            <Icon icon="vibit-solid:success" className="h-4 w-4 shrink-0" />
             <span>{installNotice}</span>
           </div>
         ) : null}
@@ -481,7 +481,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
               <div className="flex items-start justify-between gap-2.5 rounded-[10px] border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-800">
                 <div className="flex items-start gap-2">
                   <Icon
-                    icon="heroicons:exclamation-triangle"
+                    icon="vibit-solid:warning"
                     className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
                   />
                   <span>
@@ -537,7 +537,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                   className="inline-flex h-7.5 shrink-0 cursor-pointer items-center gap-1 rounded-[8px] bg-white px-2.5 text-[11.5px] font-medium text-[#2b3342] shadow-2xs transition-colors hover:bg-[#eef3ff] disabled:opacity-45"
                 >
                   <Icon
-                    icon="heroicons:arrow-path"
+                    icon="vibit-solid:refresh"
                     className={`h-3.5 w-3.5 ${restartingDaemon ? 'animate-spin' : ''}`}
                   />
                   <span>
@@ -655,7 +655,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                         }`}
                       >
                         <Icon
-                          icon={isCopied ? 'heroicons:check' : 'heroicons:clipboard-document'}
+                          icon={isCopied ? 'vibit-solid:check' : 'vibit-solid:copy'}
                           className="h-3 w-3"
                         />
                         <span>{isCopied ? t('common.copied') : t('common.copy')}</span>
@@ -677,8 +677,8 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                       <Icon
                         icon={
                           copiedKey === 'codex-manual-cli'
-                            ? 'heroicons:check'
-                            : 'heroicons:clipboard-document'
+                            ? 'vibit-solid:check'
+                            : 'vibit-solid:copy'
                         }
                         className="h-3.5 w-3.5"
                       />
@@ -703,8 +703,8 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
                     <Icon
                       icon={
                         copiedKey === 'manual-setup'
-                          ? 'heroicons:check'
-                          : 'heroicons:clipboard-document'
+                          ? 'vibit-solid:check'
+                          : 'vibit-solid:copy'
                       }
                       className="h-3.5 w-3.5"
                     />
@@ -728,7 +728,7 @@ export const AiHostsSetupDialog: React.FC<AiHostsSetupDialogProps> = ({
             onClick={() => setDiagnosticsOpen((prev) => !prev)}
             className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-[#2864eb] transition-opacity hover:opacity-80"
           >
-            <Icon icon="lucide:sliders-horizontal" className="h-4 w-4 shrink-0" />
+            <Icon icon="vibit-solid:sliders" className="h-4 w-4 shrink-0" />
             <span>{isZh ? '连接诊断' : 'Diagnostics'}</span>
           </button>
 

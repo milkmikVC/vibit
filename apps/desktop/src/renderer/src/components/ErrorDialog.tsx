@@ -63,7 +63,7 @@ export const ErrorDialog: React.FC<ErrorDialogProps> = ({
       >
         <div className="flex items-start gap-3">
           <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-danger/20 bg-danger-soft text-danger">
-            <Icon icon="heroicons:exclamation-triangle" className="h-5 w-5" />
+            <Icon icon="vibit-solid:warning" className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <h2
@@ -92,7 +92,7 @@ export const ErrorDialog: React.FC<ErrorDialogProps> = ({
               onClick={onClose}
               aria-label={t('error.closeAria')}
             >
-              <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+              <Icon icon="vibit-solid:close" className="h-4 w-4" />
             </Button>
           ) : null}
         </div>
@@ -106,7 +106,7 @@ export const ErrorDialog: React.FC<ErrorDialogProps> = ({
           {onRetry ? (
             <Button variant="primary" disabled={retrying} onClick={onRetry}>
               <Icon
-                icon="heroicons:arrow-path"
+                icon="vibit-solid:refresh"
                 className={`h-3.5 w-3.5 ${retrying ? 'animate-spin' : ''}`}
               />
               {retrying ? t('common.retrying') : resolvedRetryLabel}

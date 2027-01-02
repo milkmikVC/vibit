@@ -133,7 +133,7 @@ export const LogoVariantInspector: React.FC<LogoVariantInspectorProps> = ({
               : 'text-[#5d6471] hover:bg-white hover:text-[#151923]'
           }`}
         >
-          <Icon icon={isSelectedLocked ? 'lucide:lock' : 'lucide:lock-open'} className="h-4 w-4" />
+          <Icon icon={isSelectedLocked ? 'vibit-solid:lock' : 'vibit-solid:unlock'} className="h-4 w-4" />
         </button>
       </div>
 
@@ -248,7 +248,7 @@ export const LogoVariantInspector: React.FC<LogoVariantInspectorProps> = ({
           <span className="text-[#6c7585]">{wt('wb.logo.linkedPaletteLabel')}</span>
           <span className="inline-flex items-center gap-1 font-medium text-[#2864eb]">
             <span className="truncate">{linkedPaletteTitle ?? 'Vibit Colors'}</span>
-            <Icon icon="heroicons:chevron-right" className="h-3.5 w-3.5 shrink-0" />
+            <Icon icon="vibit-solid:chevron-right" className="h-3.5 w-3.5 shrink-0" />
           </span>
         </div>
       </div>
@@ -260,7 +260,7 @@ export const LogoVariantInspector: React.FC<LogoVariantInspectorProps> = ({
         onClick={() => void handleExportCurrentLockup()}
         className="mt-5 inline-flex h-[37px] w-full cursor-pointer items-center justify-center gap-2 rounded-[9.5px] bg-[#2864eb] px-3 text-[13px] font-semibold text-white shadow-[0_1px_2px_rgba(20,56,145,0.15),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all hover:bg-[#1f55d1] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45"
       >
-        <Icon icon="heroicons:arrow-up-tray" className="h-3.5 w-3.5" />
+        <Icon icon="vibit-solid:export" className="h-3.5 w-3.5" />
         <span>{wt('wb.logo.exportCurrent')}</span>
       </button>
 
@@ -273,7 +273,7 @@ export const LogoVariantInspector: React.FC<LogoVariantInspectorProps> = ({
         >
           <span>{wt('wb.logo.foldSource')}</span>
           <Icon
-            icon="heroicons:chevron-right"
+            icon="vibit-solid:chevron-right"
             className={`h-3.5 w-3.5 text-[#838b99] transition-transform ${sourceOpen ? 'rotate-90' : ''}`}
           />
         </button>
@@ -298,7 +298,7 @@ export const LogoVariantInspector: React.FC<LogoVariantInspectorProps> = ({
               onClick={onClickUploadForSelected}
               className="inline-flex h-[30px] cursor-pointer items-center justify-center gap-1 rounded-[8px] bg-[#f3f5f9] px-2 text-[11.5px] font-medium text-[#273042] hover:bg-[#e8ecf4] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <Icon icon="heroicons:arrow-up-tray" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:export" className="h-3.5 w-3.5" />
               <span>{wt('wb.logo.replaceSvg')}</span>
             </button>
 
@@ -315,7 +315,7 @@ export const LogoVariantInspector: React.FC<LogoVariantInspectorProps> = ({
               }}
               className="inline-flex h-[30px] cursor-pointer items-center justify-center gap-1 rounded-[8px] bg-[#f3f5f9] px-2 text-[11.5px] font-medium text-[#273042] hover:bg-[#e8ecf4] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <Icon icon="lucide:copy" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:copy" className="h-3.5 w-3.5" />
               <span>{wt('wb.icon.copySvg')}</span>
             </button>
           </div>
@@ -326,7 +326,7 @@ export const LogoVariantInspector: React.FC<LogoVariantInspectorProps> = ({
             onClick={() => void onExportBrandKit()}
             className="inline-flex h-[30px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8px] bg-[#f3f5f9] px-2.5 text-[11.5px] font-medium text-[#273042] hover:bg-[#e8ecf4] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <Icon icon="lucide:archive" className="h-3.5 w-3.5" />
+            <Icon icon="vibit-solid:archive" className="h-3.5 w-3.5" />
             <span>{wt('wb.logo.exportBrandKit')}</span>
           </button>
         </div>
@@ -338,7 +338,7 @@ export const LogoVariantInspector: React.FC<LogoVariantInspectorProps> = ({
         >
           <span>{wt('wb.logo.foldHistory')}</span>
           <Icon
-            icon="heroicons:chevron-right"
+            icon="vibit-solid:chevron-right"
             className={`h-3.5 w-3.5 text-[#838b99] transition-transform ${historyOpen ? 'rotate-90' : ''}`}
           />
         </button>
@@ -420,7 +420,7 @@ export const LogoVariantInspector: React.FC<LogoVariantInspectorProps> = ({
                 aria-label={wt('wb.common.addComment')}
                 className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-[7px] bg-[#2864eb] text-white hover:bg-[#1f55d1] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Icon icon="lucide:message-circle-more" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:comment" className="h-3.5 w-3.5" />
               </button>
             </form>
           </div>

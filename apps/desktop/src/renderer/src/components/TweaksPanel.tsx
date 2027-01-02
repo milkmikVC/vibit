@@ -120,7 +120,7 @@ const TweakPopoverSelect: React.FC<{
           className="flex h-[31px] w-full cursor-pointer items-center justify-between gap-2 rounded-[8.5px] bg-[#f3f5f9] px-2.5 text-[12.5px] text-[#181e29] transition-all hover:bg-[#eceff5] data-[state=open]:bg-white data-[state=open]:ring-[1.5px] data-[state=open]:ring-[#2864eb] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span className="truncate">{current ? current.label : String(value ?? placeholder)}</span>
-          <Icon icon="heroicons:chevron-down" className="h-3.5 w-3.5 shrink-0 text-[#858e9e]" />
+          <Icon icon="vibit-solid:chevron-down" className="h-3.5 w-3.5 shrink-0 text-[#858e9e]" />
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -145,7 +145,7 @@ const TweakPopoverSelect: React.FC<{
                 )}
               >
                 <span className="truncate">{opt.label}</span>
-                {active ? <Icon icon="heroicons:check" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" /> : null}
+                {active ? <Icon icon="vibit-solid:check" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" /> : null}
               </button>
             );
           })}
@@ -264,7 +264,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
               aria-label={t('canvas.replayAria')}
               className="inline-flex h-[26px] cursor-pointer items-center gap-1 rounded-[7px] bg-[#f3f5f9] px-2 text-[11.5px] font-medium text-[#384255] transition-colors hover:bg-[#eef3ff] hover:text-[#2864eb]"
             >
-              <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:refresh" className="h-3.5 w-3.5" />
               <span>{t('tweaks.replay')}</span>
             </button>
           ) : null}
@@ -284,7 +284,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
               aria-label={t('tweaks.closeAria')}
               className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821]"
             >
-              <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+              <Icon icon="vibit-solid:close" className="h-4 w-4" />
             </button>
           ) : null}
         </div>
@@ -292,7 +292,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
 
       {locked ? (
         <div className="mx-[18px] mt-3 flex shrink-0 items-center gap-1.5 rounded-[9px] bg-[#f5f7fb] px-3 py-2 text-[12px] font-medium text-[#5d6677]">
-          <Icon icon="lucide:lock" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
+          <Icon icon="vibit-solid:lock" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
           <span>{t('tweaks.lockedBanner')}</span>
         </div>
       ) : null}
@@ -300,7 +300,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
       {orderedKeys.length === 0 && deletedConflicts.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
           <div className="mb-2.5 grid h-9 w-9 place-items-center rounded-[10px] bg-[#f3f5f9] text-[#7a8292]">
-            <Icon icon="lucide:sliders-horizontal" className="h-4.5 w-4.5" />
+            <Icon icon="vibit-solid:sliders" className="h-4.5 w-4.5" />
           </div>
           <div className="text-[13px] font-semibold text-[#151923]">{t('tweaks.emptyTitle')}</div>
           <p className="mt-1 text-[12px] leading-relaxed text-[#7c8494]">{t('tweaks.emptyDesc')}</p>
@@ -376,7 +376,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
                               aria-label={t('tweaks.resetFieldAria', { label, value: formattedDefault })}
                               className="inline-flex h-5 cursor-pointer items-center gap-1 rounded-[5.5px] px-1.5 text-[11px] font-medium text-[#2864eb] transition-colors hover:bg-[#eef3ff] disabled:cursor-not-allowed disabled:opacity-45"
                             >
-                              <Icon icon="lucide:undo-2" className="h-3 w-3" />
+                              <Icon icon="vibit-solid:undo" className="h-3 w-3" />
                               <span>{t('common.reset')}</span>
                             </button>
                           ) : null}
@@ -563,7 +563,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
       <div className="mt-auto flex shrink-0 items-center justify-between border-t border-[#eef0f5] px-[18px] py-2.5 text-[11.5px]">
         {saveState === 'saving' ? (
           <span className="flex items-center gap-1.5 text-[#687285]">
-            <span className="inline-grid animate-spin text-[#2864eb]" aria-hidden="true"><Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5" /></span>
+            <span className="inline-grid animate-spin text-[#2864eb]" aria-hidden="true"><Icon icon="vibit-solid:refresh" className="h-3.5 w-3.5" /></span>
             <span>{t('tweaks.savingChanges')}</span>
           </span>
         ) : saveState === 'error' ? (
@@ -577,7 +577,7 @@ export const TweaksPanel: React.FC<TweaksPanelProps> = ({
           </div>
         ) : (
           <span className="flex items-center gap-1.5 text-[#15803d]">
-            <Icon icon="lucide:check" className="h-3.5 w-3.5 shrink-0" />
+            <Icon icon="vibit-solid:check" className="h-3.5 w-3.5 shrink-0" />
             <b className="font-semibold">{t('tweaks.savedToArtifact')}</b>
             <span className="text-[#7a8394]">{t('tweaks.keepDefaultsSuffix')}</span>
           </span>

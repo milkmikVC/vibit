@@ -190,7 +190,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
               title={wt('wb.common.lockedBadge')}
               className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e8f0ff] text-[#2864eb]"
             >
-              <Icon icon="lucide:lock" className="h-3 w-3" />
+              <Icon icon="vibit-solid:lock" className="h-3 w-3" />
             </span>
           ) : null}
         </div>
@@ -202,7 +202,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
               aria-label={isZh ? '更多色板操作' : 'More palette actions'}
               className="-mr-1.5 inline-grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-[10px] text-[#5d6471] transition-colors hover:bg-[#111827]/[0.05] hover:text-[#15171d] data-[state=open]:bg-[#2864eb]/[0.08] data-[state=open]:text-[#2864eb]"
             >
-              <Icon icon="heroicons:ellipsis-horizontal" className="h-5 w-5" />
+              <Icon icon="vibit-solid:more" className="h-5 w-5" />
             </button>
           </PopoverTrigger>
           <PopoverContent
@@ -244,7 +244,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
               className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Icon
-                icon={isLocked ? 'lucide:lock-open' : 'lucide:lock'}
+                icon={isLocked ? 'vibit-solid:unlock' : 'vibit-solid:lock'}
                 className="h-4 w-4 text-[#555d6d]"
               />
               <span>{isLocked ? wt('wb.common.unlockItem') : wt('wb.common.lockItem')}</span>
@@ -256,7 +256,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
               className="flex h-[34px] w-full cursor-pointer items-center justify-between rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb]"
             >
               <span className="inline-flex items-center gap-2.5">
-                <Icon icon="lucide:message-circle-more" className="h-4 w-4 text-[#555d6d]" />
+                <Icon icon="vibit-solid:comment" className="h-4 w-4 text-[#555d6d]" />
                 <span>{wt('wb.common.addComment')}</span>
               </span>
               {comments.length > 0 ? (
@@ -272,7 +272,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
               onClick={onClickImport}
               className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4 text-[#555d6d]" />
+              <Icon icon="vibit-solid:export" className="h-4 w-4 text-[#555d6d]" />
               <span>{wt('wb.palette.importTokens')}</span>
             </button>
 
@@ -282,7 +282,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
               className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb]"
             >
               <Icon
-                icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+                icon={copiedPrompt ? 'vibit-solid:check' : 'vibit-solid:spark'}
                 className="h-4 w-4 text-[#2864eb]"
               />
               <span>{copiedPrompt ? wt('wb.common.copiedPrompt') : wt('wb.common.copyPrompt')}</span>
@@ -294,7 +294,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
               onClick={onCopyTailwindTheme}
               className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:opacity-45"
             >
-              <Icon icon="lucide:code-xml" className="h-4 w-4 text-[#555d6d]" />
+              <Icon icon="vibit-solid:code" className="h-4 w-4 text-[#555d6d]" />
               <span>{wt('wb.palette.copyTailwind')}</span>
             </button>
 
@@ -312,7 +312,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
               }
               className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:opacity-45"
             >
-              <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4 text-[#555d6d]" />
+              <Icon icon="vibit-solid:download" className="h-4 w-4 text-[#555d6d]" />
               <span>{wt('wb.palette.downloadCss')}</span>
             </button>
             <button
@@ -327,7 +327,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
               }
               className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:opacity-45"
             >
-              <Icon icon="lucide:file-json" className="h-4 w-4 text-[#555d6d]" />
+              <Icon icon="vibit-solid:braces" className="h-4 w-4 text-[#555d6d]" />
               <span>{wt('wb.palette.downloadJson')}</span>
             </button>
             <button
@@ -336,7 +336,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
               onClick={onExportZip}
               className="flex h-[34px] w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-[13px] text-[#242b38] transition-colors hover:bg-[#2864eb]/[0.07] hover:text-[#2864eb] disabled:opacity-45"
             >
-              <Icon icon="lucide:archive" className="h-4 w-4 text-[#555d6d]" />
+              <Icon icon="vibit-solid:archive" className="h-4 w-4 text-[#555d6d]" />
               <span>{wt('wb.common.exportZip')}</span>
             </button>
           </PopoverContent>
@@ -387,7 +387,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
             <span className="min-w-0 flex-1 truncate font-mono text-[13.5px] font-medium tracking-[0.01em] text-[#15171d] dark:text-foreground">
               {fmt.value}
             </span>
-            <Icon icon="lucide:copy" className="h-3.5 w-3.5 shrink-0 text-[#8e98a7]" />
+            <Icon icon="vibit-solid:copy" className="h-3.5 w-3.5 shrink-0 text-[#8e98a7]" />
           </button>
         ))}
       </div>
@@ -501,7 +501,7 @@ export const PaletteSwatchInspector: React.FC<PaletteSwatchInspectorProps> = ({
         onClick={onCopyCssVars}
         className="mt-1 inline-flex h-[39px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[13px] bg-[#2864eb] px-4 text-[13.5px] font-semibold text-white shadow-[0_1px_2px_rgba(20,56,145,0.16),inset_0_1px_0_rgba(255,255,255,0.16)] transition-all hover:bg-[#1e54d4] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45"
       >
-        <Icon icon="lucide:copy" className="h-4 w-4" />
+        <Icon icon="vibit-solid:copy" className="h-4 w-4" />
         <span>{isZh ? '复制 CSS 变量' : 'Copy CSS Variables'}</span>
       </button>
 

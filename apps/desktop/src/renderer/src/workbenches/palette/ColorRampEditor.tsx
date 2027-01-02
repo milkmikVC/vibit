@@ -106,7 +106,7 @@ export const ColorRampEditor: React.FC<ColorRampEditorProps> = ({
                         style={{ backgroundColor: ramp.seed }}
                       />
                       <span>{ramp.seed.toUpperCase()}</span>
-                      <Icon icon="lucide:pipette" className="h-3 w-3 text-[#7c8596]" />
+                      <Icon icon="vibit-solid:pipette" className="h-3 w-3 text-[#7c8596]" />
                     </button>
                   </PopoverTrigger>
                   <PopoverContent
@@ -151,7 +151,7 @@ export const ColorRampEditor: React.FC<ColorRampEditorProps> = ({
                       }}
                       className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8.5px] bg-[#2864eb] text-[12.5px] font-semibold text-white transition-colors hover:bg-[#1f55d1] disabled:cursor-not-allowed disabled:opacity-45"
                     >
-                      <Icon icon="lucide:sparkles" className="h-3.5 w-3.5" />
+                      <Icon icon="vibit-solid:spark" className="h-3.5 w-3.5" />
                       <span>{wt('wb.palette.regenerateRamp')}</span>
                     </button>
                   </PopoverContent>
@@ -169,7 +169,7 @@ export const ColorRampEditor: React.FC<ColorRampEditorProps> = ({
                   }`}
                 >
                   <Icon
-                    icon={isRampLocked ? 'lucide:lock' : 'lucide:lock-open'}
+                    icon={isRampLocked ? 'vibit-solid:lock' : 'vibit-solid:unlock'}
                     className="h-3.5 w-3.5"
                   />
                 </button>
@@ -215,12 +215,12 @@ export const ColorRampEditor: React.FC<ColorRampEditorProps> = ({
                       style={{ backgroundColor: hex, color: textColor }}
                     >
                       {isSelected ? (
-                        <Icon icon="heroicons:check" className="h-[19px] w-[19px]" />
+                        <Icon icon="vibit-solid:check" className="h-[19px] w-[19px]" />
                       ) : null}
                       {isSwatchLocked || openComments > 0 ? (
                         <span className="absolute top-1.5 right-1.5 flex items-center gap-0.5">
                           {isSwatchLocked ? (
-                            <Icon icon="lucide:lock" className="h-2.5 w-2.5 opacity-90" />
+                            <Icon icon="vibit-solid:lock" className="h-2.5 w-2.5 opacity-90" />
                           ) : null}
                           {openComments > 0 ? (
                             <span className="inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-black/45 px-1 font-mono text-[9px] font-bold text-white">

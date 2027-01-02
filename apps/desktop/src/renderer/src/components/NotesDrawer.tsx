@@ -260,7 +260,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
           aria-label={t('notes.closeAria')}
           className="-mt-0.5 -mr-1 inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#788192] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821]"
         >
-          <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+          <Icon icon="vibit-solid:close" className="h-4 w-4" />
         </button>
       </div>
 
@@ -318,7 +318,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
               }`}
             >
               <Icon
-                icon={copiedPrompt ? 'heroicons:check' : 'lucide:copy'}
+                icon={copiedPrompt ? 'vibit-solid:check' : 'vibit-solid:copy'}
                 className="h-3.5 w-3.5 shrink-0"
               />
               <span>{copiedPrompt ? t('notes.copiedForAiShort') : t('notes.copyForAiShort')}</span>
@@ -429,7 +429,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
                       }`}
                     >
                       <Icon
-                        icon={isResolved ? 'lucide:undo-2' : 'lucide:check'}
+                        icon={isResolved ? 'vibit-solid:undo' : 'vibit-solid:check'}
                         className="h-3.5 w-3.5"
                       />
                     </button>
@@ -447,7 +447,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
                       aria-label={t('notes.deleteCommentAria')}
                       className="hidden h-6 w-6 cursor-pointer place-items-center rounded-[6.5px] text-[#9aa3b4] transition-all group-hover:inline-grid hover:bg-red-50 hover:text-red-600 disabled:opacity-45"
                     >
-                      <Icon icon="lucide:trash-2" className="h-3.5 w-3.5" />
+                      <Icon icon="vibit-solid:trash" className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
@@ -557,7 +557,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
                 : 'cursor-default bg-[#e2e6ef] text-[#8891a2]'
             }`}
           >
-            <Icon icon="lucide:arrow-up" className="h-3.5 w-3.5" />
+            <Icon icon="vibit-solid:chevron-up" className="h-3.5 w-3.5" />
           </button>
         </div>
       </form>

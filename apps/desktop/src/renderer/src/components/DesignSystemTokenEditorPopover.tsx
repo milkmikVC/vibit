@@ -513,7 +513,7 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
             aria-label={isZh ? '关闭颜色编辑器' : 'Close color editor'}
             className="inline-grid h-[25px] w-[25px] shrink-0 cursor-pointer place-items-center rounded-[7px] text-[#7c8596] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821]"
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </button>
         </div>
 
@@ -567,18 +567,18 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
         <div className="mt-2.5 flex items-center gap-1.5">
           <button type="button" onClick={() => void handleCopyValue()} title={isZh ? '复制变量值' : 'Copy token value'} aria-label={isZh ? '复制变量值' : 'Copy token value'}
             className="inline-grid h-[31px] w-[31px] shrink-0 cursor-pointer place-items-center rounded-[8.5px] bg-[#f3f5f9] text-[#6c7586] transition-colors hover:bg-[#e8ecf4] hover:text-[#181e29]">
-            <Icon icon="lucide:copy" className="h-3.5 w-3.5" />
+            <Icon icon="vibit-solid:copy" className="h-3.5 w-3.5" />
           </button>
 
           {!matchedSwatch && paletteSwatches.length > 0 ? (
             <button type="button" onClick={() => setPalettePickerOpen((v) => !v)} title={isZh ? '关联至色板变量' : 'Bind to linked palette'} aria-label={isZh ? '关联至色板变量' : 'Bind to linked palette'}
               className={`inline-grid h-[31px] w-[31px] shrink-0 cursor-pointer place-items-center rounded-[8.5px] transition-colors ${palettePickerOpen ? 'bg-[#eef3ff] text-[#2864eb]' : 'bg-[#f3f5f9] text-[#6c7586] hover:bg-[#e8ecf4] hover:text-[#181e29]'}`}>
-              <Icon icon="heroicons:swatch" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:palette" className="h-3.5 w-3.5" />
             </button>
           ) : hasEyeDropper && !matchedSwatch ? (
             <button type="button" onClick={() => void handleEyeDropper()} title={t('dsTokenEditor.pickColor')}
               className="inline-grid h-[31px] w-[31px] shrink-0 cursor-pointer place-items-center rounded-[8.5px] bg-[#f3f5f9] text-[#6c7586] transition-colors hover:bg-[#e8ecf4] hover:text-[#181e29]">
-              <Icon icon="lucide:pipette" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:pipette" className="h-3.5 w-3.5" />
             </button>
           ) : null}
 
@@ -587,7 +587,7 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
               className="flex h-[31px] min-w-0 flex-1 items-center justify-between gap-1.5 rounded-[8.5px] bg-[#eef3ff] pr-1 pl-2 shadow-[inset_0_0_0_1px_rgba(40,100,235,0.18)]">
               <div className="flex min-w-0 items-center gap-1.5 text-[12px]">
                 <span className="h-4 w-4 shrink-0 rounded-[4.5px] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.14)]" style={{ backgroundColor: matchedSwatch.hex }} />
-                <Icon icon="lucide:link-2" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
+                <Icon icon="vibit-solid:link" className="h-3.5 w-3.5 shrink-0 text-[#2864eb]" />
                 <span className="truncate text-[#6b768b]">
                   {matchedSwatch.paletteTitle} · <b className="font-semibold text-[#172133]">{matchedSwatch.label}</b>
                 </span>
@@ -595,7 +595,7 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
               <button type="button" onClick={() => { setUnlinkedHex(curHex); setPalettePickerOpen(false); }}
                 title={isZh ? '解除关联并手调独特颜色' : 'Unlink from palette swatch'} aria-label={isZh ? '解除色板关联' : 'Unlink from palette swatch'}
                 className="inline-grid h-[23px] w-[23px] shrink-0 cursor-pointer place-items-center rounded-[6px] text-[#6f7b91] transition-colors hover:bg-white hover:text-[#181e29]">
-                <Icon icon="lucide:unlink-2" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:unlink" className="h-3.5 w-3.5" />
               </button>
             </div>
           ) : (
@@ -727,7 +727,7 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
           aria-label={t('dsTokenEditor.closeTypeAria')}
           className="inline-grid h-[25px] w-[25px] cursor-pointer place-items-center rounded-[7px] text-[#7c8596] transition-colors hover:bg-[#f2f4f8] hover:text-[#151821]"
         >
-          <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+          <Icon icon="vibit-solid:close" className="h-4 w-4" />
         </button>
       </div>
 
@@ -768,7 +768,7 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
             ))}
           </select>
           <Icon
-            icon="heroicons:chevron-down"
+            icon="vibit-solid:chevron-down"
             className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#7c8596]"
           />
         </div>
@@ -811,7 +811,7 @@ export const DesignSystemTokenEditorPopover: React.FC<DesignSystemTokenEditorPop
         </label>
 
         <label className="flex h-9 items-center gap-1.5 rounded-[8.5px] bg-[#eceff6] px-2.5 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2864eb]">
-          <Icon icon="lucide:a-large-small" className="h-3.5 w-3.5 shrink-0 text-[#7c8596]" />
+          <Icon icon="vibit-solid:text-size" className="h-3.5 w-3.5 shrink-0 text-[#7c8596]" />
           <input
             type="text"
             inputMode="decimal"

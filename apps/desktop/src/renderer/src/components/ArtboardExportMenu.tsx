@@ -105,7 +105,7 @@ export const ArtboardExportMenu: React.FC<ArtboardExportMenuProps> = ({
           aria-label={t('export.closeAria')}
           className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
         >
-          <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+          <Icon icon="vibit-solid:close" className="h-4 w-4" />
         </button>
       </div>
 
@@ -193,7 +193,7 @@ export const ArtboardExportMenu: React.FC<ArtboardExportMenuProps> = ({
 
       {exporting ? (
         <div className="mt-2.5 flex items-center gap-2 rounded-[9px] bg-[#eef3ff] px-3 py-1.5 text-[11.5px] font-medium text-[#2864eb]">
-          <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5 shrink-0 animate-spin" />
+          <Icon icon="vibit-solid:refresh" className="h-3.5 w-3.5 shrink-0 animate-spin" />
           <span className="truncate">
             {progress && progress.total > 1
               ? `${progress.current}/${progress.total} · ${progress.label}`

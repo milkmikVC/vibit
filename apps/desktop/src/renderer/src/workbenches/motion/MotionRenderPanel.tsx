@@ -140,7 +140,7 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
                 <button type="button" disabled={busy} className={PICK_CLS}>
                   <span className="truncate">{currentFormatObj.label}</span>
                   <Icon
-                    icon="heroicons:chevron-down"
+                    icon="vibit-solid:chevron-down"
                     className="h-3.5 w-3.5 shrink-0 text-[#858e9e]"
                   />
                 </button>
@@ -162,7 +162,7 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
                   >
                     <span>{f.label}</span>
                     {f.id === format ? (
-                      <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                      <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                     ) : null}
                   </button>
                 ))}
@@ -180,7 +180,7 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
                 <button type="button" disabled={busy} className={PICK_CLS}>
                   <span className="truncate">{qualityLabel(quality)}</span>
                   <Icon
-                    icon="heroicons:chevron-down"
+                    icon="vibit-solid:chevron-down"
                     className="h-3.5 w-3.5 shrink-0 text-[#858e9e]"
                   />
                 </button>
@@ -202,7 +202,7 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
                   >
                     <span>{qualityLabel(q)}</span>
                     {q === quality ? (
-                      <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                      <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                     ) : null}
                   </button>
                 ))}
@@ -214,7 +214,7 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
                 <button type="button" disabled={busy} className={`${PICK_CLS} tabular-nums`}>
                   <span>{fps} fps</span>
                   <Icon
-                    icon="heroicons:chevron-down"
+                    icon="vibit-solid:chevron-down"
                     className="h-3.5 w-3.5 shrink-0 text-[#858e9e]"
                   />
                 </button>
@@ -235,7 +235,7 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
                     }`}
                   >
                     <span>{f} fps</span>
-                    {f === fps ? <Icon icon="heroicons:check" className="h-3.5 w-3.5" /> : null}
+                    {f === fps ? <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" /> : null}
                   </button>
                 ))}
               </PopoverContent>
@@ -257,7 +257,7 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
                           scopeCompId}
                     </span>
                     <Icon
-                      icon="heroicons:chevron-down"
+                      icon="vibit-solid:chevron-down"
                       className="h-3.5 w-3.5 shrink-0 text-[#858e9e]"
                     />
                   </button>
@@ -277,7 +277,7 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
                   >
                     <span>{t('motion.renderScopeRoot')}</span>
                     {scopeCompId === '__root__' ? (
-                      <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                      <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                     ) : null}
                   </button>
                   {compositions
@@ -298,7 +298,7 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
                       >
                         <span className="truncate">{c.title || c.compositionId}</span>
                         {scopeCompId === c.compositionId ? (
-                          <Icon icon="heroicons:check" className="h-3.5 w-3.5" />
+                          <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
                         ) : null}
                       </button>
                     ))}

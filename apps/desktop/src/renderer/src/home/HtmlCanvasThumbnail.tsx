@@ -102,14 +102,14 @@ export const ArchivedArtifactPreview: React.FC<{
   if (compact) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-[#f4f6fa] text-[#7a8190]">
-        <Icon icon="lucide:archive" className="h-3.5 w-3.5" />
+        <Icon icon="vibit-solid:archive" className="h-3.5 w-3.5" />
       </div>
     );
   }
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#f5f6f8] px-4 text-center">
       <div className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-white text-[#6a717e] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.06),0_2px_6px_rgba(15,26,48,0.04)]">
-        <Icon icon="lucide:archive" className="h-5 w-5" />
+        <Icon icon="vibit-solid:archive" className="h-5 w-5" />
       </div>
       <div className="space-y-0.5">
         <div className="text-[12.5px] font-medium text-[#3c4556]">
@@ -349,7 +349,7 @@ export const HtmlCanvasThumbnail: React.FC<{
         compact ? (
           <div className="flex h-full w-full items-center justify-center bg-[#f4f6fa] text-[#8a909b]">
             <Icon
-              icon={isDs ? 'heroicons:swatch' : 'heroicons:rectangle-stack'}
+              icon={isDs ? 'vibit-solid:palette' : 'vibit-solid:layers'}
               className="h-3.5 w-3.5"
             />
           </div>

@@ -163,7 +163,7 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
       {dragActive && !ctrl.effectiveLocked ? (
         <div className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-2xl border-2 border-dashed border-[#2864eb]/55 bg-[#2864eb]/[0.06] backdrop-blur-xs">
           <div className="flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[13px] font-semibold text-[#151923] shadow-md">
-            <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4 text-[#2864eb]" />
+            <Icon icon="vibit-solid:export" className="h-4 w-4 text-[#2864eb]" />
             <span>{t('motion.dropHint')}</span>
           </div>
         </div>
@@ -172,7 +172,7 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
       {ctrl.errorState ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-danger/30 bg-danger-soft px-4 py-2 text-[12px] text-danger">
           <div className="flex items-center gap-2">
-            <Icon icon="heroicons:exclamation-triangle" className="h-4 w-4 shrink-0" />
+            <Icon icon="vibit-solid:warning" className="h-4 w-4 shrink-0" />
             <span>{ctrl.errorState.message}</span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -183,7 +183,7 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
                 disabled={ctrl.effectiveBusy}
                 onClick={() => void ctrl.runGuarded(ctrl.errorState!.retry!)}
               >
-                <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5" />
+                <Icon icon="vibit-solid:refresh" className="h-3.5 w-3.5" />
                 {t('common.retry')}
               </Button>
             ) : null}
@@ -203,7 +203,7 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
         <div className="flex flex-1 items-center justify-center p-6">
           <div className="flex max-w-lg flex-col items-center rounded-2xl border border-slate-900/[0.08] bg-white p-8 text-center shadow-xs">
             <div className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e9f0ff] text-[#2864eb]">
-              <Icon icon="lucide:film" className="h-6 w-6" />
+              <Icon icon="vibit-solid:motion" className="h-6 w-6" />
             </div>
             <h3 className="text-[15px] font-semibold text-[#151923]">{t('motion.emptyTitle')}</h3>
             <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#687285]">
@@ -228,7 +228,7 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
                   })
                 }
               >
-                <Icon icon="lucide:sparkles" className="h-4 w-4" />
+                <Icon icon="vibit-solid:spark" className="h-4 w-4" />
                 {t('motion.initStarter')}
               </Button>
               <Button
@@ -237,7 +237,7 @@ export const MotionWorkbench: React.FC<CustomWorkbenchProps> = (props) => {
                 disabled={ctrl.effectiveLocked || ctrl.effectiveBusy}
                 onClick={() => mediaInputRef.current?.click()}
               >
-                <Icon icon="heroicons:arrow-up-tray" className="h-4 w-4" />
+                <Icon icon="vibit-solid:export" className="h-4 w-4" />
                 {t('motion.importMedia')}
               </Button>
               <Button variant="default" size="sm" onClick={() => ctrl.setForceOpenStudio(true)}>

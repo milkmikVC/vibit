@@ -230,7 +230,7 @@ export const MotionStageFloatingPopovers: React.FC<MotionStageFloatingPopoversPr
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#eef3ff] px-2 py-0.5 text-[11px] font-[580] text-[#2864eb] tabular-nums">
-              <Icon icon="lucide:pin" className="h-3 w-3" />
+              <Icon icon="vibit-solid:pin" className="h-3 w-3" />
               <span>{formatMotionClockFrames(noteComposer.timeSec, fps)}</span>
             </span>
             {noteComposer.hfId ? (

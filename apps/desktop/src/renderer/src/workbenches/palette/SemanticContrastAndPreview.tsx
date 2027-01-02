@@ -225,7 +225,7 @@ const ApplicationSpecimenCard: React.FC<{
           className="inline-flex items-center gap-2 rounded-[10px] px-4 py-2.5 text-[13px] font-semibold"
           style={{ backgroundColor: tokens.accent, color: accentText }}
         >
-          <Icon icon="heroicons:arrow-down-tray" className="h-4 w-4" />
+          <Icon icon="vibit-solid:download" className="h-4 w-4" />
           <span>Download vibit</span>
         </span>
 

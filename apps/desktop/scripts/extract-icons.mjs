@@ -7,6 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const desktopRoot = path.resolve(__dirname, '..');
 const rendererSrcDir = path.join(desktopRoot, 'src', 'renderer', 'src');
 const outFile = path.join(rendererSrcDir, 'lib', 'icons.generated.ts');
+const vibitSolidPath = path.join(__dirname, 'vibit-solid.icons.json');
 
 const DYNAMIC_TEMPLATE_ICONS = [
   'lucide:align-left',
@@ -23,7 +24,7 @@ function collectSourceFiles(dir, acc = []) {
     } else if (
       /\.(ts|tsx)$/.test(entry.name) &&
       !entry.name.includes('.test.') &&
-      entry.name !== 'icons.generated.ts'
+      !entry.name.endsWith('.generated.ts')
     ) {
       acc.push(full);
     }
@@ -31,14 +32,16 @@ function collectSourceFiles(dir, acc = []) {
   return acc;
 }
 
+const vibitSolidCollection = JSON.parse(fs.readFileSync(vibitSolidPath, 'utf8'));
 const usedByPrefix = {
+  'vibit-solid': new Set(),
   heroicons: new Set(),
   lucide: new Set(),
 };
 
 for (const file of collectSourceFiles(rendererSrcDir)) {
   const content = fs.readFileSync(file, 'utf8');
-  for (const match of content.matchAll(/(heroicons|lucide):([a-z0-9-]+)/g)) {
+  for (const match of content.matchAll(/(vibit-solid|heroicons|lucide):([a-z0-9-]+)/g)) {
     const [, prefix, name] = match;
     if (!name || name.endsWith('-')) {
       continue;
@@ -50,6 +53,12 @@ for (const file of collectSourceFiles(rendererSrcDir)) {
 for (const dyn of DYNAMIC_TEMPLATE_ICONS) {
   const [prefix, name] = dyn.split(':');
   usedByPrefix[prefix].add(name);
+}
+
+for (const name of usedByPrefix['vibit-solid']) {
+  if (!vibitSolidCollection.icons[name] && !vibitSolidCollection.aliases?.[name]) {
+    throw new Error(`Missing icon "vibit-solid:${name}" in scripts/vibit-solid.icons.json`);
+  }
 }
 
 const require = createRequire(import.meta.url);
@@ -111,6 +120,8 @@ import type { addCollection } from '@iconify/react';
 
 type IconCollectionData = Parameters<typeof addCollection>[0];
 
+export const VIBIT_SOLID_COLLECTION: IconCollectionData = ${JSON.stringify(vibitSolidCollection, null, 2)};
+
 export const HEROICONS_SUBSET: IconCollectionData = ${JSON.stringify(heroiconsSubset, null, 2)};
 
 export const LUCIDE_SUBSET: IconCollectionData = ${JSON.stringify(lucideSubset, null, 2)};
@@ -118,13 +129,14 @@ export const LUCIDE_SUBSET: IconCollectionData = ${JSON.stringify(lucideSubset, 
 
 fs.writeFileSync(outFile, output, 'utf8');
 
-const totalCount =
+const vibitCount = Object.keys(vibitSolidCollection.icons).length;
+const fallbackCount =
   Object.keys(heroiconsSubset.icons).length +
   Object.keys(heroiconsSubset.aliases ?? {}).length +
   Object.keys(lucideSubset.icons).length +
   Object.keys(lucideSubset.aliases ?? {}).length;
 
 console.log(
-  `[extract-icons] Extracted ${totalCount} icons (` +
-    `heroicons: ${usedByPrefix.heroicons.size}, lucide: ${usedByPrefix.lucide.size}) -> ${path.relative(desktopRoot, outFile)}`,
+  `[extract-icons] Registered ${vibitCount} Vibit Solid icons (${usedByPrefix['vibit-solid'].size} referenced) + ` +
+    `${fallbackCount} fallback icons (heroicons: ${usedByPrefix.heroicons.size}, lucide: ${usedByPrefix.lucide.size}) -> ${path.relative(desktopRoot, outFile)}`,
 );

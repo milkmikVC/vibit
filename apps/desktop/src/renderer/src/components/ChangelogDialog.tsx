@@ -154,7 +154,7 @@ const UpdateStatusBanner: React.FC<UpdateStatusBannerProps> = ({
     return (
       <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-elevated/70 px-3.5 py-2.5">
         <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
-          <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5 animate-spin text-foreground/70" />
+          <Icon icon="vibit-solid:refresh" className="h-3.5 w-3.5 animate-spin text-foreground/70" />
           <span>{t('changelog.checkingUpdates')}</span>
         </div>
         <Button variant="default" size="sm" disabled className="h-7 px-2.5 text-[11.5px]">
@@ -210,7 +210,7 @@ const UpdateStatusBanner: React.FC<UpdateStatusBannerProps> = ({
               className="h-8 rounded-[9px] bg-[#14161b] px-3 text-[12px] text-white hover:bg-[#232730]"
               onClick={() => void onDownloadUpdate()}
             >
-              <Icon icon="heroicons:arrow-down-tray" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:download" className="h-3.5 w-3.5" />
               <span>{t('changelog.downloadUpdate')}</span>
             </Button>
           ) : onOpenReleasePage ? (
@@ -220,7 +220,7 @@ const UpdateStatusBanner: React.FC<UpdateStatusBannerProps> = ({
               className="h-8 rounded-[9px] bg-[#14161b] px-3 text-[12px] text-white hover:bg-[#232730]"
               onClick={() => void onOpenReleasePage()}
             >
-              <Icon icon="heroicons:arrow-down-tray" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:download" className="h-3.5 w-3.5" />
               <span>{t('changelog.downloadOnGithub')}</span>
             </Button>
           ) : null}
@@ -237,7 +237,7 @@ const UpdateStatusBanner: React.FC<UpdateStatusBannerProps> = ({
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-[12.5px] font-medium text-foreground">
             <Icon
-              icon="heroicons:arrow-path"
+              icon="vibit-solid:refresh"
               className={`h-3.5 w-3.5 ${isVerifying ? 'animate-spin' : ''}`}
             />
             <span>
@@ -284,7 +284,7 @@ const UpdateStatusBanner: React.FC<UpdateStatusBannerProps> = ({
       <div className="flex items-center justify-between gap-3 rounded-xl border border-success/25 bg-success/[0.06] p-3.5">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
-            <Icon icon="heroicons:check-circle" className="h-4 w-4 shrink-0 text-success" />
+            <Icon icon="vibit-solid:success" className="h-4 w-4 shrink-0 text-success" />
             <span>{t('changelog.readyToInstall', { version: release.version })}</span>
           </div>
           <p className="mt-0.5 text-[11.5px] text-muted-foreground">
@@ -308,7 +308,7 @@ const UpdateStatusBanner: React.FC<UpdateStatusBannerProps> = ({
   if (status === 'installing') {
     return (
       <div className="flex items-center gap-2.5 rounded-xl border border-border-strong bg-surface-elevated px-3.5 py-3 text-[12.5px] font-medium text-foreground">
-        <Icon icon="heroicons:arrow-path" className="h-4 w-4 animate-spin" />
+        <Icon icon="vibit-solid:refresh" className="h-4 w-4 animate-spin" />
         <span>{t('changelog.installingUpdate')}</span>
       </div>
     );
@@ -330,7 +330,7 @@ const UpdateStatusBanner: React.FC<UpdateStatusBannerProps> = ({
     return (
       <div className="rounded-xl border border-danger/25 bg-danger/[0.05] p-3.5">
         <div className="flex items-start gap-2 text-[12px] text-danger">
-          <Icon icon="heroicons:exclamation-triangle" className="mt-0.5 h-4 w-4 shrink-0" />
+          <Icon icon="vibit-solid:warning" className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             {updateState.error && /rate limit/i.test(updateState.error)
               ? t('changelog.updateRateLimited')
@@ -363,7 +363,7 @@ const UpdateStatusBanner: React.FC<UpdateStatusBannerProps> = ({
       <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
         {status === 'up-to-date' ? (
           <>
-            <Icon icon="heroicons:check-circle" className="h-4 w-4 shrink-0 text-success" />
+            <Icon icon="vibit-solid:success" className="h-4 w-4 shrink-0 text-success" />
             <span className="font-medium text-foreground">{t('changelog.upToDate')}</span>
             <span className="text-[11.5px] tabular-nums">(v{APP_VERSION})</span>
           </>
@@ -378,7 +378,7 @@ const UpdateStatusBanner: React.FC<UpdateStatusBannerProps> = ({
           className="h-7 px-2.5 text-[11.5px]"
           onClick={() => void onCheckUpdates()}
         >
-          <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5" />
+          <Icon icon="vibit-solid:refresh" className="h-3.5 w-3.5" />
           <span>{t('changelog.checkForUpdates')}</span>
         </Button>
       ) : null}
@@ -458,7 +458,7 @@ export const ChangelogDialog: React.FC<ChangelogDialogProps> = ({
             onClick={onClose}
             aria-label={t('changelog.closeAria')}
           >
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
           </Button>
         </div>
 

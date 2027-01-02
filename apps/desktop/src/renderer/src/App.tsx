@@ -60,6 +60,7 @@ import {
   type ActiveDesignSystemDoc,
 } from './components/DesignSystemDocViewer';
 import { DesignSystemSidebar } from './components/DesignSystemSidebar';
+import { DesignSystemWorkbenchView } from './components/DesignSystemWorkbenchView';
 import { ErrorDialog } from './components/ErrorDialog';
 import { FullWindowView, type FullWindowFitMode } from './components/FullWindowView';
 import { HomeView } from './components/HomeView';
@@ -289,6 +290,7 @@ export const App: React.FC = () => {
   const [fontsLoading, setFontsLoading] = useState(false);
 
   const [dsSidebarOpen, setDsSidebarOpen] = useState(true);
+  const [dsViewSourceMode, setDsViewSourceMode] = useState(false);
   const [dsState, setDsState] = useState<ArtifactDesignSystemResponse | null>(null);
   const [dsLoading, setDsLoading] = useState(false);
   const [activeDsDoc, setActiveDsDoc] = useState<ActiveDesignSystemDoc | null>(null);
@@ -1285,16 +1287,11 @@ export const App: React.FC = () => {
     tabStateRef,
   ]);
 
+  useEffect(() => { setDsViewSourceMode(false); }, [selectedProjectId, selectedArtifactId]);
   useEffect(() => {
-    if (!agentActivity) {
-      return;
-    }
+    if (!agentActivity) return;
     const remainingMs = Date.parse(agentActivity.expiresAt) - Date.now();
-    if (Number.isNaN(remainingMs) || remainingMs <= 0) {
-      setAgentActivity(null);
-      setDismissedActivityKey(null);
-      return;
-    }
+    if (Number.isNaN(remainingMs) || remainingMs <= 0) { setAgentActivity(null); setDismissedActivityKey(null); return; }
     const timer = window.setTimeout(() => {
       setAgentActivity((prev) => (prev?.id === agentActivity.id && prev.updatedAt === agentActivity.updatedAt ? null : prev));
     }, remainingMs + 100);
@@ -4396,10 +4393,12 @@ export const App: React.FC = () => {
           busyAction,
           isArtifactLocked,
           dsSidebarOpen,
-          onToggleDsSidebar: () => {
-            if (propertiesOpen || notesOpen) { setPropertiesOpen(false); setNotesOpen(false); setDsSidebarOpen(true); }
-            else setDsSidebarOpen((v) => !v);
-          },
+          onToggleDsSidebar: dsViewSourceMode
+            ? () => {
+                if (propertiesOpen || notesOpen) { setPropertiesOpen(false); setNotesOpen(false); setDsSidebarOpen(true); }
+                else setDsSidebarOpen((v) => !v);
+              }
+            : undefined,
           onOpenArtifactTab: handleOpenArtifactFromHome,
           onUpdateArtifactRefs: handleUpdateArtifactRefs,
           onSyncOutdatedRef: (item: NonNullable<typeof linkedAssets>['outdatedRefs'][number]) => handleSyncOutdatedRefs([item]),
@@ -4504,7 +4503,7 @@ export const App: React.FC = () => {
             {exportNotice || canvasNotice ? (
               <div className="ae-glass ae-toast-in pointer-events-none absolute top-3.5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border-strong px-3.5 py-1.5 text-[12px] font-medium text-foreground shadow-lg">
                 <Icon
-                  icon={exportNotice ? 'heroicons:check-circle' : 'lucide:lock'}
+                  icon={exportNotice ? 'vibit-solid:success' : 'vibit-solid:lock'}
                   className={`h-4 w-4 ${exportNotice ? 'text-success' : 'text-amber-600'}`}
                 />
                 <span>{exportNotice ?? canvasNotice}</span>
@@ -4569,13 +4568,28 @@ export const App: React.FC = () => {
                   <div className="ae-layered-inspector">{renderNotesDrawer()}</div>
                 ) : null}
               </>
+            ) : artifactDetail && isDesignSystemArtifact && !dsViewSourceMode ? (
+              <>
+                <div className={`relative flex h-full min-h-0 min-w-0 flex-1 overflow-hidden ${notesOpen ? 'ae-layered-board is-split' : ''}`}>
+                  <DesignSystemWorkbenchView
+                    key={tabState.activeTab} project={currentProject} artifact={artifactDetail}
+                    dsState={dsState} loading={dsLoading} locked={isDesignSystemLocked} linkedAssets={linkedAssets}
+                    onOpenArtifactTab={handleOpenArtifactFromHome}
+                    onCommitColorToken={(cssVar, nextValue) => handleCommitDsToken({ kind: 'color', name: cssVar, value: nextValue })}
+                    onViewSourceCanvas={() => setDsViewSourceMode(true)} onNotify={showCanvasNotice}
+                  />
+                </div>
+                {notesOpen ? <div className="ae-layered-inspector">{renderNotesDrawer()}</div> : null}
+              </>
             ) : artifactDetail ? (
               <>
-                <div
-                  className={`ae-layered-board relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
-                    hasCanvasRightInspector ? 'is-split' : ''
-                  }`}
-                >
+                <div className={`ae-layered-board relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${hasCanvasRightInspector ? 'is-split' : ''}`}>
+                  {isDesignSystemArtifact && dsViewSourceMode ? (
+                    <button type="button" onClick={() => setDsViewSourceMode(false)} className="pointer-events-auto absolute top-3.5 left-4 z-25 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white/95 px-3.5 text-[12.5px] font-semibold text-[#15171d] shadow-sm backdrop-blur-md transition-all hover:bg-white active:scale-[0.98]">
+                      <Icon icon="vibit-solid:chevron-left" className="h-3.5 w-3.5" />
+                      <span>{locale === 'zh-CN' ? '返回设计系统' : 'Back to Design System'}</span>
+                    </button>
+                  ) : null}
                   {!activeDsDoc ? (
                     <div className="pointer-events-auto absolute bottom-5 left-1/2 z-20 -translate-x-1/2">
                       <CanvasCapsuleToolbar

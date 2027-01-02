@@ -186,7 +186,7 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
                         : 'text-[#5d6471] hover:bg-[#111827]/[0.045] hover:text-foreground dark:text-muted-foreground'
                     }`}
                   >
-                    <Icon icon="lucide:panel-left" className="h-[17px] w-[17px]" />
+                    <Icon icon="vibit-solid:sidebar" className="h-[17px] w-[17px]" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -232,7 +232,7 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
                     aria-label={t('tabs.exportWorkbench')}
                     className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] text-[#5d6471] transition-all duration-140 hover:bg-[#111827]/[0.045] hover:text-foreground active:scale-[0.96] disabled:cursor-default disabled:opacity-45 dark:text-muted-foreground"
                   >
-                    <Icon icon="heroicons:arrow-up-tray" className="h-[17px] w-[17px]" />
+                    <Icon icon="vibit-solid:export" className="h-[17px] w-[17px]" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>{t('tabs.exportWorkbench')}</TooltipContent>
@@ -255,7 +255,7 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
                         : 'text-[#5d6471] hover:bg-[#111827]/[0.045] hover:text-foreground dark:text-muted-foreground'
                     }`}
                   >
-                    <Icon icon="lucide:sliders-horizontal" className="h-[16px] w-[16px]" />
+                    <Icon icon="vibit-solid:sliders" className="h-[16px] w-[16px]" />
                     {workbench.hasTweakConflicts ? (
                       <span className="absolute top-0.5 right-0.5 h-2 w-2 rounded-full border-[1.5px] border-background bg-danger" />
                     ) : (workbench.overriddenTweaksCount ?? 0) > 0 ? (
@@ -282,7 +282,7 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
                         : 'text-[#5d6471] hover:bg-[#111827]/[0.045] hover:text-foreground dark:text-muted-foreground'
                     }`}
                   >
-                    <Icon icon="lucide:message-circle-more" className="h-[17px] w-[17px]" />
+                    <Icon icon="vibit-solid:comment" className="h-[17px] w-[17px]" />
                     {workbench.openCommentsCount > 0 ? (
                       <span
                         className={`absolute -top-0.5 -right-0.5 inline-flex h-[15px] min-w-[15px] items-center justify-center rounded-full border-[1.5px] border-background px-1 text-[9.5px] font-bold text-white tabular-nums ${
@@ -307,7 +307,7 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
                     aria-label={t('canvas.unlockArtifactAria')}
                     className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] bg-accent-soft text-accent transition-colors hover:bg-accent/14"
                   >
-                    <Icon icon="lucide:lock" className="h-[15px] w-[15px]" />
+                    <Icon icon="vibit-solid:lock" className="h-[15px] w-[15px]" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>
@@ -346,7 +346,7 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
                     : 'text-[#5d6471] hover:bg-[#111827]/[0.045] hover:text-foreground dark:text-muted-foreground'
                 }`}
               >
-                <Icon icon="lucide:ellipsis" className="h-[18px] w-[18px]" />
+                <Icon icon="vibit-solid:more" className="h-[18px] w-[18px]" />
                 {hasUpdateBadge ? (
                   <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full border-[1.5px] border-background bg-accent" />
                 ) : null}
@@ -369,7 +369,7 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
               >
                 <span className="inline-flex items-center gap-2.5">
                   <Icon
-                    icon={workbench.isArtifactLocked ? 'lucide:lock-open' : 'lucide:lock'}
+                    icon={workbench.isArtifactLocked ? 'vibit-solid:unlock' : 'vibit-solid:lock'}
                     className="h-4 w-4 shrink-0 text-muted-foreground"
                   />
                   <span>
@@ -391,13 +391,13 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
                 >
                   <span className="inline-flex items-center gap-2.5">
                     <Icon
-                      icon="lucide:sliders-horizontal"
+                      icon="vibit-solid:sliders"
                       className="h-4 w-4 shrink-0 text-muted-foreground"
                     />
                     <span>{t('properties.title')}</span>
                   </span>
                   {workbench.propertiesOpen ? (
-                    <Icon icon="heroicons:check" className="h-3.5 w-3.5 shrink-0 text-accent" />
+                    <Icon icon="vibit-solid:check" className="h-3.5 w-3.5 shrink-0 text-accent" />
                   ) : null}
                 </button>
               ) : null}
@@ -419,7 +419,7 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
           >
             <span className="truncate">{t('language.systemOption', { locale: systemLabel })}</span>
             {preference === 'system' ? (
-              <Icon icon="heroicons:check" className="h-3.5 w-3.5 shrink-0 text-accent" />
+              <Icon icon="vibit-solid:check" className="h-3.5 w-3.5 shrink-0 text-accent" />
             ) : null}
           </button>
 
@@ -437,7 +437,7 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
               >
                 <span>{opt.nativeName}</span>
                 {selected ? (
-                  <Icon icon="heroicons:check" className="h-3.5 w-3.5 shrink-0 text-accent" />
+                  <Icon icon="vibit-solid:check" className="h-3.5 w-3.5 shrink-0 text-accent" />
                 ) : null}
               </button>
             );
@@ -455,7 +455,7 @@ export const StudioTopbarActions: React.FC<StudioTopbarActionsProps> = ({
           >
             <span className="inline-flex items-center gap-2">
               <Icon
-                icon={hasUpdateBadge ? 'lucide:circle-fading-arrow-up' : 'heroicons:information-circle'}
+                icon={hasUpdateBadge ? 'lucide:circle-fading-arrow-up' : 'vibit-solid:info'}
                 className={`h-4 w-4 shrink-0 ${hasUpdateBadge ? 'text-accent' : ''}`}
               />
               <span className="tabular-nums">vibit · v{APP_VERSION}</span>

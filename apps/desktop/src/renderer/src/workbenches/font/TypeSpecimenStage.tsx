@@ -92,7 +92,7 @@ export const TypeSpecimenStage: React.FC<TypeSpecimenStageProps> = ({
 
         <div className={`flex items-center justify-between gap-3 text-[12.5px] ${metaColorClass}`}>
           <span className="inline-flex items-center gap-1.5">
-            <Icon icon="lucide:pencil" className="h-3.5 w-3.5" />
+            <Icon icon="vibit-solid:edit" className="h-3.5 w-3.5" />
             <span>{wt('wb.font.editHint')}</span>
           </span>
 
@@ -103,7 +103,7 @@ export const TypeSpecimenStage: React.FC<TypeSpecimenStageProps> = ({
             aria-label={wt('wb.font.resetSpecimen')}
             className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[9px] transition-colors hover:bg-black/6 hover:text-current"
           >
-            <Icon icon="heroicons:arrow-path" className="h-4 w-4" />
+            <Icon icon="vibit-solid:refresh" className="h-4 w-4" />
           </button>
         </div>
       </div>

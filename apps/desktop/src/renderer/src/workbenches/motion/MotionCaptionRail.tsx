@@ -46,7 +46,7 @@ export const MotionCaptionRail: React.FC<MotionCaptionRailProps> = ({
   return (
     <div
       data-lane="captions"
-      className="group/lane grid h-[33px] grid-cols-[58px_minmax(0,1fr)] items-center gap-2.5"
+      className="group/lane grid h-[33px] grid-cols-[96px_minmax(0,1fr)] items-center gap-2.5"
     >
       <input
         ref={fileInputRef}
@@ -62,8 +62,8 @@ export const MotionCaptionRail: React.FC<MotionCaptionRailProps> = ({
         }}
       />
 
-      <div className="flex items-center justify-between pr-0.5 text-[11.5px] font-[530] text-[#6e778a]">
-        <span className="truncate">{t('motion.laneCaptions')}</span>
+      <div className="flex items-center justify-between pr-0.5 text-[11.5px] font-[530] whitespace-nowrap text-[#6e778a]">
+        <span>{t('motion.laneCaptions')}</span>
         {!locked ? (
           <button
             type="button"
@@ -72,7 +72,7 @@ export const MotionCaptionRail: React.FC<MotionCaptionRailProps> = ({
             title={t('motion.importCaptions')}
             className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-[5.5px] text-[#959fb2] opacity-0 transition-all group-hover/lane:opacity-100 hover:bg-[#e9edf5] hover:text-[#252f42] disabled:pointer-events-none"
           >
-            <Icon icon="heroicons:arrow-up-tray" className="h-3 w-3" />
+            <Icon icon="vibit-solid:export" className="h-3 w-3" />
           </button>
         ) : null}
       </div>

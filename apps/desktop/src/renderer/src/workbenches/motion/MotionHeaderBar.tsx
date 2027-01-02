@@ -95,7 +95,7 @@ export const MotionHeaderBar: React.FC<MotionHeaderBarProps> = ({
                 >
                   {activeCompLabel}
                 </b>
-                <Icon icon="heroicons:chevron-down" className="h-3.5 w-3.5 shrink-0 text-[#6d7688]" />
+                <Icon icon="vibit-solid:chevron-down" className="h-3.5 w-3.5 shrink-0 text-[#6d7688]" />
               </button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-52 rounded-[11px] p-1.5">
@@ -184,7 +184,7 @@ export const MotionHeaderBar: React.FC<MotionHeaderBarProps> = ({
             onClick={onOpenExport}
             className="inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#171b24] px-[12.5px] text-[12px] font-[570] whitespace-nowrap text-white shadow-[0_2px_6px_rgba(15,23,42,0.11)] transition-all duration-140 hover:bg-[#272d3b] active:scale-[0.98]"
           >
-            <Icon icon="heroicons:arrow-up-tray" className="h-3.5 w-3.5 shrink-0" />
+            <Icon icon="vibit-solid:export" className="h-3.5 w-3.5 shrink-0" />
             <span>{t('motion.exportVideoBtn')}</span>
           </button>
         </div>
@@ -196,7 +196,7 @@ export const MotionHeaderBar: React.FC<MotionHeaderBarProps> = ({
             onClick={onTriggerMediaImport}
             className="inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#f2f4f9] px-[11.5px] text-[12px] font-[550] whitespace-nowrap text-[#273042] transition-all duration-140 hover:bg-[#e8ecf4] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45"
           >
-            <Icon icon="heroicons:arrow-down-tray" className="h-3.5 w-3.5 shrink-0" />
+            <Icon icon="vibit-solid:download" className="h-3.5 w-3.5 shrink-0" />
             <span>{t('motion.importMedia')}</span>
           </button>
 
@@ -206,7 +206,7 @@ export const MotionHeaderBar: React.FC<MotionHeaderBarProps> = ({
             className="inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#171b24] px-[12.5px] text-[12px] font-[570] whitespace-nowrap text-white shadow-[0_2px_6px_rgba(15,23,42,0.11)] transition-all duration-140 hover:bg-[#272d3b] active:scale-[0.98]"
           >
             <Icon
-              icon={copiedPrompt ? 'heroicons:check' : 'lucide:sparkles'}
+              icon={copiedPrompt ? 'vibit-solid:check' : 'vibit-solid:spark'}
               className="h-3.5 w-3.5 shrink-0"
             />
             <span>{copiedPrompt ? t('motion.copiedPrompt') : t('motion.copyPrompt')}</span>
