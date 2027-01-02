@@ -27,6 +27,7 @@ import {
   type NormalizedIconVersion,
 } from './iconHelpers';
 import { CandidateReviewStage, IconPreviewGraphic } from './CandidateReviewStage';
+import { IconTileButton } from './IconMotionPreview';
 import { IconInspectorDrawer } from './IconInspectorDrawer';
 import { IconStudioToolbar } from './IconStudioToolbar';
 
@@ -91,6 +92,8 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
   useEffect(() => {
     const highlighted = findHighlightedComment(detail.comments, highlightedCommentId);
     if (highlighted?.anchor.itemKey && iconsByName.has(highlighted.anchor.itemKey)) {
+      setActiveTab('all');
+      setSearch('');
       setSelectedIconName(highlighted.anchor.itemKey);
     }
   }, [detail.comments, highlightedCommentId, iconsByName]);
@@ -103,10 +106,12 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
     return counts;
   }, [payload.icons]);
 
-  const filterTabs = useMemo(
-    () => buildIconFilterTabs(payload.icons, styleCounts, isZh),
-    [payload.icons, styleCounts, isZh],
-  );
+  const filterTabs = useMemo(() => {
+    const tabs = buildIconFilterTabs(payload.icons, styleCounts, isZh);
+    const count = payload.icons.filter(item => item.animations.length).length;
+    if (count) tabs.splice(1, 0, { id: 'animated', kind: 'animated', label: wt('wb.icon.animated'), count });
+    return tabs;
+  }, [payload.icons, styleCounts, isZh, wt]);
 
   useEffect(() => {
     if (activeTab !== 'all' && !filterTabs.some((t) => t.id === activeTab)) {
@@ -117,6 +122,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
   const filteredIcons = useMemo(() => {
     const query = search.trim().toLowerCase();
     return payload.icons.filter((item) => {
+      if (activeTab === 'animated' && !item.animations.length) return false;
       if (activeTab.startsWith('style:')) {
         const st = activeTab.slice('style:'.length);
         if (item.style !== st) return false;
@@ -132,11 +138,8 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
   }, [payload.icons, search, activeTab]);
 
   const activeIcon = useMemo(() => {
-    if (selectedIconName && iconsByName.has(selectedIconName)) {
-      return iconsByName.get(selectedIconName) ?? null;
-    }
-    return filteredIcons[0] ?? payload.icons[0] ?? null;
-  }, [selectedIconName, iconsByName, filteredIcons, payload.icons]);
+    return filteredIcons.find(item => item.name === selectedIconName) ?? filteredIcons[0] ?? null;
+  }, [selectedIconName, filteredIcons]);
 
   const [previews, setPreviews] = useState<Map<string, NormalizedIconVersion>>(new Map());
   useEffect(() => {
@@ -455,8 +458,9 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
                         : '';
 
                   return (
-                    <button
-                      key={item.name}
+                    <IconTileButton
+                      item={item}
+                      key={item.name + ':' + item.currentVersionId}
                       type="button"
                       data-icon-name={item.name}
                       title={item.name}
@@ -468,50 +472,54 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
                           : 'bg-transparent hover:bg-[#f6f8fc] dark:hover:bg-surface-hover'
                       }`}
                     >
-                      {isItemLocked || openComments > 0 || hasPendingCandidate ? (
-                        <div className="absolute top-2 right-2 flex items-center gap-1">
-                          {hasPendingCandidate ? (
-                            <span
-                              title={isZh ? '有待对比候选版本' : 'Pending candidate'}
-                              className="h-2 w-2 rounded-full bg-[#2864eb]"
-                            />
+                      {svg => (
+                        <>
+                          {isItemLocked || openComments > 0 || hasPendingCandidate ? (
+                            <div className="absolute top-2 right-2 flex items-center gap-1">
+                              {hasPendingCandidate ? (
+                                <span
+                                  title={isZh ? '有待对比候选版本' : 'Pending candidate'}
+                                  className="h-2 w-2 rounded-full bg-[#2864eb]"
+                                />
+                              ) : null}
+                              {isItemLocked ? (
+                                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#e8f0ff] text-[#2864eb]">
+                                  <Icon icon="vibit-solid:lock" className="h-2.5 w-2.5" />
+                                </span>
+                              ) : null}
+                              {openComments > 0 ? (
+                                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2864eb] px-1 font-mono text-[9.5px] font-bold text-white">
+                                  {openComments}
+                                </span>
+                              ) : null}
+                            </div>
                           ) : null}
-                          {isItemLocked ? (
-                            <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#e8f0ff] text-[#2864eb]">
-                              <Icon icon="vibit-solid:lock" className="h-2.5 w-2.5" />
-                            </span>
-                          ) : null}
-                          {openComments > 0 ? (
-                            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2864eb] px-1 font-mono text-[9.5px] font-bold text-white">
-                              {openComments}
-                            </span>
-                          ) : null}
-                        </div>
-                      ) : null}
 
-                      <IconPreviewGraphic
-                        svg={item.currentSvg}
-                        isRasterDataUri={item.isRasterDataUri}
-                        size={previewSize}
-                        primaryColor={
-                          isSelected && surfaceMode !== 'dark' ? '#2864eb' : effectivePrimaryColor
-                        }
-                        accentColor={accentColor}
-                        showKeylineGrid={showWallKeylines}
-                      />
+                          <IconPreviewGraphic
+                            svg={svg}
+                            isRasterDataUri={item.isRasterDataUri}
+                            size={previewSize}
+                            primaryColor={
+                              isSelected && surfaceMode !== 'dark' ? '#2864eb' : effectivePrimaryColor
+                            }
+                            accentColor={accentColor}
+                            showKeylineGrid={showWallKeylines}
+                          />
 
-                      <span
-                        className={`max-w-full truncate text-[12.5px] leading-[17px] ${
-                          isSelected
-                            ? 'font-semibold text-[#2864eb]'
-                            : surfaceMode === 'dark'
-                              ? 'text-[#cbd5e1]'
-                              : 'text-[#737c8c] group-hover:text-[#15171d]'
-                        }`}
-                      >
-                        {formatShortIconName(item.name)}
-                      </span>
-                    </button>
+                          <span
+                            className={`max-w-full truncate text-[12.5px] leading-[17px] ${
+                              isSelected
+                                ? 'font-semibold text-[#2864eb]'
+                                : surfaceMode === 'dark'
+                                  ? 'text-[#cbd5e1]'
+                                  : 'text-[#737c8c] group-hover:text-[#15171d]'
+                            }`}
+                          >
+                            {formatShortIconName(item.name)}
+                          </span>
+                        </>
+                      )}
+                    </IconTileButton>
                   );
                 })}
               </div>
@@ -521,6 +529,11 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
 
         <IconInspectorDrawer
           icon={hydratedActiveIcon}
+          motionPrompt={activeIcon?.currentVersionId ? [
+            `Use /custom-icons for projectId="${project.id}", artifactId="${detail.meta.id}", icon "${activeIcon.name}".`,
+            'Design and name distinct entrance and interaction animations. Keep the original SVG and existing clips.',
+            'Use icon_artifact_op list first, then update-animations with the current expectedRevision. Open the icon set for review.',
+          ].join(' ') : undefined}
           pendingCandidate={activeIcon ? candidatesByName.get(activeIcon.name) ?? null : null}
           pendingCandidatesCount={payload.candidates.length}
           isItemLocked={activeIcon ? isIconLocked(activeIcon.name, lockedItems) : false}

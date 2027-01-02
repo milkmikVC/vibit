@@ -7,7 +7,7 @@ export interface IconFilterTabItem {
   id: string;
   label: string;
   count: number;
-  kind: 'all' | 'style' | 'group';
+  kind: 'all' | 'style' | 'group' | 'animated';
 }
 
 export function formatShortIconName(rawName: string): string {

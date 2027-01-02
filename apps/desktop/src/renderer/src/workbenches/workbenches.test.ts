@@ -230,6 +230,19 @@ describe('shared workbench utilities', () => {
 });
 
 describe('IconWorkbench data helpers', () => {
+  it('only exposes the active version’s valid animation choices', () => {
+    const sample = { id: 'drop', trigger: 'enter', label: 'Drop', durationMs: 420,
+      layers: [{ frames: [{ at: 0, y: -4 }, { at: 1 }] }] };
+    const svg = '<svg viewBox="0 0 24 24"><path d="M2 3L10 10Z"/></svg>';
+    const catalog = { svg, current: 'a', history: ['a', 'b'], animationsByVersion: { a: [sample], b: [{ ...sample, layers: [] }] } };
+    const payload = normalizeIconPayload({ icons: {
+      'custom:one': catalog,
+      'custom:two': { ...catalog, current: 'b' },
+      'custom:zero': svg,
+    } });
+    expect(payload.icons.map(i => i.animations)).toEqual([[sample], [], []]);
+  });
+
   it('normalizes catalog icons, histories, and primary + heavier (+addedWidth) candidates', () => {
     const payload = normalizeIconPayload({
       style: 'duotone',

@@ -1,4 +1,4 @@
-import { buildIconArtifactSummary, ICON_STYLES } from '@antielement/shared';
+import { buildIconArtifactSummary, currentIconAnimations, ICON_STYLES, type IconAnimation, type IconMotionSource } from '@antielement/shared';
 import {
   isRecord,
   sanitizeSvgMarkup,
@@ -38,6 +38,7 @@ export interface NormalizedIconEntry {
   currentVersionId: string | null;
   previousVersionId: string | null;
   currentSvg: string;
+  animations: IconAnimation[];
   isRasterDataUri: boolean;
   weight?: number;
   history: NormalizedIconVersion[];
@@ -177,6 +178,7 @@ export function normalizeIconPayload(
         currentVersionId: syntheticId,
         previousVersionId: null,
         currentSvg: graphic.svg,
+        animations: [],
         isRasterDataUri: graphic.isRasterDataUri,
         history: [ver],
       });
@@ -272,6 +274,12 @@ export function normalizeIconPayload(
       currentVersionId,
       previousVersionId,
       currentSvg: resolvedSvg,
+      animations: !resolvedIsRaster && /^<svg\b[^>]*>[\s\S]*<\/svg\s*>$/i.test(resolvedSvg)
+        ? currentIconAnimations({
+            current: currentVersionId,
+            animationsByVersion: entryRaw.animationsByVersion as IconMotionSource['animationsByVersion'],
+          })
+        : [],
       isRasterDataUri: resolvedIsRaster,
       ...(resolvedWeight !== undefined ? { weight: resolvedWeight } : {}),
       history,

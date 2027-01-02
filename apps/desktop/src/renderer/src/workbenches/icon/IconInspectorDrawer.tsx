@@ -7,7 +7,6 @@ import { Switch } from '../../components/ui/switch';
 import { copyTextToClipboard, getItemComments } from '../sharedWorkbenchTypes';
 import { useWorkbenchText } from '../workbenchMessages';
 import {
-  CANDIDATE_COMPARE_SIZES,
   downloadIconPngFile,
   downloadIconSvgFile,
   formatDisplayIconTitle,
@@ -16,7 +15,7 @@ import {
   type NormalizedIconCandidate,
   type NormalizedIconEntry,
 } from './iconHelpers';
-import { IconPreviewGraphic } from './CandidateReviewStage';
+import { IconMotionPreview } from './IconMotionPreview';
 
 const INSPECTOR_PRESET_COLORS = [
   '#2864eb',
@@ -30,6 +29,7 @@ const INSPECTOR_PRESET_COLORS = [
 
 interface IconInspectorDrawerProps {
   icon: NormalizedIconEntry | null;
+  motionPrompt?: string;
   pendingCandidate?: NormalizedIconCandidate | null;
   pendingCandidatesCount: number;
   isItemLocked: boolean;
@@ -59,6 +59,7 @@ interface IconInspectorDrawerProps {
 
 export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
   icon,
+  motionPrompt,
   pendingCandidate = null,
   pendingCandidatesCount,
   isItemLocked,
@@ -271,82 +272,16 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
         </Popover>
       </div>
 
-      {/* Large Square Blueprint Construction Stage (.artwell) */}
-      <div
-        className={`relative grid aspect-square w-full shrink-0 place-items-center overflow-hidden rounded-[16px] border shadow-[0_2px_7px_-2px_rgba(15,26,48,0.035)] ${
-          isDarkSurface ? 'border-white/10 bg-[#161a24]' : 'border-[#e7ebf3] bg-white'
-        }`}
-        style={
-          showBlueprintGuides
-            ? {
-                backgroundImage:
-                  'radial-gradient(circle, rgba(40,100,235,0.16) 0.85px, transparent 1px)',
-                backgroundSize: '14px 14px',
-                backgroundPosition: 'center',
-              }
-            : undefined
-        }
-      >
-        {showBlueprintGuides ? (
-          <svg
-            viewBox="0 0 100 100"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full text-[#b9cdf5]"
-          >
-            {/* Corner-to-corner diagonals & center crosshairs */}
-            <line x1="0" y1="0" x2="100" y2="100" stroke="currentColor" strokeWidth="0.45" />
-            <line x1="100" y1="0" x2="0" y2="100" stroke="currentColor" strokeWidth="0.45" />
-            <line x1="50" y1="0" x2="50" y2="100" stroke="currentColor" strokeWidth="0.4" />
-            <line x1="0" y1="50" x2="100" y2="50" stroke="currentColor" strokeWidth="0.4" />
-            {/* Full-bleed keyline grid rails */}
-            <line x1="25" y1="0" x2="25" y2="100" stroke="currentColor" strokeWidth="0.45" />
-            <line x1="75" y1="0" x2="75" y2="100" stroke="currentColor" strokeWidth="0.45" />
-            <line x1="0" y1="25" x2="100" y2="25" stroke="currentColor" strokeWidth="0.45" />
-            <line x1="0" y1="75" x2="100" y2="75" stroke="currentColor" strokeWidth="0.45" />
-            {/* Outer & dashed inner keyline circles */}
-            <circle cx="50" cy="50" r="28" fill="none" stroke="currentColor" strokeWidth="0.48" />
-            <circle
-              cx="50"
-              cy="50"
-              r="21"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="0.45"
-              strokeDasharray="1.8 1.8"
-            />
-          </svg>
-        ) : null}
-
-        <div className="relative z-10">
-          <IconPreviewGraphic
-            svg={icon.currentSvg}
-            isRasterDataUri={icon.isRasterDataUri}
-            size={112}
-            primaryColor={effectivePreviewInk}
-            accentColor={accentColor}
-          />
-        </div>
-      </div>
-
-      {/* 5-Size Optical Scale Strip (16  20  24  32  48) */}
-      <div className="flex items-end justify-between border-b border-[#e8ebf2] px-1 pt-5 pb-5 dark:border-border">
-        {CANDIDATE_COMPARE_SIZES.map((px) => (
-          <div key={px} className="flex flex-col items-center gap-2">
-            <div className="grid h-12 place-items-center">
-              <IconPreviewGraphic
-                svg={icon.currentSvg}
-                isRasterDataUri={icon.isRasterDataUri}
-                size={px}
-                primaryColor={effectivePreviewInk}
-                accentColor={accentColor}
-              />
-            </div>
-            <small className="font-mono text-[12px] font-normal tabular-nums text-[#707784]">
-              {px}
-            </small>
-          </div>
-        ))}
-      </div>
+      <IconMotionPreview
+        key={icon.name + ':' + icon.currentVersionId}
+        icon={icon}
+        primaryColor={effectivePreviewInk}
+        accentColor={accentColor}
+        isDarkSurface={isDarkSurface}
+        showBlueprintGuides={showBlueprintGuides}
+        prompt={locked || isItemLocked || icon.isRasterDataUri ? undefined : motionPrompt}
+        onNotify={onNotify}
+      />
 
       {/* Clean Property Rows: 样式 / 预览颜色 / 参考线 */}
       <div className="py-4">
