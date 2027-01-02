@@ -168,7 +168,7 @@ export function buildMotionStarterFiles(
         font-size: 20px;
         font-weight: 600;
         letter-spacing: 0.14em;
-        color: var(--color-primary, #e07a5f);
+        color: var(--color-primary, #5b8def);
       }
       [data-composition-id="scene-01-intro"] .title {
         margin: 0;
@@ -203,7 +203,7 @@ export function buildMotionStarterFiles(
   const brandCss = `:root {
   --color-background: #0c0d10;
   --color-foreground: #f5f6f8;
-  --color-primary: #e07a5f;
+  --color-primary: #5b8def;
 }
 `;
 

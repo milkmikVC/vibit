@@ -2,18 +2,21 @@ import { buildIconArtifactSummary, ICON_STYLES } from '@antielement/shared';
 import {
   isRecord,
   sanitizeSvgMarkup,
+  triggerBrowserDownload,
   type ArtifactSummary,
 } from '../sharedWorkbenchTypes';
 
 export { ICON_STYLES };
 export type IconStyleKind = (typeof ICON_STYLES)[number];
 
-export const ICON_PREVIEW_SIZES = [16, 20, 24, 32, 48, 96] as const;
+export const ICON_PREVIEW_SIZES = [16, 20, 24, 28, 32, 48, 96] as const;
 export type IconPreviewSize = (typeof ICON_PREVIEW_SIZES)[number];
 
-export const CANDIDATE_COMPARE_SIZES = [16, 20, 24, 48] as const;
+export const CANDIDATE_COMPARE_SIZES = [16, 20, 24, 32, 48] as const;
 
 export type IconSurfaceMode = 'light' | 'dark' | 'checkerboard';
+
+export * from './iconDisplayHelpers';
 
 export interface NormalizedIconVersion {
   versionId: string;
@@ -25,11 +28,13 @@ export interface NormalizedIconVersion {
   addedWidth?: number;
   createdAt?: string;
   jobId?: string;
+  group?: string;
 }
 
 export interface NormalizedIconEntry {
   name: string;
   style: IconStyleKind;
+  group?: string;
   currentVersionId: string | null;
   previousVersionId: string | null;
   currentSvg: string;
@@ -110,6 +115,11 @@ export function parseVersionObject(
     ...(typeof raw.addedWidth === 'number' ? { addedWidth: raw.addedWidth } : {}),
     ...(typeof raw.createdAt === 'string' ? { createdAt: raw.createdAt } : {}),
     ...(typeof raw.jobId === 'string' ? { jobId: raw.jobId } : {}),
+    ...(typeof raw.group === 'string' && raw.group.trim()
+      ? { group: raw.group.trim() }
+      : typeof raw.category === 'string' && raw.category.trim()
+        ? { group: raw.category.trim() }
+        : {}),
   };
 }
 
@@ -250,9 +260,15 @@ export function normalizeIconPayload(
       }
     }
 
+    const resolvedGroup =
+      (typeof entryRaw.group === 'string' && entryRaw.group.trim()) ||
+      (typeof entryRaw.category === 'string' && entryRaw.category.trim()) ||
+      currentFromMap?.group;
+
     entriesByName.set(iconName, {
       name: iconName,
       style: resolvedStyle,
+      ...(resolvedGroup ? { group: resolvedGroup } : {}),
       currentVersionId,
       previousVersionId,
       currentSvg: resolvedSvg,
@@ -437,4 +453,88 @@ export function buildIconStarterPrompt(
     'Use icon_artifact_op in this same project and artifact for prepare, compile, and select. Keep the jobId from prepare.',
     'Start with 12 core product icons (e.g. custom:compass, custom:sparkles-badge, custom:layers-stack, custom:shield-check, custom:sliders-tune, custom:bell-alert) with consistent optical weight, corner radius, and 24x24 keyline balance, then open the artifact for candidate review.',
   ].join('\n');
+}
+
+export function extractSvgViewBox(svg: string): string {
+  const match = /viewBox\s*=\s*["']([^"']+)["']/i.exec(svg);
+  if (!match?.[1]) return '24 × 24';
+  const parts = match[1].trim().split(/[\s,]+/);
+  if (parts.length === 4 && parts[2] && parts[3]) {
+    return `${parts[2]} × ${parts[3]}`;
+  }
+  return match[1].trim();
+}
+
+export function formatIconFileSlug(iconName: string): string {
+  return (
+    iconName
+      .replace(/^custom:/i, '')
+      .replace(/[^a-zA-Z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'icon'
+  );
+}
+
+export function downloadIconSvgFile(
+  svg: string,
+  iconName: string,
+  primaryColor = '#15171d',
+  accentColor = '#2864eb',
+): void {
+  if (!svg) return;
+  const resolved = svg
+    .replace(/currentColor/g, primaryColor)
+    .replace(/var\(--icon-accent(?:,\s*[^)]+)?\)/g, accentColor);
+  triggerBrowserDownload(`${formatIconFileSlug(iconName)}.svg`, resolved, 'image/svg+xml;charset=utf-8');
+}
+
+export async function downloadIconPngFile(
+  svg: string,
+  iconName: string,
+  size = 128,
+  primaryColor = '#15171d',
+  accentColor = '#2864eb',
+): Promise<boolean> {
+  if (!svg || typeof document === 'undefined' || typeof Image === 'undefined') {
+    return false;
+  }
+  const resolved = svg.startsWith('data:image/')
+    ? svg
+    : (() => {
+        let markup = svg
+          .replace(/currentColor/g, primaryColor)
+          .replace(/var\(--icon-accent(?:,\s*[^)]+)?\)/g, accentColor);
+        if (!/\sxmlns=/.test(markup)) {
+          markup = markup.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+        }
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+      })();
+
+  return new Promise<boolean>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(false);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, size, size);
+        canvas.toBlob((blob) => {
+          if (blob) {
+            triggerBrowserDownload(`${formatIconFileSlug(iconName)}-${size}px.png`, blob, 'image/png');
+            resolve(true);
+          } else {
+            resolve(false);
+          }
+        }, 'image/png');
+      } catch {
+        resolve(false);
+      }
+    };
+    img.onerror = () => resolve(false);
+    img.src = resolved;
+  });
 }

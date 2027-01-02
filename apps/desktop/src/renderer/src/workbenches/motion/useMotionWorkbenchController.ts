@@ -9,7 +9,6 @@ import { useI18n } from '../../i18n';
 import {
   findHighlightedComment,
   formatWorkbenchError,
-  readFileAsText,
   type CustomWorkbenchProps,
 } from '../sharedWorkbenchTypes';
 import {
@@ -19,15 +18,21 @@ import {
   subscribeMotionDaemonWs,
 } from './motionApiClient';
 import {
+  STARTER_MOTION_ROOT_HTML,
+  deriveInverseMotionPatch,
+  executeMotionFileImport,
+  fetchMotionStateWithAssets,
+  getSavedMotionWorkbenchMode,
+  resetSavedMotionWorkbenchModes,
+  setSavedMotionWorkbenchMode,
+} from './motionControllerActions';
+import {
   buildMotionTimelineLanes,
   deriveThreeVersionRenderModel,
   findClipAcrossOutline,
-  parseCaptionsToStudioSegments,
   popMotionRedo,
   popMotionUndo,
   pushMotionUndoEntry,
-  readElementInlineStyleValue,
-  resolveCompositionHtmlFromState,
   resolveMotionCommentPins,
   resolveStageTargetAcrossOutline,
   type MotionSelectedTarget,
@@ -37,28 +42,14 @@ import type {
   MotionBrandOutdatedDiffItem,
   MotionCaptionSegmentItem,
   MotionUndoStackState,
+  MotionWorkbenchMode,
 } from './motionTypes';
-import { detectMotionImportFileKind, importMediaWithNativeProbe } from './nativeMediaProbe';
 
-export const STARTER_MOTION_ROOT_HTML = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <title>vibit Motion Composition</title>
-  <style>
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #0b0d13; color: #f8fafc; font-family: system-ui, sans-serif; }
-    [data-composition-id="root"] { position: relative; width: 1920px; height: 1080px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
-    #hero-kicker { font-size: 24px; letter-spacing: 0.14em; text-transform: uppercase; color: #a78bfa; }
-    #hero-title { font-size: 84px; font-weight: 700; letter-spacing: -0.03em; margin: 0; }
-  </style>
-</head>
-<body>
-  <div data-composition-id="root" data-width="1920" data-height="1080" data-start="0" data-duration="6">
-    <div id="hero-kicker" data-hf-id="hero-kicker" data-start="0.2" data-duration="5.6" data-track-index="0">VIBIT MOTION STUDIO</div>
-    <h1 id="hero-title" data-hf-id="hero-title" data-start="0.5" data-duration="5.3" data-track-index="1">Frame-Accurate Storycraft</h1>
-  </div>
-</body>
-</html>`;
+export {
+  STARTER_MOTION_ROOT_HTML,
+  getSavedMotionWorkbenchMode,
+  resetSavedMotionWorkbenchModes,
+};
 
 export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
   const {
@@ -101,6 +92,13 @@ export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
     [daemonBaseUrl, daemonSessionToken, project.id, detail.meta.id, trackSelfMutationId],
   );
 
+  const [workbenchMode, setWorkbenchModeState] = useState<MotionWorkbenchMode>(() =>
+    getSavedMotionWorkbenchMode(project.id, detail.meta.id),
+  );
+  useEffect(() => {
+    setWorkbenchModeState(getSavedMotionWorkbenchMode(project.id, detail.meta.id));
+  }, [detail.meta.id, project.id]);
+
   const [motionState, setMotionState] = useState<MotionArtifactStateResponse | null>(null);
   const [initialLoading, setInitialLoading] = useState(false);
   const [localBusy, setLocalBusy] = useState(false);
@@ -113,9 +111,18 @@ export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
   const [selectedTarget, setSelectedTarget] = useState<MotionSelectedTarget | null>(null);
   const selectedHfId = selectedTarget?.hfId ?? null;
   const [currentTimeSec, setCurrentTimeSec] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [showCaptions, setShowCaptions] = useState(true);
+  const [showSafeArea, setShowSafeArea] = useState(false);
   const [addNoteMode, setAddNoteMode] = useState(false);
   const [drawerTab, setDrawerTab] = useState<'inspector' | 'notes' | 'render'>('inspector');
   const [forceOpenStudio, setForceOpenStudio] = useState(false);
+  const [activePinId, setActivePinId] = useState<string | null>(null);
+  const [composerFocusTick, setComposerFocusTick] = useState(0);
+  const [commentStatusOverrides, setCommentStatusOverrides] = useState<
+    Record<string, 'open' | 'resolved'>
+  >({});
 
   const [undoStack, setUndoStack] = useState<MotionUndoStackState>({ past: [], future: [] });
   const [captionSegments, setCaptionSegments] = useState<MotionCaptionSegmentItem[]>([]);
@@ -130,50 +137,27 @@ export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
   const [toolchainInstalling, setToolchainInstalling] = useState(false);
   const [toolchainError, setToolchainError] = useState<string | null>(null);
 
+  const setWorkbenchMode = useCallback(
+    (nextMode: MotionWorkbenchMode) => {
+      setSavedMotionWorkbenchMode(project.id, detail.meta.id, nextMode);
+      setWorkbenchModeState(nextMode);
+      if (nextMode === 'simple') setAddNoteMode(false);
+    },
+    [detail.meta.id, project.id],
+  );
+
+  const focusNoteComposer = useCallback(() => setComposerFocusTick((n) => n + 1), []);
   const effectiveBusy = busy || localBusy;
 
   const refreshState = useCallback(
     async (compId?: string) => {
-      const next = await apiClient.getMotionState({
+      const next = await fetchMotionStateWithAssets({
+        apiClient,
         compositionId: compId ?? activeCompId,
-        includeHtml: true,
+        onCaptions: setCaptionSegments,
+        onWaveform: (entries) => setWaveformsBySrc((prev) => ({ ...prev, ...entries })),
       });
       setMotionState(next);
-
-      if (next.files.some((f) => f.endsWith('transcript.json'))) {
-        const transcriptObj = await apiClient.fetchPreviewJson<unknown>(
-          'assets/captions/transcript.json',
-        );
-        if (transcriptObj) {
-          const parsed = parseCaptionsToStudioSegments({
-            rawText: JSON.stringify(transcriptObj),
-            format: 'json',
-            width: next.motionMeta.width,
-            height: next.motionMeta.height,
-            durationSec: next.motionMeta.durationSec,
-          });
-          setCaptionSegments(parsed.segments);
-        }
-      }
-      const waveformFiles = next.files.filter(
-        (f) => f.startsWith('assets/waveforms/') && f.endsWith('.peaks.json'),
-      );
-      for (const wfPath of waveformFiles) {
-        const data = await apiClient.fetchPreviewJson<
-          number[] | { peaks?: number[]; assetRelPath?: string }
-        >(wfPath);
-        const peaks = Array.isArray(data) ? data : data?.peaks;
-        if (Array.isArray(peaks) && peaks.length > 0) {
-          const baseName = wfPath
-            .replace(/^assets\/waveforms\//, '')
-            .replace(/\.peaks\.json$/, '');
-          setWaveformsBySrc((prev) => ({
-            ...prev,
-            [`assets/media/${baseName}`]: peaks,
-            ...(!Array.isArray(data) && data?.assetRelPath ? { [data.assetRelPath]: peaks } : {}),
-          }));
-        }
-      }
     },
     [activeCompId, apiClient],
   );
@@ -193,10 +177,7 @@ export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
     ])
       .catch((err) => {
         if (!cancelled) {
-          setErrorState({
-            message: formatWorkbenchError(err),
-            retry: () => refreshState('root'),
-          });
+          setErrorState({ message: formatWorkbenchError(err), retry: () => refreshState('root') });
         }
       })
       .finally(() => {
@@ -292,6 +273,7 @@ export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
     [activeComposition, motionLocks, motionState?.html],
   );
   const allClips = useMemo(() => lanes.flatMap((l) => l.clips), [lanes]);
+
   const setSelectedHfId = useCallback(
     (hfId: string | null) => {
       if (!hfId) {
@@ -337,13 +319,14 @@ export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
       currentTimeSec,
     });
     if (exact) return exact.clip;
-    const fallback = findClipAcrossOutline({
-      outline: compositions,
-      hfId: selectedTarget.hfId,
-      activeCompositionId: activeComposition?.compositionId ?? activeCompId,
-      currentTimeSec,
-    });
-    return fallback?.clip ?? null;
+    return (
+      findClipAcrossOutline({
+        outline: compositions,
+        hfId: selectedTarget.hfId,
+        activeCompositionId: activeComposition?.compositionId ?? activeCompId,
+        currentTimeSec,
+      })?.clip ?? null
+    );
   }, [
     activeCompId,
     activeComposition?.compositionId,
@@ -353,14 +336,29 @@ export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
     selectedTarget,
   ]);
 
-  const pins = useMemo(
-    () =>
-      resolveMotionCommentPins({
-        comments: detail.comments,
-        resolvedComments: motionState?.resolvedComments ?? [],
-        outline: compositions,
-      }),
-    [compositions, detail.comments, motionState?.resolvedComments],
+  const pins = useMemo(() => {
+    const resolved = resolveMotionCommentPins({
+      comments: detail.comments,
+      resolvedComments: motionState?.resolvedComments ?? [],
+      outline: compositions,
+    });
+    return resolved.map((pin) => {
+      const override = commentStatusOverrides[pin.commentId];
+      return override && override !== pin.commentStatus ? { ...pin, commentStatus: override } : pin;
+    });
+  }, [commentStatusOverrides, compositions, detail.comments, motionState?.resolvedComments]);
+
+  const toggleCommentResolved = useCallback(
+    async (commentId: string, currentStatus: 'open' | 'resolved') => {
+      const nextStatus: 'open' | 'resolved' = currentStatus === 'resolved' ? 'open' : 'resolved';
+      setCommentStatusOverrides((prev) => ({ ...prev, [commentId]: nextStatus }));
+      try {
+        await apiClient.updateCommentStatus(commentId, nextStatus);
+      } catch {
+        setCommentStatusOverrides((prev) => ({ ...prev, [commentId]: currentStatus }));
+      }
+    },
+    [apiClient],
   );
 
   useEffect(() => {
@@ -368,6 +366,7 @@ export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
     if (!highlighted) return;
     const pin = pins.find((p) => p.commentId === highlighted.id);
     if (pin) {
+      setActivePinId(pin.commentId);
       setCurrentTimeSec(pin.pinTimeSec);
       if (pin.hfId) {
         setSelectedTarget({
@@ -403,46 +402,13 @@ export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
     label = 'Edit composition',
   ) => {
     if (effectiveLocked) return;
-    let derivedInverse = inversePatch;
-    if (!derivedInverse && patch.op === 'set-style') {
-      const compHtml = resolveCompositionHtmlFromState(
-        motionState,
-        patch.compositionId,
-        activeComposition?.compositionId,
-      );
-      const found = findClipAcrossOutline({
-        outline: compositions,
-        compositionId: patch.compositionId,
-        hfId: patch.hfId,
-      });
-      const prevStyles: Record<string, string | null> = {};
-      for (const propKey of Object.keys(patch.styles)) {
-        prevStyles[propKey] = readElementInlineStyleValue(
-          compHtml,
-          patch.hfId,
-          propKey,
-          found?.clip.clipId,
-        );
-      }
-      derivedInverse = {
-        op: 'set-style',
-        compositionId: patch.compositionId,
-        hfId: patch.hfId,
-        styles: prevStyles,
-      };
-    } else if (!derivedInverse && patch.op === 'set-text') {
-      const found = findClipAcrossOutline({
-        outline: compositions,
-        compositionId: patch.compositionId,
-        hfId: patch.hfId,
-      });
-      derivedInverse = {
-        op: 'set-text',
-        compositionId: patch.compositionId,
-        hfId: patch.hfId,
-        text: found?.clip.textContent ?? found?.clip.label ?? '',
-      };
-    }
+    const derivedInverse = deriveInverseMotionPatch({
+      patch,
+      explicitInverse: inversePatch,
+      motionState,
+      activeCompositionId: activeComposition?.compositionId,
+      compositions,
+    });
     await runGuarded(async () => {
       const mutId = generateMotionMutationId();
       trackSelfMutationId(mutId);
@@ -495,48 +461,25 @@ export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
 
   const handleImportedFile = async (file: File) => {
     if (effectiveLocked) return;
-    const detected = detectMotionImportFileKind(file.name, file.type);
-    if (detected.kind === 'unsupported') return;
-
-    await runGuarded(async () => {
-      if (detected.kind === 'captions' && detected.captionFormat) {
-        const content = await readFileAsText(file);
-        await apiClient.manageMotionMedia({
-          action: 'import_captions',
-          format: detected.captionFormat,
-          content,
-        });
-        const parsed = parseCaptionsToStudioSegments({
-          rawText: content,
-          format: detected.captionFormat,
-          width: widthVal,
-          height: heightVal,
-          durationSec: durationVal,
-        });
-        setCaptionSegments(parsed.segments);
-        setForceOpenStudio(true);
-        await refreshState();
-        return;
-      }
-
-      const outcome = await importMediaWithNativeProbe({ file, apiClient, insertToComposition: true });
-      if (outcome.probe.peaks.length > 0) {
-        setWaveformsBySrc((prev) => ({ ...prev, [outcome.assetRelPath]: outcome.probe.peaks }));
-      }
-      setForceOpenStudio(true);
-      await refreshState();
-      if (outcome.probe.requiresTierBTranscode) {
-        onNotify?.(t('motion.probeNeedsTierBToast', { name: file.name }));
-        setToolchainDialogOpen(true);
-      } else {
-        onNotify?.(
-          t('motion.probeSuccessToast', {
-            name: file.name,
-            duration: outcome.probe.durationSec.toFixed(1),
-          }),
-        );
-      }
-    });
+    await runGuarded(() =>
+      executeMotionFileImport({
+        file,
+        apiClient,
+        widthVal,
+        heightVal,
+        durationVal,
+        onCaptions: setCaptionSegments,
+        onWaveform: (rel, peaks) => setWaveformsBySrc((prev) => ({ ...prev, [rel]: peaks })),
+        onOpenStudio: () => setForceOpenStudio(true),
+        onRefresh: () => refreshState(),
+        onNeedsTierB: (name) => {
+          onNotify?.(t('motion.probeNeedsTierBToast', { name }));
+          setToolchainDialogOpen(true);
+        },
+        onSuccess: (name, dur) =>
+          onNotify?.(t('motion.probeSuccessToast', { name, duration: dur.toFixed(1) })),
+      }),
+    );
   };
 
   const handleInstallToolchain = async () => {
@@ -557,11 +500,14 @@ export function useMotionWorkbenchController(props: CustomWorkbenchProps) {
   };
 
   return {
-    apiClient, motionState, setMotionState, initialLoading, effectiveBusy, effectiveLocked,
-    errorState, setErrorState, activeCompId, setActiveCompId, compositions, activeComposition,
-    motionLocks, lanes, allClips, selectedTarget, setSelectedTarget, selectedHfId, setSelectedHfId,
-    selectedClip, pins, renderModel, widthVal, heightVal, fpsVal, durationVal, currentTimeSec,
-    setCurrentTimeSec, addNoteMode, setAddNoteMode, drawerTab, setDrawerTab, forceOpenStudio,
+    workbenchMode, setWorkbenchMode, apiClient, motionState, setMotionState, initialLoading,
+    effectiveBusy, effectiveLocked, errorState, setErrorState, activeCompId, setActiveCompId,
+    compositions, activeComposition, motionLocks, lanes, allClips, selectedTarget,
+    setSelectedTarget, selectedHfId, setSelectedHfId, selectedClip, pins, activePinId,
+    setActivePinId, composerFocusTick, focusNoteComposer, toggleCommentResolved, renderModel,
+    widthVal, heightVal, fpsVal, durationVal, currentTimeSec, setCurrentTimeSec, isPlaying,
+    setIsPlaying, playbackRate, setPlaybackRate, showCaptions, setShowCaptions, showSafeArea,
+    setShowSafeArea, addNoteMode, setAddNoteMode, drawerTab, setDrawerTab, forceOpenStudio,
     setForceOpenStudio, undoStack, captionSegments, setCaptionSegments, waveformsBySrc,
     inspectResult, setInspectResult, brandDiffPreview, setBrandDiffPreview, toolchainStatus,
     toolchainDialogOpen, setToolchainDialogOpen, toolchainInstalling, toolchainError,

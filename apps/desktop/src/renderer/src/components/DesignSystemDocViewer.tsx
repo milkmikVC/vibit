@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@iconify/react';
 import { useI18n } from '../i18n';
 import { renderMarkdownToSafeHtml } from '../lib/markdownRenderer';
-import { Button } from './ui/button';
 
 export interface ActiveDesignSystemDoc {
   id: string;
@@ -107,59 +106,57 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
   const dirty = Boolean(doc.isProjectDesignMd && editMode && draft !== doc.content);
 
   return (
-    <div className="ae-view-in absolute inset-0 z-20 flex flex-col bg-surface">
+    <div className="ae-view-in absolute inset-0 z-20 flex flex-col bg-white text-[#15171d]">
       {/* Top Action Bar */}
-      <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-5">
+      <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[#e9ebf0] bg-white px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface-elevated px-2.5 text-[12px] font-medium text-foreground transition-colors hover:bg-surface-hover"
+            className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#f3f5f9] px-2.5 text-[12px] font-medium text-[#273042] transition-colors hover:bg-[#e9edf5] hover:text-[#2864eb]"
           >
-            <Icon icon="heroicons:arrow-left" className="h-3.5 w-3.5" />
+            <Icon icon="vibit-solid:chevron-left" className="h-3.5 w-3.5" />
             <span>{t('dsViewer.canvas')}</span>
           </button>
-          <span className="text-subtle-foreground">/</span>
-          <span className="truncate text-[13px] font-semibold text-foreground">{doc.title}</span>
-          <span className="hidden rounded-md border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground sm:inline-block">
+          <span className="text-[#c0c5ce]">/</span>
+          <span className="truncate text-[13.5px] font-semibold text-[#151923]">{doc.title}</span>
+          <span className="hidden rounded-[6.5px] bg-[#eff2f7] px-2 py-0.5 font-mono text-[11px] text-[#5c6577] sm:inline-block">
             {doc.path}
           </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
           {doc.frameId && onJumpToFrame ? (
-            <Button
-              variant="default"
-              size="sm"
-              className="h-7.5 rounded-lg px-2.5 text-[12px]"
+            <button
+              type="button"
               onClick={() => onJumpToFrame(doc.frameId!)}
+              className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#eef3ff] px-2.5 text-[12px] font-medium text-[#2864eb] transition-colors hover:bg-[#e1ebff]"
             >
-              <Icon icon="heroicons:squares-2x2" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:grid" className="h-3.5 w-3.5" />
               <span>{t('dsViewer.viewOnCanvas')}</span>
-            </Button>
+            </button>
           ) : null}
 
           {doc.format === 'svg' ? (
-            <Button
-              variant="default"
-              size="sm"
-              className="h-7.5 rounded-lg px-2.5 text-[12px]"
+            <button
+              type="button"
               onClick={() => setSvgSourceMode((v) => !v)}
+              className="inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8.5px] bg-[#f3f5f9] px-2.5 text-[12px] font-medium text-[#273042] transition-colors hover:bg-[#e9edf5]"
             >
-              <Icon icon="lucide:code-2" className="h-3.5 w-3.5" />
+              <Icon icon="vibit-solid:code" className="h-3.5 w-3.5" />
               <span>{svgSourceMode ? t('dsViewer.previewSvg') : t('dsViewer.viewSource')}</span>
-            </Button>
+            </button>
           ) : null}
 
           {doc.isProjectDesignMd && locked && !doc.loading && !doc.error ? (
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/[0.08] px-2.5 py-1 text-[11.5px] font-medium text-amber-800">
-              <Icon icon="lucide:lock" className="h-3.5 w-3.5 text-amber-600" />
+            <div className="inline-flex h-[30px] items-center gap-1.5 rounded-[8.5px] bg-[#e8f0ff] px-2.5 text-[11.5px] font-medium text-[#2864eb]">
+              <Icon icon="vibit-solid:lock" className="h-3.5 w-3.5" />
               <span>{t('common.locked')}</span>
               {onUnlock ? (
                 <button
                   type="button"
                   onClick={onUnlock}
-                  className="ml-1 cursor-pointer rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-500/25"
+                  className="ml-1 cursor-pointer rounded-[5px] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[#2864eb] shadow-2xs hover:bg-[#f6f9ff]"
                 >
                   {t('common.unlock')}
                 </button>
@@ -167,12 +164,14 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
             </div>
           ) : doc.isProjectDesignMd && onSaveDesignMd && !doc.loading && !doc.error ? (
             <>
-              <div className="inline-flex items-center rounded-[8px] border border-border bg-black/[0.04] p-0.5">
+              <div className="inline-flex h-[30px] items-center gap-0.5 rounded-[8.5px] bg-[#eff2f7] p-0.5">
                 <button
                   type="button"
                   onClick={() => setEditMode(false)}
-                  className={`cursor-pointer rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium ${
-                    !editMode ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground'
+                  className={`h-[25px] cursor-pointer rounded-[6.5px] px-2.5 text-[11.5px] font-medium transition-all ${
+                    !editMode
+                      ? 'bg-white text-[#151923] shadow-[0_1px_2px_rgba(15,26,48,0.08)]'
+                      : 'text-[#687285] hover:text-[#151923]'
                   }`}
                 >
                   {t('dsViewer.preview')}
@@ -180,37 +179,44 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditMode(true)}
-                  className={`cursor-pointer rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium ${
-                    editMode ? 'bg-surface text-foreground shadow-xs' : 'text-muted-foreground'
+                  className={`h-[25px] cursor-pointer rounded-[6.5px] px-2.5 text-[11.5px] font-medium transition-all ${
+                    editMode
+                      ? 'bg-white text-[#151923] shadow-[0_1px_2px_rgba(15,26,48,0.08)]'
+                      : 'text-[#687285] hover:text-[#151923]'
                   }`}
                 >
                   {t('dsViewer.edit')}
                 </button>
               </div>
               {editMode ? (
-                <Button
-                  variant="primary"
-                  size="sm"
+                <button
+                  type="button"
                   disabled={saving || !dirty}
                   onClick={() => void handleSave()}
-                  className="h-7.5 rounded-lg bg-[#14161b] px-3 text-[12px] text-white hover:bg-[#232730]"
+                  className="inline-flex h-[30px] cursor-pointer items-center rounded-[8.5px] bg-[#2864eb] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#1f55d1] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {saving ? t('dsViewer.saving') : t('dsViewer.saveDesignMd')}
-                </Button>
+                </button>
               ) : null}
             </>
           ) : null}
 
           {doc.format !== 'binary' && !doc.loading && !doc.error ? (
-            <Button
-              variant="default"
-              size="sm"
-              className="h-7.5 rounded-lg px-2.5 text-[12px]"
+            <button
+              type="button"
               onClick={() => void handleCopy()}
+              className={`inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-[8.5px] px-2.5 text-[12px] font-medium transition-colors ${
+                copied
+                  ? 'bg-[#eef3ff] text-[#2864eb]'
+                  : 'bg-[#f3f5f9] text-[#273042] hover:bg-[#e9edf5]'
+              }`}
             >
-              <Icon icon={copied ? 'heroicons:check' : 'heroicons:clipboard'} className="h-3.5 w-3.5" />
+              <Icon
+                icon={copied ? 'vibit-solid:check' : 'vibit-solid:copy'}
+                className="h-3.5 w-3.5"
+              />
               <span>{copied ? t('common.copied') : t('common.copy')}</span>
-            </Button>
+            </button>
           ) : null}
         </div>
       </div>
@@ -229,8 +235,8 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
       ) : null}
 
       {saveSuccess ? (
-        <div className="flex items-center gap-2 border-b border-border bg-success-soft px-5 py-2 text-[12px] font-medium text-success">
-          <Icon icon="heroicons:check-circle" className="h-4 w-4" />
+        <div className="flex items-center gap-2 border-b border-[#d1fae5] bg-[#ecfdf5] px-5 py-2 text-[12px] font-medium text-[#15803d]">
+          <Icon icon="vibit-solid:success" className="h-4 w-4" />
           <span>{t('dsViewer.savedDesignMd')}</span>
         </div>
       ) : null}
@@ -238,19 +244,23 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
       {/* Content Area */}
       <div className="ae-scroll-y-centered min-h-0 flex-1">
         {doc.loading ? (
-          <div className="flex h-full items-center justify-center p-10 text-[13px] text-muted-foreground">
+          <div className="flex h-full items-center justify-center p-10 text-[13px] text-[#707784]">
             {t('dsViewer.loadingDoc')}
           </div>
         ) : doc.error ? (
-          <div className="mx-auto my-12 max-w-[460px] rounded-2xl border border-danger/30 bg-danger-soft p-5 text-center">
+          <div className="mx-auto my-12 max-w-[460px] rounded-[16px] border border-danger/30 bg-danger-soft p-5 text-center">
             <div className="text-[13.5px] font-semibold text-danger">
               {t('dsViewer.failedLoadFile')}
             </div>
-            <p className="mt-1 text-[12px] text-muted-foreground">{doc.error}</p>
+            <p className="mt-1 text-[12px] text-[#5c6577]">{doc.error}</p>
             {onRetryLoad ? (
-              <Button variant="default" size="sm" className="mt-3" onClick={onRetryLoad}>
+              <button
+                type="button"
+                onClick={onRetryLoad}
+                className="mt-3 inline-flex h-[32px] cursor-pointer items-center rounded-[8.5px] bg-[#2864eb] px-3.5 text-[12px] font-semibold text-white hover:bg-[#1f55d1]"
+              >
                 {t('common.retry')}
-              </Button>
+              </button>
             ) : null}
           </div>
         ) : doc.isProjectDesignMd && editMode && !locked ? (
@@ -259,35 +269,35 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               spellCheck={false}
-              className="h-full min-h-[480px] w-full flex-1 resize-none rounded-xl border border-border bg-surface-elevated p-4 font-mono text-[12.5px] leading-relaxed text-foreground focus:border-accent focus:outline-none"
+              className="h-full min-h-[480px] w-full flex-1 resize-none rounded-[13px] bg-[#f6f8fb] p-4 font-mono text-[12.5px] leading-relaxed text-[#151923] shadow-[inset_0_0_0_1px_#e5e8f0] focus:bg-white focus:ring-2 focus:ring-[#2864eb] focus:outline-none"
             />
           </div>
         ) : doc.format === 'markdown' && renderedMd ? (
           <div className="mx-auto max-w-[780px] px-8 py-8">
             {!doc.content.trim() ? (
-              <div className="rounded-xl border border-dashed border-border-strong bg-surface-elevated p-6 text-center text-[13px] text-muted-foreground">
+              <div className="rounded-[14px] border border-dashed border-[#c8d0dc] bg-[#f8f9fc] p-6 text-center text-[13px] text-[#707784]">
                 {t('dsViewer.emptyDoc')}
               </div>
             ) : (
               <>
                 {renderedMd.frontMatter ? (
-                  <div className="mb-6 rounded-xl border border-border bg-surface-elevated">
+                  <div className="mb-6 rounded-[13px] bg-[#f6f8fb] shadow-[inset_0_0_0_1px_#e9ebf0]">
                     <button
                       type="button"
                       onClick={() => setFrontMatterOpen((v) => !v)}
-                      className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-[12px] font-medium text-muted-foreground hover:text-foreground"
+                      className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-[12px] font-medium text-[#5c6577] hover:text-[#151923]"
                     >
                       <span className="inline-flex items-center gap-2">
-                        <Icon icon="lucide:braces" className="h-3.5 w-3.5" />
+                        <Icon icon="vibit-solid:braces" className="h-3.5 w-3.5 text-[#2864eb]" />
                         <span>{t('dsViewer.frontMatterTitle')}</span>
                       </span>
                       <Icon
-                        icon={frontMatterOpen ? 'heroicons:chevron-up' : 'heroicons:chevron-down'}
+                        icon={frontMatterOpen ? 'vibit-solid:chevron-up' : 'vibit-solid:chevron-down'}
                         className="h-3.5 w-3.5"
                       />
                     </button>
                     {frontMatterOpen ? (
-                      <pre className="max-h-[300px] overflow-auto border-t border-border p-3.5 font-mono text-[11.5px] leading-relaxed text-foreground">
+                      <pre className="max-h-[300px] overflow-auto border-t border-[#e9ebf0] p-3.5 font-mono text-[11.5px] leading-relaxed text-[#181e29]">
                         {renderedMd.frontMatter}
                       </pre>
                     ) : null}
@@ -302,19 +312,19 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
           </div>
         ) : doc.format === 'svg' && !svgSourceMode ? (
           <div className="mx-auto flex max-w-[780px] flex-col items-center gap-4 px-8 py-10">
-            <div className="flex min-h-[220px] w-full items-center justify-center rounded-2xl border border-border bg-surface-elevated p-8">
+            <div className="flex min-h-[220px] w-full items-center justify-center rounded-[15px] bg-[#f3f7ff] p-8 shadow-[inset_0_0_0_1px_rgba(40,100,235,0.12)]">
               <img
                 src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc.content)}`}
                 alt={doc.title}
                 className="max-h-[180px] max-w-[320px] object-contain"
               />
             </div>
-            <div className="font-mono text-[11.5px] text-muted-foreground">{doc.path}</div>
+            <div className="font-mono text-[11.5px] text-[#707784]">{doc.path}</div>
           </div>
         ) : doc.format === 'binary' ? (
           <div className="mx-auto flex max-w-[680px] flex-col items-center gap-3 px-8 py-12 text-center">
             {doc.mimeType?.startsWith('image/') && doc.encoding === 'base64' ? (
-              <div className="flex min-h-[200px] w-full items-center justify-center rounded-2xl border border-border bg-surface-elevated p-6">
+              <div className="flex min-h-[200px] w-full items-center justify-center rounded-[15px] bg-[#f6f8fb] p-6 shadow-[inset_0_0_0_1px_#e9ebf0]">
                 <img
                   src={`data:${doc.mimeType};base64,${doc.content}`}
                   alt={doc.title}
@@ -322,10 +332,10 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
                 />
               </div>
             ) : (
-              <div className="w-full rounded-2xl border border-border bg-surface-elevated p-8">
-                <Icon icon="heroicons:document-text" className="mx-auto h-8 w-8 text-muted-foreground" />
-                <div className="mt-2 text-[13.5px] font-semibold text-foreground">{doc.title}</div>
-                <div className="mt-1 font-mono text-[12px] text-muted-foreground">
+              <div className="w-full rounded-[15px] bg-[#f6f8fb] p-8 shadow-[inset_0_0_0_1px_#e9ebf0]">
+                <Icon icon="heroicons:document-text" className="mx-auto h-8 w-8 text-[#7c8596]" />
+                <div className="mt-2 text-[13.5px] font-semibold text-[#151923]">{doc.title}</div>
+                <div className="mt-1 font-mono text-[12px] text-[#707784]">
                   {t('dsViewer.binaryFile', {
                     mimeType: doc.mimeType ?? 'application/octet-stream',
                   })}
@@ -335,7 +345,7 @@ export const DesignSystemDocViewer: React.FC<DesignSystemDocViewerProps> = ({
           </div>
         ) : (
           <div className="mx-auto max-w-[920px] p-6">
-            <pre className="overflow-auto rounded-xl border border-border bg-surface-elevated p-4 font-mono text-[12px] leading-relaxed text-foreground">
+            <pre className="overflow-auto rounded-[13px] bg-[#f6f8fb] p-4 font-mono text-[12px] leading-relaxed text-[#181e29] shadow-[inset_0_0_0_1px_#e9ebf0]">
               <code>{doc.content}</code>
             </pre>
           </div>

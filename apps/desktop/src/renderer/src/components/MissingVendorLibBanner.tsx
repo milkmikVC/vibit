@@ -8,7 +8,6 @@ import {
 } from '@antielement/shared';
 import { useI18n } from '../i18n';
 import { cn } from '../lib/utils';
-import { Button } from './ui/button';
 
 export interface MissingVendorLibBannerProps {
   missingLibs: VendorLibStatus[];
@@ -102,7 +101,7 @@ export const MissingVendorLibBanner: React.FC<MissingVendorLibBannerProps> = ({
       aria-label={t('vendorLib.bannerAria')}
       onPointerDown={(e) => e.stopPropagation()}
       className={cn(
-        'pointer-events-auto absolute top-3.5 left-1/2 z-25 flex w-[460px] max-w-[calc(100%-28px)] -translate-x-1/2 flex-col gap-2',
+        'pointer-events-auto absolute top-3.5 left-1/2 z-30 flex w-[540px] max-w-[calc(100%-28px)] -translate-x-1/2 flex-col gap-2',
         className,
       )}
     >
@@ -131,87 +130,98 @@ export const MissingVendorLibBanner: React.FC<MissingVendorLibBannerProps> = ({
             key={lib.id}
             data-vendor-lib={lib.id}
             data-banner-state={stateKind}
-            className="ae-glass ae-toast-in flex items-start justify-between gap-3 rounded-[14px] border border-border-strong px-3.5 py-2.5 shadow-[var(--ae-shadow-float)]"
+            className="ae-toast-in flex items-center justify-between gap-3 rounded-[14px] border border-slate-900/[0.085] bg-white/95 px-3 py-2.5 text-[#151923] shadow-[0_12px_30px_-10px_rgba(15,26,48,0.15),0_2px_6px_rgba(15,23,42,0.05)] backdrop-blur-xl"
           >
-            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <div
                 className={cn(
-                  'mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg',
+                  'grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[8.5px]',
                   errorMessage
-                    ? 'bg-danger-soft text-danger'
-                    : 'bg-accent-soft text-accent',
+                    ? 'bg-red-50 text-red-600'
+                    : 'bg-[#eef3ff] text-[#2864eb]',
                 )}
               >
                 {isDownloading ? (
                   <span className="inline-grid animate-spin" aria-hidden="true">
-                    <Icon icon="heroicons:arrow-path" className="h-4 w-4" />
+                    <Icon icon="vibit-solid:refresh" className="h-4 w-4" />
                   </span>
                 ) : errorMessage ? (
-                  <Icon icon="heroicons:exclamation-triangle" className="h-4 w-4" />
+                  <Icon icon="vibit-solid:warning" className="h-4 w-4" />
                 ) : (
-                  <Icon icon="heroicons:cube" className="h-4 w-4" />
+                  <svg
+                    viewBox="0 0 20 20"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.65"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m10 2.4 6.6 3.8v7.6L10 17.6l-6.6-3.8V6.2L10 2.4Z" />
+                    <path d="M10 10v7.6M10 10l6.6-3.8M10 10 3.4 6.2" />
+                  </svg>
                 )}
               </div>
 
               <div className="min-w-0 flex-1 space-y-0.5">
                 {isDownloading ? (
                   <>
-                    <div className="text-[12.5px] font-semibold text-foreground">
+                    <div className="text-[12.5px] font-semibold text-[#151923]">
                       {t('vendorLib.downloading', { name: displayName })}
                     </div>
-                    <div className="text-[11.5px] text-muted-foreground">
+                    <div className="text-[11.2px] text-[#7c8596]">
                       {t('vendorLib.downloadingHint')}
                     </div>
                   </>
                 ) : errorMessage ? (
                   <>
-                    <div className="text-[12.5px] font-semibold text-danger">
+                    <div className="text-[12.5px] font-semibold text-red-600">
                       {t('vendorLib.errorTitle', { name: displayName })}
                     </div>
-                    <div className="break-words text-[11.5px] text-muted-foreground">
+                    <div className="break-words text-[11.2px] text-[#687285]">
                       {errorMessage}
                     </div>
                   </>
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[12.5px] font-semibold text-foreground">
+                      <span className="text-[12.5px] font-semibold text-[#151923]">
                         {t('vendorLib.title', { name: displayName, size: approxSize })}
                       </span>
-                      <span className="rounded bg-surface-elevated px-1.5 py-0.2 font-mono text-[10px] text-muted-foreground">
+                      <code className="rounded-[5px] bg-[#f2f4f8] px-1.5 py-0.2 font-mono text-[10px] font-medium text-[#6c7586]">
                         v{lib.version} · {lib.license}
-                      </span>
+                      </code>
                     </div>
-                    <div className="text-[11.5px] text-muted-foreground">{purposeText}</div>
-                    <div className="text-[11px] text-subtle-foreground">
-                      {t('vendorLib.offlineCacheHint')}
+                    <div className="truncate text-[11.2px] text-[#7c8596]">
+                      {purposeText} · {t('vendorLib.offlineCacheHint')}
                     </div>
                   </>
                 )}
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1 pt-0.5">
+            <div className="flex shrink-0 items-center gap-1">
               {errorMessage ? (
-                <Button
-                  variant="primary"
-                  size="xs"
+                <button
+                  type="button"
                   onClick={() => void handleInstall(lib.id as DownloadableVendorLibId)}
+                  className="inline-flex h-[27px] cursor-pointer items-center rounded-[7.5px] bg-[#2864eb] px-2.5 text-[11.5px] font-semibold text-white transition-colors hover:bg-[#1e54d4]"
                 >
                   {t('vendorLib.retry')}
-                </Button>
+                </button>
               ) : (
-                <Button
-                  variant="primary"
-                  size="xs"
+                <button
+                  type="button"
                   disabled={isDownloading}
                   aria-busy={isDownloading}
                   onClick={() => void handleInstall(lib.id as DownloadableVendorLibId)}
+                  className="inline-flex h-[27px] cursor-pointer items-center rounded-[7.5px] bg-[#2864eb] px-2.5 text-[11.5px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#1e54d4] disabled:cursor-default disabled:opacity-55"
                 >
                   {isDownloading
                     ? t('vendorLib.downloading', { name: displayName })
                     : t('vendorLib.downloadAndEnable')}
-                </Button>
+                </button>
               )}
 
               {!isDownloading ? (
@@ -219,9 +229,9 @@ export const MissingVendorLibBanner: React.FC<MissingVendorLibBannerProps> = ({
                   type="button"
                   onClick={() => handleDismiss(lib.id)}
                   aria-label={t('vendorLib.dismissAria', { name: displayName })}
-                  className="inline-grid h-7 w-7 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                  className="inline-grid h-[25px] w-[25px] cursor-pointer place-items-center rounded-[7px] text-[#858e9e] transition-colors hover:bg-[#f2f4f8] hover:text-[#151923]"
                 >
-                  <Icon icon="heroicons:x-mark" className="h-3.5 w-3.5" />
+                  <Icon icon="vibit-solid:close" className="h-3.5 w-3.5" />
                 </button>
               ) : null}
             </div>

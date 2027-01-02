@@ -22,7 +22,7 @@ export function PreviewRecovery({ status, onWait, onStop, onReload }: PreviewRec
         <div role="status">
           <h2 className="flex items-center gap-2 text-[15px] font-semibold">
             <Icon
-              icon={stopped ? 'lucide:square' : 'heroicons:exclamation-triangle'}
+              icon={stopped ? 'lucide:square' : 'vibit-solid:warning'}
               className="h-4.5 w-4.5 shrink-0 text-muted-foreground"
               aria-hidden="true"
             />
@@ -44,7 +44,7 @@ export function PreviewRecovery({ status, onWait, onStop, onReload }: PreviewRec
             </>
           )}
           <Button size="sm" variant="primary" onClick={onReload}>
-            <Icon icon="heroicons:arrow-path" className="h-4 w-4" aria-hidden="true" />
+            <Icon icon="vibit-solid:refresh" className="h-4 w-4" aria-hidden="true" />
             {t('canvas.reloadCanvas')}
           </Button>
         </div>

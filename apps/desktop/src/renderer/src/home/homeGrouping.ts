@@ -2,7 +2,6 @@ import type { LinkedWorkspaceEntry, ProjectManifest } from '@antielement/shared'
 import type { Translator } from '@antielement/shared/i18n';
 import type { DesktopMessages } from '../i18n';
 import {
-  EXTENDED_ARTIFACT_KINDS,
   normalizeArtifactKind,
   type ExtendedArtifactKind,
   type PolymorphicArtifactMeta,
@@ -36,8 +35,61 @@ export interface ProjectGroupSection {
 
 export const HOME_TYPE_FILTER_ORDER: readonly HomeTypeFilter[] = [
   'any',
-  ...EXTENDED_ARTIFACT_KINDS,
+  'design',
+  'design-system',
+  'icon',
+  'font',
+  'palette',
+  'logo',
+  'motion',
 ] as const;
+
+export const HOME_CREATE_KIND_ORDER: readonly ExtendedArtifactKind[] = [
+  'design',
+  'design-system',
+  'icon',
+  'font',
+  'palette',
+  'logo',
+  'motion',
+] as const;
+
+export function getHomeKindLabel(
+  kind: HomeTypeFilter,
+  locale: string,
+  t: Translator<DesktopMessages>,
+): string {
+  const isZh = locale.toLowerCase().startsWith('zh');
+  switch (kind) {
+    case 'any':
+      return isZh ? '全部资产' : 'All Assets';
+    case 'design':
+      return t('common.design');
+    case 'design-system':
+      return t('common.designSystem');
+    case 'icon':
+      return isZh ? t('common.kindIcon') : t('home.typeIcon');
+    case 'font':
+      return isZh ? t('common.kindFont') : t('home.typeFont');
+    case 'palette':
+      return t('common.kindPalette');
+    case 'logo':
+      return t('common.kindLogo');
+    case 'motion':
+      return isZh ? t('common.kindMotion') : t('home.typeMotion');
+  }
+}
+
+export function filterProjectsBySelection(
+  projects: ProjectManifest[],
+  selectedProjectId: string | null,
+): ProjectManifest[] {
+  if (!selectedProjectId || selectedProjectId === '__all__') {
+    return projects;
+  }
+  const matched = projects.filter((p) => p.id === selectedProjectId);
+  return matched.length > 0 ? matched : projects;
+}
 
 function matchesNonTypeCriteria(
   project: ProjectManifest,

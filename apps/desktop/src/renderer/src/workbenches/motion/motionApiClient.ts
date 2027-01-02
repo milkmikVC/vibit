@@ -110,6 +110,11 @@ export interface MotionApiClient {
     input: MotionRenderActionInput,
     mutationId?: string,
   ): Promise<MotionRenderActionResponse>;
+  updateCommentStatus(
+    commentId: string,
+    status: 'open' | 'resolved',
+    mutationId?: string,
+  ): Promise<void>;
   fetchPreviewJson<T = unknown>(relPath: string): Promise<T | null>;
 }
 
@@ -441,6 +446,18 @@ export function createMotionApiClient(options: MotionApiClientOptions): MotionAp
         {
           method: 'POST',
           body: JSON.stringify(input),
+        },
+        mutationId,
+      );
+    },
+
+    async updateCommentStatus(commentId, status, mutationId): Promise<void> {
+      const commentsPrefix = `/api/projects/${encodeURIComponent(options.projectId)}/artifacts/${encodeURIComponent(options.artifactId)}/comments/${encodeURIComponent(commentId)}`;
+      await requestJson<unknown>(
+        commentsPrefix,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ status }),
         },
         mutationId,
       );

@@ -1,10 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import type { ArtifactKind, ImportArtifactInput, ProjectManifest } from '@antielement/shared';
 import { useI18n } from '../i18n';
 import { sanitizeErrorForUser } from '../lib/errorSanitizer';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
 import { Switch } from './ui/switch';
 
 interface ImportDialogProps {
@@ -35,6 +33,12 @@ function basenameFromPath(rawPath: string): string {
   return parts[parts.length - 1] ?? rawPath;
 }
 
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export const ImportDialog: React.FC<ImportDialogProps> = ({
   open,
   projects,
@@ -44,6 +48,8 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
   onImport,
 }) => {
   const { locale, t } = useI18n();
+  const isZh = locale === 'zh-CN';
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedDirPath, setSelectedDirPath] = useState<string | null>(null);
   const [projectChoice, setProjectChoice] = useState<string>('');
@@ -106,11 +112,10 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
   const isZip = Boolean(selectedFile?.name.toLowerCase().endsWith('.zip'));
   const hasSelection = Boolean(selectedFile || selectedDirPath);
   const canPickFolder = Boolean(window.antielement?.pickWorkspaceDir);
+  const showSyncSnapshotCard = kind === 'motion' || isZip || Boolean(selectedDirPath);
 
   const handleFileChange = (file: File | null) => {
-    if (!file) {
-      return;
-    }
+    if (!file) return;
     setSelectedDirPath(null);
     setSelectedFile(file);
     setError(null);
@@ -126,6 +131,7 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
 
   const handlePickFolder = async () => {
     if (!window.antielement?.pickWorkspaceDir || submitting) {
+      fileInputRef.current?.click();
       return;
     }
     const picked = await window.antielement.pickWorkspaceDir();
@@ -141,6 +147,12 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
     }
     setKind('motion');
     setKindManuallySet(false);
+  };
+
+  const handleClearSelection = () => {
+    setSelectedFile(null);
+    setSelectedDirPath(null);
+    setError(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -222,185 +234,242 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
     <div
       role="dialog"
       aria-modal="true"
+      aria-label={t('import.title')}
       onClick={() => {
         if (!submitting) {
           onClose();
         }
       }}
-      className="ae-fade-in ae-no-drag fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 backdrop-blur-xs"
+      className="ae-no-drag ae-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/24 p-4 backdrop-blur-[3px]"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="ae-dialog-in w-full max-w-[448px] rounded-2xl border border-border-strong bg-surface p-5 shadow-[0_24px_64px_rgba(17,19,24,0.18)]"
+        className="ae-dialog-in max-h-[90vh] w-[min(92vw,488px)] overflow-y-auto rounded-[22px] bg-white p-6 text-[#15171d] shadow-[0_24px_64px_-16px_rgba(15,26,48,0.22),0_2px_8px_rgba(15,23,42,0.06)]"
       >
-        <div className="mb-4 flex items-start justify-between gap-2">
-          <div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-foreground">
-              {t('import.title')}
-            </h2>
-            <p className="mt-0.5 text-[12px] text-muted-foreground">
-              {t('import.subtitlePrefix')}
-              <code className="font-mono">.html</code>
-              {t('import.subtitleMiddle')}
-              <code className="font-mono">.zip</code>
-              {t('import.subtitleSuffix')}
-            </p>
-          </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label={t('import.closeAria')}>
-            <Icon icon="heroicons:x-mark" className="h-4 w-4" />
-          </Button>
+        {/* Header: 导入设计稿或动画工程 + × */}
+        <div className="flex items-center justify-between gap-3 border-b border-[#eef0f5] pb-3.5">
+          <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[#15171d]">
+            {t('import.title')}
+          </h2>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={onClose}
+            aria-label={t('import.closeAria')}
+            className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-[#f3f5f9] hover:text-[#15171d] disabled:opacity-45"
+          >
+            <Icon icon="vibit-solid:close" className="h-4 w-4" />
+          </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          <div className="space-y-2">
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border-strong bg-surface-elevated px-4 py-4 text-center transition-colors hover:border-accent">
-              <input
-                type="file"
-                accept=".html,.htm,.zip"
-                className="hidden"
-                onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
-              />
-              {selectedFile ? (
-                <div className="flex items-center gap-2 text-[12.5px] font-medium text-foreground">
-                  {isZip ? (
-                    <Icon icon="heroicons:archive-box" className="h-4 w-4 text-accent" />
-                  ) : (
-                    <Icon icon="heroicons:code-bracket-square" className="h-4 w-4 text-accent" />
-                  )}
-                  <span className="max-w-[280px] truncate">{selectedFile.name}</span>
-                </div>
-              ) : selectedDirPath ? (
-                <div className="flex items-center gap-2 text-[12.5px] font-medium text-foreground">
-                  <Icon icon="lucide:folder-open" className="h-4 w-4 text-violet-600" />
-                  <span className="max-w-[280px] truncate" title={selectedDirPath}>
-                    {basenameFromPath(selectedDirPath)}/
-                  </span>
-                </div>
-              ) : (
-                <>
-                  <Icon
-                    icon="heroicons:arrow-up-tray"
-                    className="mb-1.5 h-4 w-4 text-muted-foreground"
-                  />
-                  <span className="text-[12.5px] font-medium text-foreground">
-                    {t('import.chooseFile')}
-                  </span>
-                  <span className="mt-0.5 text-[11px] text-muted-foreground">
-                    {t('import.chooseFileHint')}
-                  </span>
-                </>
-              )}
-            </label>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".html,.htm,.zip"
+          className="hidden"
+          onChange={(e) => {
+            handleFileChange(e.target.files?.[0] ?? null);
+            e.target.value = '';
+          }}
+        />
 
-            {canPickFolder ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => void handlePickFolder()}
-                className="w-full justify-center rounded-lg text-[12px]"
+        <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-3.5">
+          {/* Selected File/Folder Card + Dashed Picker Button */}
+          <div className="space-y-2.5">
+            {hasSelection ? (
+              <div className="flex items-center justify-between gap-3 rounded-[14px] border border-[#e3e5fb] bg-[#f5f4fe] px-4 py-3.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#2864eb] text-white shadow-[0_2px_6px_rgba(40,100,235,0.24)]">
+                    <Icon
+                      icon={
+                        selectedDirPath
+                          ? 'vibit-solid:motion'
+                          : isZip
+                            ? 'vibit-solid:archive'
+                            : 'vibit-solid:code'
+                      }
+                      className="h-4.5 w-4.5"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div
+                      className="truncate text-[13.5px] font-semibold text-[#15171d]"
+                      title={selectedDirPath ?? selectedFile?.name}
+                    >
+                      {selectedDirPath
+                        ? `${basenameFromPath(selectedDirPath)}/`
+                        : selectedFile?.name}
+                    </div>
+                    <div className="mt-0.5 text-[11.5px] text-[#767f90]">
+                      {selectedDirPath
+                        ? isZh
+                          ? 'HyperFrames 动画工程'
+                          : 'HyperFrames Motion Project'
+                        : `${isZip ? 'ZIP Bundle' : 'HTML Document'}  ·  ${formatFileSize(selectedFile?.size ?? 0)}`}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleClearSelection}
+                  aria-label={t('common.clear')}
+                  className="inline-grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-[8px] text-[#707784] transition-colors hover:bg-black/[0.06] hover:text-[#15171d]"
+                >
+                  <Icon icon="vibit-solid:close" className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleFileChange(e.dataTransfer.files?.[0] ?? null);
+                }}
+                className="flex cursor-pointer flex-col items-center justify-center rounded-[14px] border border-dashed border-[#c7d5fa] bg-[#f5f7ff] px-4 py-5 text-center transition-colors hover:border-[#2864eb] hover:bg-[#eff4ff]"
               >
-                <Icon icon="lucide:folder-open" className="h-3.5 w-3.5 text-violet-600" />
-                <span>{t('import.chooseFolder')}</span>
-              </Button>
-            ) : null}
-          </div>
+                <span className="mb-2 inline-grid h-9 w-9 place-items-center rounded-[10px] bg-[#e6edfd] text-[#2864eb]">
+                  <Icon icon="vibit-solid:export" className="h-4.5 w-4.5" />
+                </span>
+                <span className="text-[13px] font-semibold text-[#15171d]">
+                  {t('import.chooseFile')}
+                </span>
+                <span className="mt-0.5 text-[11.5px] text-[#767f90]">
+                  {t('import.chooseFileHint')}
+                </span>
+              </div>
+            )}
 
-          <div className="space-y-1.5">
-            <label className="text-[11.5px] font-medium text-muted-foreground">
-              {t('import.targetProject')}
-            </label>
-            <select
-              value={projectChoice}
-              onChange={(e) => setProjectChoice(e.target.value)}
-              className="h-8 w-full rounded-md border border-border bg-surface-elevated px-2.5 text-[12.5px] text-foreground focus:border-accent focus:outline-none"
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handlePickFolder()}
+              className="flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-dashed border-[#c9cef8] bg-[#fafaff] px-3 text-[12.5px] font-medium text-[#4752d9] transition-all duration-140 hover:border-[#2864eb] hover:bg-[#f3f6ff] hover:text-[#2864eb] active:scale-[0.99] disabled:opacity-45"
             >
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.artifacts.length})
-                </option>
-              ))}
-              <option value="__new__">{t('import.createNewProjectOption')}</option>
-            </select>
-            {projectChoice === '__new__' || projects.length === 0 ? (
-              <Input
-                value={newProjectName}
-                onChange={(e) => setNewProjectName(e.target.value)}
-                placeholder={t('import.newProjectPlaceholder')}
-                className="mt-1.5"
+              <Icon icon="vibit-solid:folder" className="h-4 w-4 shrink-0" />
+              <span>
+                {canPickFolder
+                  ? isZh
+                    ? '选择 HyperFrames / 动画工程目录…'
+                    : 'Choose HyperFrames / Motion directory…'
+                  : isZh
+                    ? '选择文件或 HyperFrames 目录…'
+                    : 'Choose file or HyperFrames directory…'}
+              </span>
+            </button>
+          </div>
+
+          {/* 2-Column Aligned Form Rows: 资产类型 / 名称 / 目标项目 */}
+          <div className="space-y-3 pt-1">
+            <div className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-3">
+              <span className="text-[13px] text-[#5c6577]">
+                {isZh ? '资产类型' : 'Asset Type'}
+              </span>
+              <div className="inline-flex h-[32px] justify-self-start items-center rounded-[9px] bg-[#eff1f6] p-[3px]">
+                {(
+                  [
+                    { id: 'design', label: t('common.design') },
+                    { id: 'design-system', label: t('common.designSystem') },
+                    { id: 'motion', label: t('common.kindMotion') },
+                  ] as const
+                ).map((item) => {
+                  const active = kind === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setKind(item.id);
+                        setKindManuallySet(true);
+                      }}
+                      className={`h-[26px] cursor-pointer rounded-[7px] px-3 text-[12px] transition-all duration-140 ${
+                        active
+                          ? 'bg-white font-semibold text-[#151923] shadow-[0_1px_3px_rgba(20,28,45,0.09)]'
+                          : 'font-medium text-[#6c7586] hover:text-[#151923]'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <label className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-3">
+              <span className="text-[13px] text-[#5c6577]">{isZh ? '名称' : 'Name'}</span>
+              <input
+                value={titleOverride}
+                onChange={(e) => setTitleOverride(e.target.value)}
+                placeholder={isZh ? '输入资产名称' : t('import.artifactTitlePlaceholder')}
+                className="h-9 w-full rounded-[10px] bg-[#f3f5f9] px-3 text-[13px] text-[#15171d] transition-all placeholder:text-[#8e96a6] focus:bg-white focus:ring-[1.5px] focus:ring-[#2864eb] focus:outline-none"
               />
-            ) : null}
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-[11.5px] font-medium text-muted-foreground">
-              {t('import.artifactTitle')}
             </label>
-            <Input
-              value={titleOverride}
-              onChange={(e) => setTitleOverride(e.target.value)}
-              placeholder={t('import.artifactTitlePlaceholder')}
-            />
-          </div>
 
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[12px] font-medium text-muted-foreground">
-              {t('import.artifactType')}
-            </span>
-            <div className="flex items-center gap-0.5 rounded-[9px] border border-border bg-black/[0.045] p-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setKind('design');
-                  setKindManuallySet(true);
-                }}
-                className={`cursor-pointer rounded-[7px] px-2.5 py-1 text-[11.5px] font-medium ${
-                  kind === 'design'
-                    ? 'bg-surface text-foreground shadow-xs'
-                    : 'text-muted-foreground'
-                }`}
+            <div className="grid grid-cols-[76px_minmax(0,1fr)] items-start gap-3">
+              <label
+                htmlFor="ae-import-project-select"
+                className="pt-2 text-[13px] text-[#5c6577]"
               >
-                {t('common.design')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setKind('design-system');
-                  setKindManuallySet(true);
-                }}
-                className={`cursor-pointer rounded-[7px] px-2.5 py-1 text-[11.5px] font-medium ${
-                  kind === 'design-system'
-                    ? 'bg-surface text-ds-fg shadow-xs'
-                    : 'text-muted-foreground'
-                }`}
-              >
-                {t('common.designSystem')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setKind('motion');
-                  setKindManuallySet(true);
-                }}
-                className={`cursor-pointer rounded-[7px] px-2.5 py-1 text-[11.5px] font-medium ${
-                  kind === 'motion'
-                    ? 'bg-surface text-violet-700 shadow-xs'
-                    : 'text-muted-foreground'
-                }`}
-              >
-                {t('common.kindMotion')}
-              </button>
+                {t('import.targetProject')}
+              </label>
+              <div className="space-y-2">
+                <div className="relative flex h-9 w-full items-center rounded-[10px] bg-[#f3f5f9] px-3 transition-all focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb]">
+                  <Icon
+                    icon="vibit-solid:folder"
+                    className="mr-2 h-4 w-4 shrink-0 text-[#4b5568]"
+                  />
+                  <select
+                    id="ae-import-project-select"
+                    value={projectChoice}
+                    onChange={(e) => setProjectChoice(e.target.value)}
+                    className="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent pr-5 text-[13px] font-medium text-[#15171d] outline-none"
+                  >
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                    <option value="__new__">{t('import.createNewProjectOption')}</option>
+                  </select>
+                  <Icon
+                    icon="vibit-solid:chevron-down"
+                    className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#7a8292]"
+                  />
+                </div>
+
+                {projectChoice === '__new__' || projects.length === 0 ? (
+                  <input
+                    value={newProjectName}
+                    onChange={(e) => setNewProjectName(e.target.value)}
+                    placeholder={t('import.newProjectPlaceholder')}
+                    className="h-9 w-full rounded-[10px] bg-[#f3f5f9] px-3 text-[13px] text-[#15171d] transition-all placeholder:text-[#8e96a6] focus:bg-white focus:ring-[1.5px] focus:ring-[#2864eb] focus:outline-none"
+                  />
+                ) : null}
+              </div>
             </div>
           </div>
 
-          {isZip || selectedDirPath ? (
-            <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-elevated px-3 py-2">
-              <div>
-                <div className="text-[12px] font-medium text-foreground">
-                  {t('import.syncDsTitle')}
+          {/* Sync Brand & Design System Snapshot Switch Card */}
+          {showSyncSnapshotCard ? (
+            <div className="flex items-center justify-between gap-3 rounded-[13px] bg-[#f6f8fb] px-4 py-3">
+              <div className="min-w-0">
+                <div className="text-[13px] font-semibold text-[#15171d]">
+                  {isZh ? '同步品牌与设计系统快照' : t('import.syncDsTitle')}
                 </div>
-                <div className="text-[11px] text-muted-foreground">
-                  {t('import.syncDsDesc')}
+                <div className="mt-0.5 text-[11.5px] text-[#7a8292]">
+                  {isZh
+                    ? '离线物化至 assets/brand/ 保证历史渲染可复现'
+                    : t('import.syncDsDesc')}
                 </div>
               </div>
               <Switch checked={syncDesignSystem} onCheckedChange={setSyncDesignSystem} />
@@ -408,23 +477,28 @@ export const ImportDialog: React.FC<ImportDialogProps> = ({
           ) : null}
 
           {error ? (
-            <div className="rounded-lg border border-danger/40 bg-danger-soft px-3 py-2 text-[12px] text-danger">
+            <div className="rounded-[10px] border border-danger/30 bg-danger-soft px-3 py-2 text-[12px] text-danger">
               {error}
             </div>
           ) : null}
 
-          <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" onClick={onClose}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={submitting || !hasSelection}
-              className="bg-[#14161b] text-white hover:bg-[#232730]"
+          {/* Footer: [取消] + [导入] */}
+          <div className="mt-5 flex items-center justify-end gap-2.5 border-t border-[#eef0f5] pt-4">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={onClose}
+              className="h-9 cursor-pointer rounded-[10px] bg-[#f3f5f9] px-4 text-[13px] font-medium text-[#2b3342] transition-all duration-140 hover:bg-[#e9edf4] active:scale-[0.98] disabled:opacity-45"
             >
-              {submitting ? t('import.importing') : t('import.submit')}
-            </Button>
+              {t('common.cancel')}
+            </button>
+            <button
+              type="submit"
+              disabled={submitting || !hasSelection}
+              className="h-9 cursor-pointer rounded-[10px] bg-[#15171c] px-4.5 text-[13px] font-medium text-white transition-all duration-140 hover:bg-[#2a2e38] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-38"
+            >
+              {submitting ? t('import.importing') : isZh ? '导入' : 'Import'}
+            </button>
           </div>
         </form>
       </div>
