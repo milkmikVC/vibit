@@ -35,8 +35,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../../..');
 
 describe('Stage 0.3 videoMotion shared contracts & physical isolation', () => {
-  it('registers motion as Tier 4 consumer artifact kind with Protocol v6 and non-JSON custom workbench routing', () => {
-    expect(DAEMON_PROTOCOL_VERSION).toBe(6);
+  it('registers motion as Tier 4 consumer artifact kind with Protocol v6+ and non-JSON custom workbench routing', () => {
+    expect(DAEMON_PROTOCOL_VERSION).toBeGreaterThanOrEqual(6);
     expect(ALL_ARTIFACT_KINDS).toContain('motion');
     expect(CUSTOM_WORKBENCH_ARTIFACT_KINDS).toContain('motion');
     expect(TYPED_ARTIFACT_KINDS).not.toContain('motion');

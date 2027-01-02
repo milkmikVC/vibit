@@ -1,3 +1,4 @@
+import { updateIconAnimations } from './iconAnimationOps.js';
 import { isIconLocked } from '@antielement/shared';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -447,6 +448,17 @@ export async function handleIconArtifactOp(
         return { revision: payload.revision, imported, summary, payload };
       }
 
+      case 'update-animations': {
+        iconCheck(Number.isSafeInteger(body.expectedRevision), 'expectedRevision is required to change icon animations.');
+        assertExpectedIconRevision(payload, body.expectedRevision);
+        const locks = await readExtendedArtifactLocks(projectId, artifactId, homeDir);
+        const changed = updateIconAnimations(payload, body.animationChanges, locks.items);
+        payload.revision += 1;
+        const summary = buildIconArtifactSummary(payload);
+        await saveDomainPayloadAndMeta(manifestCtx, payload, summary, homeDir);
+        return { revision: payload.revision, changed, summary };
+      }
+
       case 'sync-canvas': {
         iconCheck(typeof body.targetHtml === 'string', 'targetHtml (string) is required.');
         const alias = typeof body.alias === 'string' ? body.alias.trim().replace(/^@/, '') : '';
@@ -479,6 +491,7 @@ export async function handleIconArtifactOp(
               payload,
               filterSet,
               explicitSlotAlias,
+              el.attrs['data-ae-motion']?.trim(),
             );
             if (rendered !== null && filterSet) {
               const rawTarget = attrVal.startsWith('@')

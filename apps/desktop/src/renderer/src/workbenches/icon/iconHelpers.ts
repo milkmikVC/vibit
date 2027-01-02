@@ -1,7 +1,8 @@
-import { buildIconArtifactSummary, ICON_STYLES } from '@antielement/shared';
+import { buildIconArtifactSummary, currentIconAnimations, ICON_STYLES, type IconAnimation, type IconMotionSource } from '@antielement/shared';
 import {
   isRecord,
   sanitizeSvgMarkup,
+  triggerBrowserDownload,
   type ArtifactSummary,
 } from '../sharedWorkbenchTypes';
 
@@ -33,6 +34,7 @@ export interface NormalizedIconEntry {
   currentVersionId: string | null;
   previousVersionId: string | null;
   currentSvg: string;
+  animations: IconAnimation[];
   isRasterDataUri: boolean;
   weight?: number;
   history: NormalizedIconVersion[];
@@ -167,6 +169,7 @@ export function normalizeIconPayload(
         currentVersionId: syntheticId,
         previousVersionId: null,
         currentSvg: graphic.svg,
+        animations: [],
         isRasterDataUri: graphic.isRasterDataUri,
         history: [ver],
       });
@@ -256,6 +259,12 @@ export function normalizeIconPayload(
       currentVersionId,
       previousVersionId,
       currentSvg: resolvedSvg,
+      animations: !resolvedIsRaster && /^<svg\b[^>]*>[\s\S]*<\/svg\s*>$/i.test(resolvedSvg)
+        ? currentIconAnimations({
+            current: currentVersionId,
+            animationsByVersion: entryRaw.animationsByVersion as IconMotionSource['animationsByVersion'],
+          })
+        : [],
       isRasterDataUri: resolvedIsRaster,
       ...(resolvedWeight !== undefined ? { weight: resolvedWeight } : {}),
       history,
@@ -437,4 +446,26 @@ export function buildIconStarterPrompt(
     'Use icon_artifact_op in this same project and artifact for prepare, compile, and select. Keep the jobId from prepare.',
     'Start with 12 core product icons (e.g. custom:compass, custom:sparkles-badge, custom:layers-stack, custom:shield-check, custom:sliders-tune, custom:bell-alert) with consistent optical weight, corner radius, and 24x24 keyline balance, then open the artifact for candidate review.',
   ].join('\n');
+}
+
+export function formatIconFileSlug(iconName: string): string {
+  return (
+    iconName
+      .replace(/^custom:/i, '')
+      .replace(/[^a-zA-Z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'icon'
+  );
+}
+
+export function downloadIconSvgFile(
+  svg: string,
+  iconName: string,
+  primaryColor = '#15171d',
+  accentColor = '#2864eb',
+): void {
+  if (!svg) return;
+  const resolved = svg
+    .replace(/currentColor/g, primaryColor)
+    .replace(/var\(--icon-accent(?:,\s*[^)]+)?\)/g, accentColor);
+  triggerBrowserDownload(`${formatIconFileSlug(iconName)}.svg`, resolved, 'image/svg+xml;charset=utf-8');
 }

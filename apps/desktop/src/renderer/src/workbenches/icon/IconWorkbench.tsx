@@ -29,6 +29,7 @@ import {
   getIconSurfaceClass,
   IconPreviewGraphic,
 } from './CandidateReviewStage';
+import { IconTileButton } from './IconMotionPreview';
 import { IconInspectorDrawer } from './IconInspectorDrawer';
 import { IconStudioToolbar } from './IconStudioToolbar';
 
@@ -55,7 +56,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
   );
 
   const [search, setSearch] = useState('');
-  const [styleFilter, setStyleFilter] = useState<IconStyleKind | 'all'>('all');
+  const [styleFilter, setStyleFilter] = useState<IconStyleKind | 'all' | 'animated'>('all');
   const [previewSize, setPreviewSize] = useState<IconPreviewSize>(32);
   const [primaryColor, setPrimaryColor] = useState('#111318');
   const [accentColor, setAccentColor] = useState('#c86446');
@@ -75,14 +76,21 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
   useEffect(() => {
     const highlighted = findHighlightedComment(detail.comments, highlightedCommentId);
     if (highlighted?.anchor.itemKey && iconsByName.has(highlighted.anchor.itemKey)) {
+      setStyleFilter('all');
+      setSearch('');
       setSelectedIconName(highlighted.anchor.itemKey);
     }
   }, [detail.comments, highlightedCommentId, iconsByName]);
 
+  const animatedCount = useMemo(() => payload.icons.filter(item => item.animations.length).length, [payload.icons]);
+  useEffect(() => {
+    if (!animatedCount && styleFilter === 'animated') setStyleFilter('all');
+  }, [animatedCount, styleFilter]);
+
   const filteredIcons = useMemo(() => {
     const query = search.trim().toLowerCase();
     return payload.icons.filter((item) => {
-      if (styleFilter !== 'all' && item.style !== styleFilter) {
+      if (styleFilter === 'animated' ? !item.animations.length : styleFilter !== 'all' && item.style !== styleFilter) {
         return false;
       }
       if (query && !item.name.toLowerCase().includes(query)) {
@@ -93,11 +101,8 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
   }, [payload.icons, search, styleFilter]);
 
   const activeIcon = useMemo(() => {
-    if (selectedIconName && iconsByName.has(selectedIconName)) {
-      return iconsByName.get(selectedIconName) ?? null;
-    }
-    return filteredIcons[0] ?? payload.icons[0] ?? null;
-  }, [selectedIconName, iconsByName, filteredIcons, payload.icons]);
+    return filteredIcons.find(item => item.name === selectedIconName) ?? filteredIcons[0] ?? null;
+  }, [selectedIconName, filteredIcons]);
 
   const [previews, setPreviews] = useState<Map<string, NormalizedIconVersion>>(new Map());
   useEffect(() => {
@@ -214,7 +219,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
       project.name,
       project.id,
       detail.meta.id,
-      styleFilter === 'all' ? payload.style : styleFilter,
+      styleFilter === 'all' || styleFilter === 'animated' ? payload.style : styleFilter,
     );
     const ok = await copyTextToClipboard(prompt);
     if (ok) {
@@ -310,6 +315,7 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
       <IconStudioToolbar
         search={search}
         styleFilter={styleFilter}
+        animatedCount={animatedCount}
         revision={payload.revision}
         previewSize={previewSize}
         primaryColor={primaryColor}
@@ -392,8 +398,11 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
                 const openComments = countOpenItemComments(detail.comments, 'icon', item.name);
 
                 return (
-                  <button
-                    key={item.name}
+                  <IconTileButton
+                    item={item}
+                    key={item.name + ':' + item.currentVersionId}
+                    data-icon-name={item.name}
+                    aria-pressed={isSelected}
                     type="button"
                     onClick={() => setSelectedIconName(item.name)}
                     className={`group relative flex cursor-pointer flex-col items-center rounded-xl border p-3 text-center transition-all ${
@@ -402,39 +411,43 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
                         : 'border-border bg-surface hover:border-border-strong'
                     }`}
                   >
-                    <div className="absolute top-2 right-2 flex items-center gap-1">
-                      {isItemLocked ? (
-                        <span className="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full bg-surface-elevated text-accent">
-                          <Icon icon="lucide:lock" className="h-2.5 w-2.5" />
-                        </span>
-                      ) : null}
-                      {openComments > 0 ? (
-                        <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent px-1 font-mono text-[10px] font-bold text-white">
-                          {openComments}
-                        </span>
-                      ) : null}
-                    </div>
+                    {svg => (
+                      <>
+                        <div className="absolute top-2 right-2 flex items-center gap-1">
+                          {isItemLocked ? (
+                            <span className="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full bg-surface-elevated text-accent">
+                              <Icon icon="lucide:lock" className="h-2.5 w-2.5" />
+                            </span>
+                          ) : null}
+                          {openComments > 0 ? (
+                            <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent px-1 font-mono text-[10px] font-bold text-white">
+                              {openComments}
+                            </span>
+                          ) : null}
+                        </div>
 
-                    <div
-                      className={`flex min-h-[76px] w-full items-center justify-center rounded-lg border p-3 ${surfaceClass}`}
-                    >
-                      <IconPreviewGraphic
-                        svg={item.currentSvg}
-                        isRasterDataUri={item.isRasterDataUri}
-                        size={previewSize}
-                        primaryColor={effectivePrimaryColor}
-                        accentColor={accentColor}
-                        showKeylineGrid={showKeylineGrid}
-                      />
-                    </div>
+                        <div
+                          className={`flex min-h-[76px] w-full items-center justify-center rounded-lg border p-3 ${surfaceClass}`}
+                        >
+                          <IconPreviewGraphic
+                            svg={svg}
+                            isRasterDataUri={item.isRasterDataUri}
+                            size={previewSize}
+                            primaryColor={effectivePrimaryColor}
+                            accentColor={accentColor}
+                            showKeylineGrid={showKeylineGrid}
+                          />
+                        </div>
 
-                    <span className="mt-2 w-full truncate font-mono text-[11.5px] font-medium text-foreground">
-                      {item.name}
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                      {item.style}
-                    </span>
-                  </button>
+                        <span className="mt-2 w-full truncate font-mono text-[11.5px] font-medium text-foreground">
+                          {item.name}
+                        </span>
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                          {item.style}
+                        </span>
+                      </>
+                    )}
+                  </IconTileButton>
                 );
               })}
             </div>
@@ -444,6 +457,11 @@ export const IconWorkbench: React.FC<CustomWorkbenchProps> = ({
         {activeIcon ? (
           <IconInspectorDrawer
             icon={{ ...activeIcon, history: activeIcon.history.map(v => previews.get(v.versionId) ?? v) }}
+            motionPrompt={activeIcon.currentVersionId ? [
+              `Use /custom-icons for projectId="${project.id}", artifactId="${detail.meta.id}", icon "${activeIcon.name}".`,
+              'Design and name distinct entrance and interaction animations for this icon. Keep the original SVG and existing clips.',
+              'Use icon_artifact_op list first, then update-animations with the current expectedRevision. Open the icon set for review.',
+            ].join(' ') : undefined}
             isItemLocked={isIconLocked(activeIcon.name, lockedItems)}
             locked={locked}
             busy={effectiveBusy}

@@ -1843,6 +1843,20 @@ describe('studio MCP server end-to-end', () => {
       },
     });
     expect(iconImp.isError).toBeFalsy();
+    const clip = {
+      id: 'spark', label: 'Spark', trigger: 'click', durationMs: 350,
+      layers: [{ origin: [12, 12], frames: [{ at: 0 }, { at: 0.4, scale: 1.15 }, { at: 1 }] }],
+    };
+    const animate = await client.callTool({
+      name: 'icon_artifact_op',
+      arguments: {
+        projectId: 'mcp-domain-ops', artifactId: 'nav-icons', op: 'update-animations',
+        expectedRevision: 1, animationChanges: [{ name: 'custom:bolt', animations: [clip] }],
+      },
+    });
+    expect(animate.structuredContent).toMatchObject({
+      revision: 2, changed: [{ name: 'custom:bolt', animationIds: ['spark'] }],
+    });
     const history = await client.callTool({
       name: 'icon_artifact_op',
       arguments: { projectId: 'mcp-domain-ops', artifactId: 'nav-icons', op: 'history', name: 'custom:bolt' },
@@ -1883,7 +1897,7 @@ describe('studio MCP server end-to-end', () => {
         projectId: 'mcp-domain-ops',
         artifactId: 'dashboard',
         title: 'Dashboard',
-        html: '<!doctype html><html><body><div data-frame-id="main"><span data-ae-logo="@brand/mark"></span><span data-ae-icon="@nav/custom:bolt"></span></div></body></html>',
+        html: '<!doctype html><html><body><div data-frame-id="main"><span data-ae-logo="@brand/mark"></span><span data-ae-icon="@nav/custom:bolt" data-ae-motion="spark"></span></div></body></html>',
       },
     });
     await client.callTool({
@@ -1918,6 +1932,11 @@ describe('studio MCP server end-to-end', () => {
       },
     });
     expect(syncIcons.isError).toBeFalsy();
+    const withMotion = await client.callTool({
+      name: 'get_artifact',
+      arguments: { projectId: 'mcp-domain-ops', artifactId: 'dashboard' },
+    });
+    expect(withMotion.structuredContent?.html).toContain('hit.click');
 
     const syncLogo = await client.callTool({
       name: 'logo_artifact_op',

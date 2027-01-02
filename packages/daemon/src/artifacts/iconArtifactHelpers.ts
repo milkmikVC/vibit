@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { zipSync, strToU8 } from 'fflate';
 import {
+  animatedIconSvg, currentIconAnimations,
   buildIconArtifactSummary, createDefaultIconPayload as initialIcon, getArtifactDir, getProjectDir,
   ICON_STYLES, isIconLocked,
 } from '@antielement/shared';
@@ -135,6 +136,7 @@ export function matchCanvasIconSlot(
   payload: IconArtifactPayload,
   filterSet: Set<string> | null,
   explicitSlotAlias?: string,
+  animationIds?: string,
 ): string | null {
   let targetRaw: string;
   let isExplicitAliasMatch = false;
@@ -189,6 +191,18 @@ export function matchCanvasIconSlot(
     return null;
   }
 
+  if (animationIds) {
+    const entry = payload.icons[resolvedKey];
+    const available = entry ? currentIconAnimations(entry) : [];
+    const ids = animationIds.split(/\s+/);
+    iconCheck(ids.length <= 3, 'Bind at most one animation per trigger.');
+    const clips = ids.map(id => {
+      const clip = available.find(c => c.id === id);
+      iconCheck(clip, 'No animation "' + id + '" on current ' + resolvedKey + '.');
+      return clip;
+    });
+    return inlineIcon(animatedIconSvg(approvedContent, clips, randomUUID()));
+  }
   return inlineIcon(approvedContent);
 }
 
@@ -340,6 +354,7 @@ export async function exportIconArtifactZip(
 
   const files: Record<string, Uint8Array> = {};
   const index: Record<string, string> = {};
+  const animations: Record<string, { id: string; label: string; trigger: string; durationMs: number; file: string }[]> = {};
   for (const name of new Set(requestedNames)) {
     const entry = payload.icons[name];
     const currentId = entry?.current;
@@ -362,7 +377,16 @@ export async function exportIconArtifactZip(
       ? new Uint8Array(Buffer.from(content.split(',')[1]!, 'base64'))
       : strToU8(content);
     index[name] = fileName;
+    if (!isPng && entry) {
+      for (const clip of currentIconAnimations(entry)) {
+        const file = 'animations/' + name.replace(':', '-') + '/' + clip.id + '.svg';
+        files[file] = strToU8(animatedIconSvg(content, clip, randomUUID(), 'export'));
+        const { id, label, trigger, durationMs } = clip;
+        (animations[name] ??= []).push({ id, label, trigger, durationMs, file });
+      }
+    }
   }
+  if (Object.keys(animations).length) files['animations.json'] = strToU8(JSON.stringify(animations, null, 2));
   files['icons.json'] = strToU8(JSON.stringify(index, null, 2) + '\n');
   for (const [licName, text] of Object.entries(notices)) {
     files[`licenses/${licName}`] = strToU8(text);

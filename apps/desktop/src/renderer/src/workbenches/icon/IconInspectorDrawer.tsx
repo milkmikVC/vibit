@@ -10,14 +10,15 @@ import {
 } from '../sharedWorkbenchTypes';
 import { useWorkbenchText } from '../workbenchMessages';
 import {
-  CANDIDATE_COMPARE_SIZES,
   type IconSurfaceMode,
   type NormalizedIconEntry,
 } from './iconHelpers';
-import { getIconSurfaceClass, IconPreviewGraphic } from './CandidateReviewStage';
+import { IconMotionPreview } from './IconMotionPreview';
+import { IconPreviewGraphic } from './CandidateReviewStage';
 
 interface IconInspectorDrawerProps {
   icon: NormalizedIconEntry;
+  motionPrompt?: string;
   isItemLocked: boolean;
   locked: boolean;
   busy: boolean;
@@ -36,6 +37,7 @@ interface IconInspectorDrawerProps {
 
 export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
   icon,
+  motionPrompt,
   isItemLocked,
   locked,
   busy,
@@ -57,7 +59,6 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
   const [showRawSvg, setShowRawSvg] = useState(false);
 
   const itemComments = getItemComments(comments, 'icon', icon.name);
-  const surfaceClass = getIconSurfaceClass(surfaceMode);
   const effectiveColor =
     surfaceMode === 'dark' && primaryColor.toLowerCase() === '#111318'
       ? '#f3f5f8'
@@ -124,30 +125,16 @@ export const IconInspectorDrawer: React.FC<IconInspectorDrawerProps> = ({
       </div>
 
       <div className="ae-scroll-y min-h-0 flex-1 space-y-4 p-4">
-        <div className={`flex flex-col items-center rounded-2xl border p-5 ${surfaceClass}`}>
-          <IconPreviewGraphic
-            svg={icon.currentSvg}
-            isRasterDataUri={icon.isRasterDataUri}
-            size={96}
-            primaryColor={effectiveColor}
-            accentColor={accentColor}
-            showKeylineGrid={showKeylineGrid}
-          />
-          <div className="mt-4 flex w-full items-end justify-around border-t border-current/10 pt-3">
-            {CANDIDATE_COMPARE_SIZES.map((px) => (
-              <div key={px} className="flex flex-col items-center gap-1">
-                <IconPreviewGraphic
-                  svg={icon.currentSvg}
-                  isRasterDataUri={icon.isRasterDataUri}
-                  size={px}
-                  primaryColor={effectiveColor}
-                  accentColor={accentColor}
-                />
-                <span className="font-mono text-[10px] opacity-60">{px}px</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <IconMotionPreview
+          key={icon.name + ':' + icon.currentVersionId}
+          icon={icon}
+          primaryColor={effectiveColor}
+          accentColor={accentColor}
+          surfaceMode={surfaceMode}
+          showKeylineGrid={showKeylineGrid}
+          prompt={locked || isItemLocked || icon.isRasterDataUri ? undefined : motionPrompt}
+          onNotify={onNotify}
+        />
 
         <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
           <span className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 font-medium uppercase text-foreground">

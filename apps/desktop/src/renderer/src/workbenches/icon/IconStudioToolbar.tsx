@@ -79,7 +79,8 @@ const ColorPickerPopover: React.FC<{
 
 interface IconStudioToolbarProps {
   search: string;
-  styleFilter: IconStyleKind | 'all';
+  styleFilter: IconStyleKind | 'all' | 'animated';
+  animatedCount: number;
   revision: number;
   previewSize: IconPreviewSize;
   primaryColor: string;
@@ -90,7 +91,7 @@ interface IconStudioToolbarProps {
   locked: boolean;
   busy: boolean;
   onChangeSearch: (next: string) => void;
-  onChangeStyleFilter: (next: IconStyleKind | 'all') => void;
+  onChangeStyleFilter: (next: IconStyleKind | 'all' | 'animated') => void;
   onChangePreviewSize: (next: IconPreviewSize) => void;
   onChangePrimaryColor: (next: string) => void;
   onChangeAccentColor: (next: string) => void;
@@ -103,6 +104,7 @@ interface IconStudioToolbarProps {
 export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
   search,
   styleFilter,
+  animatedCount,
   revision,
   previewSize,
   primaryColor,
@@ -152,6 +154,13 @@ export const IconStudioToolbar: React.FC<IconStudioToolbarProps> = ({
           >
             {wt('wb.icon.allStyles')}
           </button>
+          {animatedCount > 0 && (
+            <button type="button" onClick={() => onChangeStyleFilter('animated')}
+              aria-pressed={styleFilter === 'animated'}
+              className="cursor-pointer rounded-md px-2 py-1 font-medium text-muted-foreground hover:text-foreground aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-2xs">
+              {wt('wb.icon.animated')} {animatedCount}
+            </button>
+          )}
           {ICON_STYLES.map((st) => (
             <button
               key={st}

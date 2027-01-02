@@ -1,7 +1,7 @@
 # Motion 视频产物契约与原生 HyperFrames 集成架构
 
 > Status: Current
-> Last reviewed: 2026-12-30
+> Last reviewed: 2026-12-31
 > Applies to: `~/.vibit` home migration, `kind: "motion"` directory & sidecar contract, signed `/preview-s/:token/` Opaque Sealed Preview `MessagePort` protocol, Level A/B/C editability & root-stage sub-composition picking, mandatory Agent `expectedRevision` (`409 REVISION_REQUIRED`), streaming binary `POST .../media/upload`, managed `compositions/vibit-captions.html` captions, Lanczos FFmpeg rescaling & `ffprobe` truth gate, spatiotemporal comments, streaming ZIP archive, externalized `Resources/motion-engine` packaging, pinned Tier B upstream manifest, and license boundaries.
 
 本文档记录已落地并通过全链路验收的 **Motion 视频创作线（`kind: "motion"` · 原生集成 `@hyperframes/*@0.10.81`）** 协议契约、存储结构、打包机制与合规边界（参见 [ADR-0008](../adr/0008-native-hyperframes-motion-workbench.md)）。
@@ -16,7 +16,7 @@ Motion 视频工作台与普通 HTML 设计画布（`kind: "design"` / `"design-
 
 | 层次 | 物理路径 / 前缀 | 职责说明 |
 | --- | --- | --- |
-| **共享契约** | `packages/shared/src/videoMotionTypes.ts` | `MotionVibitMeta`、`MotionCompositionOutline`、3 档可编辑性、时空批注三态、多层锁、渲染任务与工具链状态类型（`DAEMON_PROTOCOL_VERSION = 6`） |
+| **共享契约** | `packages/shared/src/videoMotionTypes.ts` | `MotionVibitMeta`、`MotionCompositionOutline`、3 档可编辑性、时空批注三态、多层锁、渲染任务与工具链状态类型（视频自 Protocol v6 起可用，当前版本见 [Daemon 协议](artifact-and-protocol.md)） |
 | **渲染与媒体引擎** | `packages/motion-engine/` | `ManagedToolchainManager`、独立 `motionWorkerEntry.js` Producer 子进程、`@hyperframes/lint` + 无头 `visualSweep`、FFmpeg 探测/波形/转码与 `libvpx-vp9` Alpha 像素校验 |
 | **Daemon 领域服务** | `packages/daemon/src/videoMotion/` | `VideoMotionService`、Acorn AST 共享 Tween 拆分、`MotionStreamArchiveService`、`RenderQueueManager`、`206 Range` 预览流与外部 HyperFrames 目录/ZIP 导入器 |
 | **HTTP 路由空间** | `/api/video-motion/*`<br/>`/api/projects/:pid/artifacts/:aid/video-motion/*` | 运行时脚本托管、工具链诊断/安装、合成大纲与补丁、多层锁、媒体/字幕/品牌同步/交付封存、独立渲染队列与 `206` 媒体流 |

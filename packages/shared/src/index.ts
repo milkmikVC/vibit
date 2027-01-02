@@ -20,3 +20,5 @@ export * from './artifactSummaries.js';
 export * from './artifactDefaults.js';
 export * from './tweaksState.js';
 export * from './motionBridge.js';
+export * from './iconAnimations.js';
+export * from './animatedIconSvg.js';
