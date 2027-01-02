@@ -1,4 +1,4 @@
-import { ICON_STYLES } from '@antielement/shared';
+import { ICON_ANIMATION_TRIGGERS, ICON_STYLES } from '@antielement/shared';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -52,6 +52,29 @@ function buildDomainOpBody(
   return merged;
 }
 
+const animationChanges = z.array(z.object({
+  name: z.string(),
+  removeIds: z.array(z.string()).optional(),
+  animations: z.array(z.object({
+    id: z.string(),
+    label: z.string(),
+    trigger: z.enum(ICON_ANIMATION_TRIGGERS),
+    durationMs: z.number().int(),
+    layers: z.array(z.object({
+      path: z.string().optional().describe('SVG d only. Omit to animate the approved icon as one layer.'),
+      origin: z.array(z.number()).length(2).optional().describe('Pivot [x, y] in the SVG viewBox.'),
+      paint: z.enum(['primary', 'accent', 'stroke', 'cutout']).optional(),
+      strokeWidth: z.number().optional(),
+      frames: z.array(z.object({
+        at: z.number().describe('Normalized time from 0 to 1. Include both endpoints.'),
+        x: z.number().optional(), y: z.number().optional(),
+        rotate: z.number().optional(), scale: z.number().optional(),
+        opacity: z.number().optional(), d: z.string().optional(),
+      }).strict()),
+    }).strict()),
+  }).strict()).optional(),
+}).strict());
+
 export function registerPolymorphicDomainTools(
   server: McpServer,
   proxy: DaemonProxy,
@@ -62,9 +85,9 @@ export function registerPolymorphicDomainTools(
   server.registerTool(
     'icon_artifact_op',
     {
-      title: 'Run Icon Artifact Operation (Prepare / Compile / Select / Import / Sync / Export)',
+      title: 'Run Icon Artifact Operation (Prepare / Compile / Select / Animate / Import / Sync / Export)',
       description:
-        'Execute domain operations on a Tier 1 kind="icon" artifact: prepare multi-style reference grids, compile candidate sheets without overwriting approved icons, select/approve candidates with expectedRevision & per-icon locks.items protection, import SVGs, atomically sync @alias/name slots into a linked design canvas (423-guarded), or export an SVG/PNG ZIP pack.',
+        'Execute domain operations on a Tier 1 kind="icon" artifact: prepare multi-style reference grids, compile candidate sheets without overwriting approved icons, select/approve candidates with expectedRevision & per-icon locks.items protection, import SVGs, add/replace/remove named animation clips per approved SVG with update-animations, atomically sync @alias/name slots into a linked design canvas (423-guarded), or export an SVG/PNG ZIP pack.',
       inputSchema: {
         projectId: z.string().min(1),
         artifactId: z.string().min(1).describe('Icon artifact ID (or canvas ID when op="sync-canvas" with sourceArtifactId)'),
@@ -73,12 +96,14 @@ export function registerPolymorphicDomainTools(
           'compile',
           'select',
           'import-svgs',
+          'update-animations',
           'import-legacy',
           'sync-canvas',
           'export',
           'list',
           'history',
         ]),
+        animationChanges: animationChanges.optional().describe('For update-animations with expectedRevision. Merge by animation id, keep other clips.'),
         name: z.string().optional().describe('Icon name for op="history"'),
         style: z.enum(ICON_STYLES).optional(),
         brief: z.string().optional(),

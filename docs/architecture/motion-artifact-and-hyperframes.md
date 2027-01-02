@@ -1,7 +1,7 @@
 # Motion 视频产物契约与原生 HyperFrames 集成架构
 
 > Status: Current
-> Last reviewed: 2026-12-30
+> Last reviewed: 2026-12-31
 > Applies to: `~/.vibit` home migration, `kind: "motion"` directory & sidecar contract, signed `/preview-s/:token/` Opaque Sealed Preview `MessagePort` protocol, Level A/B/C editability & root-stage sub-composition picking, mandatory Agent `expectedRevision` (`409 REVISION_REQUIRED`), streaming binary `POST .../media/upload`, managed `compositions/vibit-captions.html` captions, Lanczos FFmpeg rescaling & `ffprobe` truth gate, spatiotemporal comments, streaming ZIP archive, externalized `Resources/motion-engine` packaging, pinned Tier B upstream manifest, and license boundaries.
 
 本文档记录已落地并通过全链路验收的 **Motion 视频创作线（`kind: "motion"` · 原生集成 `@hyperframes/*@0.10.81`）** 协议契约、存储结构、打包机制与合规边界（参见 [ADR-0008](../adr/0008-native-hyperframes-motion-workbench.md)）。
@@ -16,7 +16,7 @@ Motion 视频工作台与普通 HTML 设计画布（`kind: "design"` / `"design-
 
 | 层次 | 物理路径 / 前缀 | 职责说明 |
 | --- | --- | --- |
-| **共享契约** | `packages/shared/src/videoMotionTypes.ts` | `MotionVibitMeta`、`MotionCompositionOutline`、3 档可编辑性、时空批注三态、多层锁、渲染任务与工具链状态类型（`DAEMON_PROTOCOL_VERSION = 6`） |
+| **共享契约** | `packages/shared/src/videoMotionTypes.ts` | `MotionVibitMeta`、`MotionCompositionOutline`、3 档可编辑性、时空批注三态、多层锁、渲染任务与工具链状态类型（视频自 Protocol v6 起可用，当前版本见 [Daemon 协议](artifact-and-protocol.md)） |
 | **渲染与媒体引擎** | `packages/motion-engine/` | `ManagedToolchainManager`、独立 `motionWorkerEntry.js` Producer 子进程、`@hyperframes/lint` + 无头 `visualSweep`、FFmpeg 探测/波形/转码与 `libvpx-vp9` Alpha 像素校验 |
 | **Daemon 领域服务** | `packages/daemon/src/videoMotion/` | `VideoMotionService`、Acorn AST 共享 Tween 拆分、`MotionStreamArchiveService`、`RenderQueueManager`、`206 Range` 预览流与外部 HyperFrames 目录/ZIP 导入器 |
 | **HTTP 路由空间** | `/api/video-motion/*`<br/>`/api/projects/:pid/artifacts/:aid/video-motion/*` | 运行时脚本托管、工具链诊断/安装、合成大纲与补丁、多层锁、媒体/字幕/品牌同步/交付封存、独立渲染队列与 `206` 媒体流 |
@@ -71,6 +71,7 @@ Motion 视频工作台与普通 HTML 设计画布（`kind: "design"` / `"design-
    - 桌面端本地文件导入通过 `POST /api/projects/:pid/artifacts/:aid/video-motion/media/upload` 直接流式传输原始二进制字节流（`64 KiB` 写入 `highWaterMark`，边收边算 SHA-256 落盘至 `.upload-*.tmp`，仅当 `req.complete === true` 且字节数与 `Content-Length` 完全一致时才在项目锁内原子晋升，上限默认 `4 GiB`；连接中断或超限时立即清理 `.tmp`，保持 `index.html` 与 `motion.vibit.json` 逐字节不变），彻底消除了早期 Base64 JSON 编码导致的 `64 MiB` 请求体（约 `48 MiB` 原始文件）`413` 限制。
 2. **字幕导入自动上屏与自定义字幕保护（`captionsRenderer.ts`）**：
    - `import_captions`（支持 `.srt`、`.vtt` 与 `json`）除写入标准化 `assets/captions/transcript.json` 外，自动生成并向根合成 `index.html` 挂载受管透明字幕叠层子合成 `compositions/vibit-captions.html`（携带 `data-vibit-managed-captions="1"`，对时间重叠字幕按贪心区间着色分配无碰撞 `data-track-index`，`0` `@hyperframes/lint` 报错，且不污染业务场景计数 `sceneCount`），确保默认模板及普通工程导入字幕后在实时预览与导出成片中即刻可见（`captionRenderMode: "managed-overlay"`）；根画幅缩放或时长变化时自动同步，导入空字幕 `[]` 时干净卸载，而若工程已含 Agent 编写的自定义字幕合成或自定义脚本渲染器则自动保留不覆盖（`captionRenderMode: "custom-preserved"`）。
+   - 桌面预览检测到受管字幕后只显示合成内的字幕，关闭 CC 时仅在预览中隐藏该层，不修改工程文件、导出结果或作者自定义字幕。
 3. **写时复制（CoW）渲染快照与 Lanczos 缩放 + `ffprobe` 成片真值门禁**：
    - `RenderQueueManager` 启动渲染前先校验目标分辨率（必须为正偶数且与源合成长宽比误差 `<= 2%`，否则快速失败返回 `400 INVALID_RENDER_DIMENSIONS` / `RENDER_ASPECT_RATIO_MISMATCH`），再调用 `freezeMotionRenderSnapshot` 将当前源码与素材通过 `COPYFILE_FICLONE`（APFS 零拷贝写时复制，回退独立字节拷贝，严禁 `fs.link` 硬链接）冻结至 `.render-snapshots/<jobId>/`。
    - 因 `@hyperframes/producer@0.10.81` 缩小视口时会钳制回合成原生 CSS 像素，`motionWorkerEntry.ts` 先按原生 CSS 尺寸渲染帧级画面，再通过 `outputScaler.ts` 执行确定性 FFmpeg Lanczos 缩放（`scale=W:H:flags=lanczos`，其中 `webm-alpha` 在 `-i` 前显式指定 `-c:v libvpx-vp9` 解码并保留 `yuva420p` Alpha 通道，`mov-prores4444` 保留 `prores_ks` `yuva444p10le`）；最终在 `RenderQueueManager` 标记 `completed` 前强制执行 **`ffprobe` 真值门禁**，核实磁盘成片真实 `width × height` 与请求完全一致（若不符则立即删除错误产物并将任务置为 `failed`）。

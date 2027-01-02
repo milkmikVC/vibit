@@ -101,25 +101,25 @@ export const ArchivedArtifactPreview: React.FC<{
 
   if (compact) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-black/[0.035] text-muted-foreground">
-        <Icon icon="lucide:archive" className="h-3.5 w-3.5" />
+      <div className="flex h-full w-full items-center justify-center bg-[#f4f6fa] text-[#7a8190]">
+        <Icon icon="vibit-solid:archive" className="h-3.5 w-3.5" />
       </div>
     );
   }
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-black/[0.025] px-4 text-center">
-      <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border-strong bg-surface/90 text-muted-foreground shadow-2xs">
-        <Icon icon="lucide:archive" className="h-5 w-5" />
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#f5f6f8] px-4 text-center">
+      <div className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-white text-[#6a717e] shadow-[inset_0_0_0_1px_rgba(15,26,48,0.06),0_2px_6px_rgba(15,26,48,0.04)]">
+        <Icon icon="vibit-solid:archive" className="h-5 w-5" />
       </div>
       <div className="space-y-0.5">
-        <div className="text-[12.5px] font-medium text-foreground/80">
+        <div className="text-[12.5px] font-medium text-[#3c4556]">
           {t('home.archivedStorageLabel')}
         </div>
         {typeof compressed === 'number' ? (
-          <div className="flex items-center justify-center gap-1.5 text-[11.5px] tabular-nums text-muted-foreground">
+          <div className="flex items-center justify-center gap-1.5 text-[11.5px] tabular-nums text-[#7a8190]">
             <span>{formatStorageBytes(compressed)}</span>
             {savedPercent !== null && savedPercent > 0 ? (
-              <span className="rounded-full bg-black/[0.055] px-1.5 py-0.5 text-[10.5px] font-medium text-foreground/75">
+              <span className="rounded-full bg-[#eef3ff] px-2 py-0.5 text-[10.5px] font-medium text-[#2864eb]">
                 {t('home.archivedSavedBadge', { percent: savedPercent })}
               </span>
             ) : null}
@@ -347,23 +347,39 @@ export const HtmlCanvasThumbnail: React.FC<{
     <div ref={containerRef} className="relative h-full w-full overflow-hidden">
       {fetchError || !daemonBaseUrl ? (
         compact ? (
-          <div className="flex h-full w-full items-center justify-center bg-surface-elevated text-subtle-foreground">
+          <div className="flex h-full w-full items-center justify-center bg-[#f4f6fa] text-[#8a909b]">
             <Icon
-              icon={isDs ? 'heroicons:swatch' : 'heroicons:rectangle-stack'}
+              icon={isDs ? 'vibit-solid:palette' : 'vibit-solid:layers'}
               className="h-3.5 w-3.5"
             />
           </div>
         ) : (
-          <div className="flex h-full w-full flex-col justify-between p-3 text-left">
-            <div className="flex items-center justify-between text-[10px] font-medium text-muted-foreground">
-              <span>{isDs ? t('common.designSystemBadge') : t('common.canvasBadge')}</span>
-              <Icon
-                icon={isDs ? 'heroicons:swatch' : 'heroicons:rectangle-stack'}
-                className="h-3.5 w-3.5 text-subtle-foreground"
-              />
-            </div>
-            <div className="truncate text-[12px] font-semibold text-foreground">
-              {artifact.title}
+          <div
+            className="flex h-full w-full flex-col items-center justify-center p-4 select-none"
+            style={{
+              background:
+                'radial-gradient(#d8dee9 0.9px, transparent 1px) center / 14px 14px, #f5f6f8',
+            }}
+          >
+            <div className="flex h-[78%] w-[78%] flex-col justify-between rounded-[10px] bg-white p-3.5 shadow-[0_6px_18px_-6px_rgba(15,26,48,0.08),inset_0_0_0_1px_rgba(15,26,48,0.06)]">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#2864eb]" />
+                  <span className="h-1.5 w-12 rounded-full bg-[#e5e9f2]" />
+                </div>
+                <span className="text-[9.5px] font-medium tracking-wider text-[#8a909b] uppercase">
+                  {isDs ? t('common.designSystemBadge') : t('common.canvasBadge')}
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                <div className="truncate text-[13px] font-semibold tracking-[-0.015em] text-[#15171d]">
+                  {artifact.title}
+                </div>
+                <div className="flex gap-1.5">
+                  <span className="h-1.5 w-16 rounded-full bg-[#eef1f7]" />
+                  <span className="h-1.5 w-9 rounded-full bg-[#eef1f7]" />
+                </div>
+              </div>
             </div>
           </div>
         )

@@ -29,6 +29,22 @@ function inferClipLaneKind(clip: MotionClipOutline): MotionTimelineLaneKind {
   return 'overlays';
 }
 
+// The preview is sealed. Change only the in-memory copy, never the composition used for export.
+export function getCaptionPreview(
+  state: { preparedPreviewHtml?: string; files: readonly string[] } | null,
+  showCaptions: boolean,
+) {
+  const html = state?.preparedPreviewHtml ?? '';
+  const managed = html.includes('data-vibit-managed-captions="1"');
+  const hideManaged = '<style>[data-vibit-managed-captions="1"]{display:none!important}</style>';
+  return {
+    preparedPreviewHtml: managed && !showCaptions
+      ? html.replace(/<\/head\s*>/i, hideManaged + '$&')
+      : html,
+    hasMountedCaptionsComp: managed || Boolean(state?.files.some((f) => f.endsWith('compositions/captions.html'))),
+  };
+}
+
 function isManagedCaptionsMountClip(clip: {
   hfId?: string;
   clipId?: string;

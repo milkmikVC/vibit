@@ -42,6 +42,7 @@ No second AI chat box, no cloud lock-in, and no BYOK API keys or third-party rel
 | --- | --- |
 | **One Idea, Three Directions** | Describe your app to Codex or Antigravity, compare 2–3 distinct `1440px` / `390px` prototypes on one canvas, fine-tune styles locally at zero token cost, and lock finished sections. |
 | **Forge Custom Display Fonts** | Generate an original English display cut or Chinese Hero title subset from SIL OFL skeletons, preview live across artboards, and export a `.ttf` + `.woff2` + CSS + license package from **Font Picker**. |
+| **Animate SVG icons** | Ask your agent for named entrance, hover and click animations on the same icon. Filter the set to animated icons, compare six sizes, scrub or replay at half speed, and export each animation as a standalone SVG. |
 | **Craft & Extend Icon Sets** | Propose variants for a single icon or extend a full set in Outline, Chunky, Solid, Duotone, or 3D Clay; inspect `16–48 px` light/dark previews non-destructively, sync all matching canvas slots, and export `SVG` / `PNG` ZIP bundles. |
 | **Canvas ↔ Code Round-Trip** | Capture a running `localhost` or logged-in page 1:1 against a locked baseline, authorize local Tailwind compilation in **Linked repos**, and let your agent surgically evolve components between canvas and codebase. |
 | **Design Systems & Comment Loop** | Scan a codebase or brief into a structured Design System v2 + `DESIGN.md`, and pin inline notes on elements for surgical revisions via `$design-comments`, `/design-comments`, or **Copy prompt for AI**. |

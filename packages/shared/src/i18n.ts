@@ -1,3 +1,5 @@
+import type { CommentItem } from './types.js';
+
 export const SUPPORTED_LOCALES = ['en', 'zh-CN'] as const;
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
@@ -96,4 +98,9 @@ export function createTranslator<T extends Record<string, string>>(
     const template = dict[key] ?? dictionaries.en[key] ?? String(key);
     return interpolate(template, params);
   };
+}
+
+/** Keep follow-ups attached to the same numbered comment when sending plain text to a host. */
+export function commentThreadText(comment: Pick<CommentItem, 'body' | 'replies'>): string {
+  return [comment.body, ...(comment.replies ?? []).map((reply) => reply.body)].join('\n  ↳ ');
 }

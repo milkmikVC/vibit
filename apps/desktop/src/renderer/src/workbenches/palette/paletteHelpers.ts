@@ -1,4 +1,12 @@
-import { buildPaletteArtifactSummary } from '@antielement/shared';
+import {
+  buildPaletteArtifactSummary,
+  exportPaletteTailwindV4Css,
+  exportPaletteTokensCss,
+  normalizePaletteArtifactPayload,
+  parsePaletteTokensInput,
+  SEMANTIC_TOKEN_KEYS,
+  type SemanticTokenKey,
+} from '@antielement/shared';
 import { isRecord, type ArtifactSummary } from '../sharedWorkbenchTypes';
 import {
   computeApcaContrast,
@@ -8,10 +16,6 @@ import {
   type WcagContrastResult,
 } from './paletteColorMath';
 
-import {
-  SEMANTIC_TOKEN_KEYS, type SemanticTokenKey, normalizePaletteArtifactPayload,
-  exportPaletteTokensCss, exportPaletteTailwindV4Css, parsePaletteTokensInput,
-} from '@antielement/shared';
 export { SEMANTIC_TOKEN_KEYS, type SemanticTokenKey };
 
 export type PaletteRampRole = 'primary' | 'secondary' | 'neutral' | 'semantic';
@@ -37,12 +41,12 @@ export interface NormalizedPalettePayload {
 }
 
 export const DEFAULT_LIGHT_SEMANTIC: Record<SemanticTokenKey, string> = {
-  background: '#f7f7f8',
+  background: '#f7f8fa',
   surface: '#ffffff',
-  foreground: '#111318',
-  muted: '#5e6470',
-  accent: '#c86446',
-  border: '#dfe2e8',
+  foreground: '#111622',
+  muted: '#545f73',
+  accent: '#2864eb',
+  border: '#dfe4eb',
   success: '#16804d',
   warning: '#b86e00',
   danger: '#c63d3d',
@@ -53,7 +57,7 @@ export const DEFAULT_DARK_SEMANTIC: Record<SemanticTokenKey, string> = {
   surface: '#14171f',
   foreground: '#f3f5f8',
   muted: '#a3acb9',
-  accent: '#f29a7e',
+  accent: '#609bff',
   border: '#262b36',
   success: '#5dd399',
   warning: '#f7b738',
@@ -68,7 +72,7 @@ function parseRole(raw: unknown, fallbackId: string): PaletteRampRole {
   if (lower.includes('neutral') || lower.includes('gray') || lower.includes('slate')) {
     return 'neutral';
   }
-  if (lower.includes('second') || lower.includes('support')) {
+  if (lower.includes('second') || lower.includes('support') || lower.includes('iris')) {
     return 'secondary';
   }
   if (lower.includes('success') || lower.includes('warn') || lower.includes('danger')) {
@@ -83,19 +87,24 @@ export function normalizePalettePayload(
   const raw = isRecord(rawPayload) ? rawPayload : {};
   const hasContent = !!(raw.ramps || raw.semanticTokens || raw.tokens || raw.semantic);
   const parsed = normalizePaletteArtifactPayload(hasContent ? raw : { ramps: [] });
-  const ramps = parsed.ramps.map(ramp => ({
-    id: ramp.id, name: ramp.name, role: parseRole(ramp.role, ramp.id), seed: ramp.seed,
-    swatches: Object.fromEntries(ramp.swatches.map(sw => [String(sw.step), sw.hex])),
+  const ramps = parsed.ramps.map((ramp) => ({
+    id: ramp.id,
+    name: ramp.name,
+    role: parseRole(ramp.role, ramp.id),
+    seed: ramp.seed,
+    swatches: Object.fromEntries(ramp.swatches.map((sw) => [String(sw.step), sw.hex])),
   }));
   return {
-    ramps, semanticTokens: parsed.semantic, raw,
+    ramps,
+    semanticTokens: parsed.semantic,
+    raw,
     hasExplicitContent: !!(ramps.length || raw.semanticTokens || raw.tokens || raw.semantic),
   };
 }
 
-export function createStarterPalettePayload(brandSeed = '#c86446'): Record<string, unknown> {
+export function createStarterPalettePayload(brandSeed = '#2864eb'): Record<string, unknown> {
   const primarySwatches = generateClientColorRamp(brandSeed);
-  const secondarySwatches = generateClientColorRamp('#2f6fed');
+  const secondarySwatches = generateClientColorRamp('#765bed');
   const neutralSwatches = generateClientColorRamp('#646b78');
 
   return {
@@ -111,7 +120,7 @@ export function createStarterPalettePayload(brandSeed = '#c86446'): Record<strin
         id: 'secondary',
         name: 'Accent Secondary',
         role: 'secondary',
-        seed: '#2f6fed',
+        seed: '#765bed',
         swatches: secondarySwatches,
       },
       {
@@ -201,7 +210,9 @@ export function evaluateSemanticContrastPairs(
 
 function canonicalPalette(payload: NormalizedPalettePayload) {
   return normalizePaletteArtifactPayload({
-    ...payload.raw, ramps: payload.ramps, semanticTokens: payload.semanticTokens,
+    ...payload.raw,
+    ramps: payload.ramps,
+    semanticTokens: payload.semanticTokens,
   });
 }
 
@@ -214,7 +225,8 @@ export function exportPaletteAsTailwindV4Theme(payload: NormalizedPalettePayload
 }
 
 export function parseImportedPaletteText(
-  rawText: string, basePayload?: NormalizedPalettePayload,
+  rawText: string,
+  basePayload?: NormalizedPalettePayload,
 ): Record<string, unknown> {
   return parsePaletteTokensInput(rawText, basePayload ? canonicalPalette(basePayload) : undefined);
 }

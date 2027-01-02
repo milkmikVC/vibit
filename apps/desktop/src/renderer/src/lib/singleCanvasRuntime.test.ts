@@ -414,13 +414,16 @@ describe('injectSingleCanvasRuntime', () => {
     );
     expect(() => new Function(decodedBridgeJs)).not.toThrow();
 
-    // 1. Corner clipping & outline ring in light/dark/fill modes
+    // 1. Corner clipping & brand-blue outline ring in light/dark/fill modes + circular selection handles & blue pins
     expect(canvasHtml).toContain('overflow: hidden !important;');
     expect(canvasHtml).toContain('isolation: isolate !important;');
     expect(canvasHtml).toContain('border-radius: inherit !important;');
     expect(canvasHtml).toContain('#ae-canvas-stage .ae-frame-body[data-playing="1"]');
     expect(canvasHtml).toContain('#ae-canvas-stage[data-ae-theme="dark"] .ae-frame-body[data-playing="1"]');
-    expect(canvasHtml).toContain('outline: 2px solid #c86446 !important;');
+    expect(canvasHtml).toContain('outline: 2px solid #2864eb !important;');
+    expect(canvasHtml).toContain('border: 1.5px solid #3b78ff;');
+    expect(canvasHtml).toContain('border-radius: 999px;');
+    expect(canvasHtml).not.toContain('#c86446');
 
     // 2. Wheel scrolling during Play mode (parent + child iframe bridge) without grabbing cursor
     expect(runtimeBody).toContain('function canScrollElementInDirection(');
@@ -430,10 +433,14 @@ describe('injectSingleCanvasRuntime', () => {
     expect(decodedBridgeJs).toContain('if (isPlaying)');
     expect(decodedBridgeJs).toContain("type: '__ae_child_wheel'");
 
-    // 3. Fit view breathing gap preserved in both initial layout and viewport clamp
-    expect(runtimeBody).toContain("var padX = singleFitMode === 'fit' ? Math.min(24, Math.floor(sw / 4)) : 0;");
-    expect(runtimeBody).toContain("var padY = singleFitMode === 'fit' ? Math.min(24, Math.floor(sh / 4)) : 0;");
-    expect(runtimeBody).toContain('scaledH <= sh - pad ? Math.round((sh - scaledH) / 2) : fitPad');
+    // 3. Fit view symmetrical centering above bottom-centered floating capsule toolbar + dot-grid & pins
+    expect(canvasHtml).toContain('radial-gradient(#cdd2dc 0.9px, transparent 1px)');
+    expect(canvasHtml).toContain('.ae-frame-device-icon');
+    expect(canvasHtml).toContain('border-radius: 8px 8px 8px 2.5px !important;');
+    expect(runtimeBody).toContain("data.cmd === 'zoom-to'");
+    expect(runtimeBody).toContain("var padX = singleFitMode === 'fit' ? Math.min(36, Math.floor(sw / 4)) : 0;");
+    expect(runtimeBody).toContain("var padTop = singleFitMode === 'fit' ? Math.min(28, Math.floor(sh / 4)) : 0;");
+    expect(runtimeBody).toContain('scaledH <= availH ? Math.round(fitTopPad + (availH - scaledH) / 2) : fitTopPad');
   });
 
   it('injects initialViewport snapshot for same-artifact reload and handles __studio_agent_activity overlays', () => {

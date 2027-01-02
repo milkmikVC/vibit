@@ -1,15 +1,18 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Icon } from '@iconify/react';
 import type { MotionClipOutline, MotionLocks, MotionPatchOp } from '@antielement/shared';
-import { Button } from '../../components/ui/button';
-import { FloatingDismissLayer } from '../../components/ui/floating-layer';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import { useI18n } from '../../i18n';
 import { MotionCaptionRail } from './MotionCaptionRail';
+import { MotionSplitTweenPopover } from './MotionSplitTweenPopover';
+import {
+  MotionStageTransportBar,
+  type MotionStageTransportBarProps,
+} from './MotionStageTransportBar';
 import {
   classifyClipEditabilityUi,
   clampMotionTime,
-  formatMotionTimecode,
+  formatMotionClockFrames,
   resolveTimingEditIntent,
 } from './motionModelHelpers';
 import type {
@@ -23,6 +26,7 @@ export interface MotionTimelineProps {
   lanes: readonly MotionTimelineLane[];
   captionSegments: readonly MotionCaptionSegmentItem[];
   pins: readonly MotionResolvedPinView[];
+  activePinId?: string | null;
   waveformsBySrc: Readonly<Record<string, readonly number[]>>;
   durationSec: number;
   fps: number;
@@ -31,7 +35,9 @@ export interface MotionTimelineProps {
   motionLocks: MotionLocks;
   artifactLocked: boolean;
   busy: boolean;
+  transportProps?: MotionStageTransportBarProps;
   onSeek: (timeSec: number) => void;
+  onSelectPin?: (pin: MotionResolvedPinView) => void;
   onSelectClip: (clip: MotionClipOutline) => void;
   onToggleTrackLock: (trackIndex: number) => Promise<void>;
   onApplyTimingPatch: (
@@ -57,6 +63,7 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
   lanes,
   captionSegments,
   pins,
+  activePinId = null,
   waveformsBySrc,
   durationSec,
   fps,
@@ -65,7 +72,9 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
   motionLocks,
   artifactLocked,
   busy,
+  transportProps,
   onSeek,
+  onSelectPin,
   onSelectClip,
   onToggleTrackLock,
   onApplyTimingPatch,
@@ -109,6 +118,21 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
         return t('motion.laneOverlays');
       case 'audio':
         return t('motion.laneAudio');
+    }
+  };
+
+  const openSplitPopoverForClip = (clip: MotionClipOutline, clientX: number, clientY: number) => {
+    const outcome = resolveTimingEditIntent({
+      clip,
+      nextStartSec: clip.startSec,
+      nextDurationSec: clip.durationSec,
+      locks: motionLocks,
+      artifactLocked,
+      anchorX: clientX,
+      anchorY: clientY,
+    });
+    if (outcome.kind === 'prompt-split') {
+      setSplitPrompt(outcome.prompt);
     }
   };
 
@@ -179,7 +203,13 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
     const changed =
       Math.abs(finished.previewStartSec - finished.clip.startSec) >= 0.015 ||
       Math.abs(finished.previewDurationSec - finished.clip.durationSec) >= 0.015;
-    if (!changed) return;
+    if (!changed) {
+      const ui = classifyClipEditabilityUi(finished.clip, motionLocks, artifactLocked);
+      if (ui.requiresSplitPrompt && !ui.isLocked) {
+        openSplitPopoverForClip(finished.clip, e.clientX, e.clientY);
+      }
+      return;
+    }
 
     const outcome = resolveTimingEditIntent({
       clip: finished.clip,
@@ -203,13 +233,14 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
   };
 
   return (
-    <div className="flex h-60 shrink-0 flex-col border-t border-border bg-surface select-none">
-      {/* Ruler + Spatiotemporal Comment Pins */}
-      <div className="flex h-8 shrink-0 items-stretch border-b border-border bg-surface-elevated">
-        <div className="flex w-44 shrink-0 items-center justify-between border-r border-border px-2.5 text-[11px] font-semibold text-muted-foreground">
-          <span>{t('motion.timelineTitle')}</span>
-          <span className="font-mono">{fps}fps</span>
-        </div>
+    <div
+      data-motion-timeline-dock="1"
+      className="relative mx-5 mb-4 flex shrink-0 flex-col rounded-[16px] border border-slate-900/[0.06] bg-[#f8f9fc] px-4 pt-[11px] pb-[13px] shadow-[0_4px_18px_-10px_rgba(15,26,48,0.08)] select-none"
+    >
+      {transportProps ? <MotionStageTransportBar {...transportProps} /> : null}
+
+      <div className="mb-[7px] grid h-6 grid-cols-[96px_minmax(0,1fr)] items-center gap-2.5">
+        <div aria-hidden="true" />
 
         <div
           ref={rulerTrackRef}
@@ -235,36 +266,35 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
             }
             setScrubbingRuler(false);
           }}
-          className="relative min-w-0 flex-1 cursor-ew-resize overflow-hidden"
+          className="relative h-6 cursor-pointer"
         >
-          {rulerTicks.map((tickSec) => {
+          {rulerTicks.map((tickSec, idx) => {
             const pct = Math.min(100, (tickSec / safeDuration) * 100);
+            const isFirst = idx === 0;
+            const isEnd = idx === rulerTicks.length - 1;
             return (
-              <div
+              <span
                 key={tickSec}
                 style={{ left: `${pct}%` }}
-                className="pointer-events-none absolute top-0 bottom-0 border-l border-border-strong/50 pl-1 pt-0.5 font-mono text-[10px] text-muted-foreground"
+                className={`pointer-events-none absolute bottom-[3px] font-mono text-[10px] text-[#98a1b3] tabular-nums ${
+                  isFirst ? '' : isEnd ? '-translate-x-full' : '-translate-x-1/2'
+                }`}
               >
-                {tickSec}s
-              </div>
+                {String(Math.round(tickSec)).padStart(2, '0')}s
+              </span>
             );
           })}
 
-          {/* Spatiotemporal Comment Pins (resolved-live / element-missing / scene-orphaned) */}
-          {pins.map((pin) => {
-            const leftPct = Math.max(0.5, Math.min(99.5, (pin.pinTimeSec / safeDuration) * 100));
-            const pinClass =
-              pin.resolutionStatus === 'resolved-live'
-                ? 'border-violet-500 bg-violet-600 text-white'
-                : pin.resolutionStatus === 'element-missing'
-                  ? 'border-amber-500 bg-amber-500 text-amber-950'
-                  : 'border-dashed border-muted-foreground bg-surface text-muted-foreground';
+          {pins.map((pin, idx) => {
+            const leftPct = Math.max(0.8, Math.min(99.2, (pin.pinTimeSec / safeDuration) * 100));
+            const isNearTime = Math.abs(currentTimeSec - pin.pinTimeSec) < 0.25;
+            const isActive = activePinId === pin.commentId || (!activePinId && isNearTime);
             const titleText =
               pin.resolutionStatus === 'resolved-live'
-                ? `${t('motion.pinLive', { time: formatMotionTimecode(pin.pinTimeSec, fps) })} — ${pin.body}`
+                ? `${t('motion.pinLive', { time: formatMotionClockFrames(pin.pinTimeSec, fps) })} — ${pin.body}`
                 : pin.resolutionStatus === 'element-missing'
                   ? `${t('motion.pinMissingElement', { label: pin.displayLabel })} — ${pin.body}`
-                  : `${t('motion.pinSceneOrphaned', { time: formatMotionTimecode(pin.pinTimeSec, fps) })} — ${pin.body}`;
+                  : `${t('motion.pinSceneOrphaned', { time: formatMotionClockFrames(pin.pinTimeSec, fps) })} — ${pin.body}`;
 
             return (
               <button
@@ -276,59 +306,59 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onSeek(pin.pinTimeSec);
+                  if (onSelectPin) onSelectPin(pin);
+                  else onSeek(pin.pinTimeSec);
                 }}
-                className={`absolute bottom-0.5 z-20 inline-flex h-4.5 -translate-x-1/2 cursor-pointer items-center gap-1 rounded-full border px-1.5 text-[10px] font-semibold shadow-xs ${pinClass}`}
+                className={`absolute top-[2px] z-20 inline-flex h-[17px] min-w-[17px] -translate-x-1/2 cursor-pointer items-center justify-center rounded-full px-[5px] text-[9.8px] font-[660] tabular-nums shadow-[0_0_0_2px_#f8f9fc] transition-colors ${
+                  isActive
+                    ? 'bg-[#2864eb] text-white'
+                    : pin.resolutionStatus === 'scene-orphaned'
+                      ? 'border border-dashed border-[#98a1b3] bg-white text-[#6e778a]'
+                      : 'bg-[#e1e7f3] text-[#41506b] hover:bg-[#d5deef]'
+                }`}
               >
-                <Icon
-                  icon={
-                    pin.resolutionStatus === 'element-missing'
-                      ? 'heroicons:exclamation-triangle'
-                      : 'lucide:pin'
-                  }
-                  className="h-2.5 w-2.5 shrink-0"
-                />
-                {pin.resolutionStatus === 'element-missing' ? (
-                  <span className="max-w-20 truncate">{pin.displayLabel}</span>
-                ) : Math.abs(pin.driftSec) >= 0.05 ? (
-                  <span className="font-mono">
-                    {pin.driftSec > 0 ? `+${pin.driftSec}s` : `${pin.driftSec}s`}
-                  </span>
-                ) : null}
+                {idx + 1}
               </button>
             );
           })}
-
-          {/* Playhead Head */}
-          <div
-            style={{ left: `${playheadPct}%` }}
-            className="pointer-events-none absolute top-0 bottom-0 z-30 w-0.5 -translate-x-1/2 bg-accent"
-          />
         </div>
       </div>
 
-      {/* Multi-Track Lanes + Caption Rail */}
-      <div className="ae-scroll-y relative min-h-0 flex-1">
+      <div className="ae-scroll-y relative flex max-h-52 flex-col gap-[6px] overflow-y-auto">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-0.5 right-0 bottom-0 left-[106px] z-30"
+        >
+          <div
+            style={{ left: `${playheadPct}%` }}
+            className="absolute inset-y-0 w-[1.5px] -translate-x-[0.75px] bg-[#2864eb]"
+          >
+            <i className="absolute -top-[3px] left-1/2 block h-[7px] w-[7px] -translate-x-1/2 rounded-full bg-[#2864eb] ring-[1.5px] ring-[#f8f9fc]" />
+          </div>
+        </div>
+
         {lanes.map((lane) => (
           <div
             key={lane.id}
-            className="flex min-h-10 items-stretch border-b border-border/70"
+            data-lane={lane.kind}
+            className="group/lane grid h-[33px] shrink-0 grid-cols-[96px_minmax(0,1fr)] items-center gap-2.5"
           >
-            <div className="flex w-44 shrink-0 items-center justify-between gap-1.5 border-r border-border px-2.5 py-1 text-[11.5px]">
-              <span className="truncate font-medium text-foreground">{laneLabel(lane.kind)}</span>
+            <div className="flex items-center justify-between pr-0.5 text-[11.5px] font-[530] whitespace-nowrap text-[#6e778a]">
+              <span>{laneLabel(lane.kind)}</span>
               <button
                 type="button"
                 disabled={artifactLocked || busy}
+                aria-pressed={lane.locked}
                 onClick={() => void onToggleTrackLock(lane.trackIndex)}
                 title={t('motion.lockTrack', { track: lane.trackIndex })}
-                className={`inline-flex h-5.5 w-5.5 cursor-pointer items-center justify-center rounded-md transition-colors disabled:opacity-45 ${
+                className={`inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-[5.5px] transition-all disabled:pointer-events-none ${
                   lane.locked
-                    ? 'bg-amber-500/15 text-amber-700'
-                    : 'text-muted-foreground hover:bg-surface-hover hover:text-foreground'
+                    ? 'text-[#647087] opacity-100 hover:bg-[#e9edf5]'
+                    : 'text-[#959fb2] opacity-0 group-hover/lane:opacity-100 hover:bg-[#e9edf5] hover:text-[#252f42]'
                 }`}
               >
                 <Icon
-                  icon={lane.locked ? 'lucide:lock' : 'lucide:lock-open'}
+                  icon={lane.locked ? 'vibit-solid:lock' : 'vibit-solid:unlock'}
                   className="h-3 w-3"
                 />
               </button>
@@ -336,140 +366,135 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
 
             <div
               data-timeline-lane-track="1"
-              className="relative min-w-0 flex-1 overflow-hidden px-1 py-1"
+              className="relative h-[33px] overflow-hidden rounded-[9.5px] bg-[#eef1f7]"
             >
-              {/* Playhead Line */}
-              <div
-                style={{ left: `${playheadPct}%` }}
-                className="pointer-events-none absolute top-0 bottom-0 z-20 w-px bg-accent/80"
-              />
+              {lane.clips.map((clip) => {
+                const isDragging = activeDrag?.clip.clipId === clip.clipId;
+                const startSec = isDragging ? activeDrag.previewStartSec : clip.startSec;
+                const durSec = isDragging ? activeDrag.previewDurationSec : clip.durationSec;
+                const leftPct = Math.max(0, Math.min(99, (startSec / safeDuration) * 100));
+                const widthPct = Math.max(
+                  3,
+                  Math.min(100 - leftPct, (durSec / safeDuration) * 100),
+                );
+                const ui = classifyClipEditabilityUi(clip, motionLocks, artifactLocked);
+                const isSelected = selectedHfId === clip.hfId;
+                const peaks = clip.mediaSrc ? waveformsBySrc[clip.mediaSrc] : undefined;
 
-              <div className="relative h-8 w-full">
-                {lane.clips.map((clip) => {
-                  const isDragging = activeDrag?.clip.clipId === clip.clipId;
-                  const startSec = isDragging ? activeDrag.previewStartSec : clip.startSec;
-                  const durSec = isDragging ? activeDrag.previewDurationSec : clip.durationSec;
-                  const leftPct = Math.max(0, Math.min(99, (startSec / safeDuration) * 100));
-                  const widthPct = Math.max(
-                    3,
-                    Math.min(100 - leftPct, (durSec / safeDuration) * 100),
-                  );
-                  const ui = classifyClipEditabilityUi(clip, motionLocks, artifactLocked);
-                  const isSelected = selectedHfId === clip.hfId;
-                  const peaks = clip.mediaSrc ? waveformsBySrc[clip.mediaSrc] : undefined;
+                const capsuleStyle = isSelected
+                  ? 'z-10 bg-white font-semibold text-[#13254c] shadow-[inset_0_0_0_1.5px_#2864eb,0_3px_10px_-3px_rgba(40,100,235,0.22)]'
+                  : lane.kind === 'scenes'
+                    ? 'bg-[#f6f8fc] font-[510] text-[#4f596e] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.05)] hover:bg-white'
+                    : lane.kind === 'audio'
+                      ? 'bg-[#f5f7fb] font-mono text-[10.5px] text-[#5b6579] shadow-[inset_0_0_0_1px_rgba(15,23,42,0.045)]'
+                      : 'bg-white font-[540] text-[#1f2737] shadow-[0_1px_2px_rgba(15,26,48,0.05),inset_0_0_0_1px_rgba(15,23,42,0.055)] hover:shadow-[0_1px_3px_rgba(15,26,48,0.08),inset_0_0_0_1px_rgba(15,23,42,0.13)]';
 
-                  return (
-                    <div
-                      key={clip.clipId}
-                      data-clip-hf-id={clip.hfId}
-                      data-clip-editability={ui.tier}
-                      style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
-                      onPointerDown={(e) => handleClipPointerDown(e, clip, 'move')}
-                      onPointerMove={handleClipPointerMove}
-                      onPointerUp={(e) => void handleClipPointerUp(e)}
-                      className={`group absolute top-0.5 flex h-7 items-center justify-between gap-1 overflow-hidden rounded-md border px-2 text-[11px] transition-shadow ${
-                        isSelected
-                          ? 'z-10 border-accent bg-accent-soft text-foreground ring-1 ring-accent/50'
-                          : lane.kind === 'audio'
-                            ? 'border-emerald-500/35 bg-emerald-500/10 text-foreground'
-                            : lane.kind === 'scenes'
-                              ? 'border-indigo-500/35 bg-indigo-500/10 text-foreground'
-                              : 'border-border-strong bg-surface-elevated text-foreground'
-                      } ${ui.canDragTiming ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
-                    >
-                      {/* Left Trim Handle (disabled on Level C script-bound or locked clips!) */}
-                      {ui.canDragTiming ? (
-                        <span
-                          onPointerDown={(e) => handleClipPointerDown(e, clip, 'trim-start')}
-                          className="absolute top-0 bottom-0 left-0 w-1.5 cursor-ew-resize bg-foreground/10 opacity-0 transition-opacity group-hover:opacity-100"
-                        />
-                      ) : null}
+                return (
+                  <div
+                    key={clip.clipId}
+                    data-clip-hf-id={clip.hfId}
+                    data-clip-editability={ui.tier}
+                    style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                    onPointerDown={(e) => handleClipPointerDown(e, clip, 'move')}
+                    onPointerMove={handleClipPointerMove}
+                    onPointerUp={(e) => void handleClipPointerUp(e)}
+                    className={`group/clip absolute top-[3px] flex h-[27px] items-center justify-between gap-1.5 overflow-hidden rounded-[7px] px-2.5 text-[11.3px] transition-all ${capsuleStyle} ${
+                      ui.canDragTiming ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                    }`}
+                  >
+                    {ui.canDragTiming ? (
+                      <span
+                        onPointerDown={(e) => handleClipPointerDown(e, clip, 'trim-start')}
+                        className="absolute inset-y-0 left-0 w-1.5 cursor-ew-resize bg-slate-900/[0.06] opacity-0 transition-opacity group-hover/clip:opacity-100"
+                      />
+                    ) : null}
 
-                      {/* Audio Waveform Bars */}
-                      {peaks && peaks.length > 0 ? (
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-x-1 bottom-0.5 flex h-4 items-end gap-px opacity-35"
-                        >
-                          {peaks.slice(0, 64).map((p, idx) => (
-                            <span
-                              key={idx}
-                              style={{ height: `${Math.max(12, Math.round(p * 100))}%` }}
-                              className="flex-1 rounded-t-xs bg-emerald-600"
-                            />
-                          ))}
-                        </div>
-                      ) : null}
+                    <span className="relative z-10 truncate">{clip.label}</span>
 
-                      <span className="relative z-10 truncate font-medium">{clip.label}</span>
-
-                      <div className="relative z-10 flex shrink-0 items-center gap-1">
-                        {ui.isLocked ? (
-                          <Icon icon="lucide:lock" className="h-3 w-3 text-amber-600" />
-                        ) : null}
-                        {ui.tier === 'splittable' ? (
-                          <span className="rounded bg-amber-500/20 px-1 py-0.2 text-[9.5px] font-semibold text-amber-800">
-                            {t('motion.tierSplittable')}
-                          </span>
-                        ) : null}
-                        {ui.tier === 'script-bound' ? (
-                          <Popover
-                            open={openScriptClipId === clip.clipId}
-                            onOpenChange={(open) =>
-                              setOpenScriptClipId(open ? clip.clipId : null)
-                            }
-                          >
-                            <PopoverTrigger asChild>
-                              <button
-                                type="button"
-                                onPointerDown={(e) => e.stopPropagation()}
-                                onClick={(e) => e.stopPropagation()}
-                                className="inline-flex cursor-pointer items-center gap-0.5 rounded bg-slate-500/20 px-1.5 py-0.2 font-mono text-[9.5px] font-semibold text-foreground"
-                              >
-                                <Icon icon="lucide:code-xml" className="h-2.5 w-2.5" />
-                                {t('motion.tierScript')}
-                              </button>
-                            </PopoverTrigger>
-                            <PopoverContent align="end" className="w-72 space-y-2.5 p-3">
-                              <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-                                {clip.editabilityReason || t('motion.scriptBoundDesc')}
-                              </p>
-                              <Button
-                                variant="primary"
-                                size="xs"
-                                className="w-full"
-                                onClick={() => {
-                                  setOpenScriptClipId(null);
-                                  void onSendTimingNoteToAgent(
-                                    clip,
-                                    `Please adjust the script-driven timing for "${clip.label}" (${clip.hfId}) starting around ${clip.startSec.toFixed(2)}s.`,
-                                  );
-                                }}
-                              >
-                                <Icon icon="lucide:sparkles" className="h-3.5 w-3.5" />
-                                {t('motion.askAgentTiming')}
-                              </Button>
-                            </PopoverContent>
-                          </Popover>
-                        ) : null}
+                    {peaks && peaks.length > 0 ? (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1.5 right-2.5 bottom-1 left-28 flex items-end gap-[3px]"
+                      >
+                        {peaks.slice(0, 48).map((p, idx) => (
+                          <i
+                            key={idx}
+                            style={{ height: `${Math.max(16, Math.round(p * 100))}%` }}
+                            className="flex-1 rounded-[1.5px] bg-[#c7d1e3]"
+                          />
+                        ))}
                       </div>
+                    ) : null}
 
-                      {/* Right Trim Handle */}
-                      {ui.canDragTiming ? (
-                        <span
-                          onPointerDown={(e) => handleClipPointerDown(e, clip, 'trim-end')}
-                          className="absolute top-0 right-0 bottom-0 w-1.5 cursor-ew-resize bg-foreground/10 opacity-0 transition-opacity group-hover:opacity-100"
-                        />
+                    <div className="relative z-10 flex shrink-0 items-center gap-1">
+                      {ui.isLocked ? (
+                        <Icon icon="vibit-solid:lock" className="h-3 w-3 text-[#8a93a6]" />
+                      ) : null}
+                      {ui.tier === 'splittable' ? (
+                        <button
+                          type="button"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectClip(clip);
+                            openSplitPopoverForClip(clip, e.clientX, e.clientY);
+                          }}
+                          className="cursor-pointer text-[10px] font-[520] text-[#8a93a6] hover:text-[#2864eb]"
+                        >
+                          {t('motion.tierSplittable')}
+                        </button>
+                      ) : null}
+                      {ui.tier === 'script-bound' ? (
+                        <Popover
+                          open={openScriptClipId === clip.clipId}
+                          onOpenChange={(open) => setOpenScriptClipId(open ? clip.clipId : null)}
+                        >
+                          <PopoverTrigger asChild>
+                            <button
+                              type="button"
+                              onPointerDown={(e) => e.stopPropagation()}
+                              onClick={(e) => e.stopPropagation()}
+                              className="cursor-pointer text-[10px] font-[520] text-[#8a93a6] hover:text-[#2864eb]"
+                            >
+                              {t('motion.tierScript')}
+                            </button>
+                          </PopoverTrigger>
+                          <PopoverContent align="end" className="w-72 space-y-2.5 rounded-[12px] p-3">
+                            <p className="text-[11.5px] leading-relaxed text-[#687285]">
+                              {clip.editabilityReason || t('motion.scriptBoundDesc')}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenScriptClipId(null);
+                                void onSendTimingNoteToAgent(
+                                  clip,
+                                  `Please adjust the script-driven timing for "${clip.label}" (${clip.hfId}) starting around ${clip.startSec.toFixed(2)}s.`,
+                                );
+                              }}
+                              className="inline-flex h-[29px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8px] bg-[#2864eb] px-2.5 text-[11.5px] font-[570] text-white hover:bg-[#2257cf]"
+                            >
+                              <Icon icon="vibit-solid:spark" className="h-3.5 w-3.5" />
+                              <span>{t('motion.askAgentTiming')}</span>
+                            </button>
+                          </PopoverContent>
+                        </Popover>
                       ) : null}
                     </div>
-                  );
-                })}
-              </div>
+
+                    {ui.canDragTiming ? (
+                      <span
+                        onPointerDown={(e) => handleClipPointerDown(e, clip, 'trim-end')}
+                        className="absolute inset-y-0 right-0 w-1.5 cursor-ew-resize bg-slate-900/[0.06] opacity-0 transition-opacity group-hover/clip:opacity-100"
+                      />
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           </div>
         ))}
 
-        {/* Dedicated Caption Rail */}
         <MotionCaptionRail
           segments={captionSegments}
           durationSec={safeDuration}
@@ -483,69 +508,14 @@ export const MotionTimeline: React.FC<MotionTimelineProps> = ({
         />
       </div>
 
-      {/* Level B Shared Tween Honest Split Prompt (FloatingDismissLayer) */}
       {splitPrompt ? (
-        <FloatingDismissLayer
-          onDismiss={() => setSplitPrompt(null)}
-          style={{
-            left: Math.min(
-              typeof window !== 'undefined' ? window.innerWidth - 360 : 320,
-              Math.max(16, splitPrompt.anchorX - 160),
-            ),
-            top: Math.max(64, splitPrompt.anchorY - 170),
-          }}
-          className="fixed w-84 rounded-xl border border-border-strong bg-surface p-3.5 text-foreground shadow-[var(--ae-shadow-pop)]"
-        >
-          <div className="flex items-start gap-2">
-            <Icon
-              icon="heroicons:exclamation-triangle"
-              className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="text-[12.5px] font-semibold text-foreground">
-                {t('motion.splitPromptTitle')}
-              </div>
-              <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
-                {t('motion.splitPromptDesc', {
-                  label: splitPrompt.clip.label,
-                  tweens: splitPrompt.animationsLeftBehind.join(', '),
-                })}
-              </p>
-            </div>
-          </div>
-          <div className="mt-3 flex flex-col gap-1.5">
-            <Button
-              variant="primary"
-              size="xs"
-              disabled={busy}
-              onClick={() => {
-                const pending = splitPrompt;
-                setSplitPrompt(null);
-                void onApplyTimingPatch(
-                  pending.splitPatch,
-                  undefined,
-                  `Split & retime ${pending.clip.label}`,
-                );
-              }}
-            >
-              <Icon icon="lucide:sparkles" className="h-3.5 w-3.5" />
-              {t('motion.splitAndMove')}
-            </Button>
-            <Button
-              variant="default"
-              size="xs"
-              disabled={busy}
-              onClick={() => {
-                const pending = splitPrompt;
-                setSplitPrompt(null);
-                void onSendTimingNoteToAgent(pending.clip, pending.agentNoteDraft);
-              }}
-            >
-              <Icon icon="lucide:message-circle-more" className="h-3.5 w-3.5" />
-              {t('motion.sendTimingNote')}
-            </Button>
-          </div>
-        </FloatingDismissLayer>
+        <MotionSplitTweenPopover
+          splitPrompt={splitPrompt}
+          busy={busy}
+          onClose={() => setSplitPrompt(null)}
+          onApplyTimingPatch={onApplyTimingPatch}
+          onSendTimingNoteToAgent={onSendTimingNoteToAgent}
+        />
       ) : null}
     </div>
   );

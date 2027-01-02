@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  APP_VERSION,
+  APP_VERSION, DAEMON_PROTOCOL_VERSION,
   getDaemonInfoPath,
   type AiHostId,
   type CommentItem,
@@ -117,7 +117,7 @@ async function setupMockMotionMcp(options?: {
       host: '127.0.0.1',
       startedAt: new Date().toISOString(),
       version: APP_VERSION,
-      protocolVersion: 6,
+      protocolVersion: DAEMON_PROTOCOL_VERSION,
       mode: 'standalone',
     }),
     'utf8',

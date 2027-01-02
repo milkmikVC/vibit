@@ -6,6 +6,7 @@ import type {
   ResolvedMotionCommentAnchor,
 } from '@antielement/shared';
 import {
+  commentThreadText,
   createTranslator,
   type SupportedLocale,
   type Translator,
@@ -297,7 +298,7 @@ export function buildCommentsPrompt(
   const open = comments.filter((c) => c.status === 'open');
   const lines = open.map(
     (c, idx) =>
-      `${idx + 1}. [project="${project.id}" artifact="${artifactId}" kind="${normalizePaneArtifactKind(artifactKind)}" ${formatCommentAnchor(c.anchor as PolymorphicCommentAnchor, (c as CommentWithMotionResolution).resolvedMotionAnchor)} commentId="${c.id}"]: ${c.body}`,
+      `${idx + 1}. [project="${project.id}" artifact="${artifactId}" kind="${normalizePaneArtifactKind(artifactKind)}" ${formatCommentAnchor(c.anchor as PolymorphicCommentAnchor, (c as CommentWithMotionResolution).resolvedMotionAnchor)} commentId="${c.id}"]: ${commentThreadText(c)}`,
   );
   return (
     `${cmd} ` +

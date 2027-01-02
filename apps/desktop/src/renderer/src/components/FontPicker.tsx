@@ -397,12 +397,12 @@ export const FontPicker: React.FC<FontPickerProps> = ({
           onPreviewFont?.(opt.cssValue);
         }}
         onClick={() => commitOption(opt)}
-        className={`group flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[12px] transition-colors ${
+        className={`group flex cursor-pointer items-center justify-between gap-2 rounded-[7.5px] px-2.5 py-1.5 text-[12px] transition-colors ${
           isHighlighted
-            ? 'bg-surface-hover text-foreground'
+            ? 'bg-[#f3f5f9] text-[#151923]'
             : isSelected
-              ? 'bg-[#e8f0fe]/70 text-[#1a73e8]'
-              : 'text-foreground hover:bg-surface-hover'
+              ? 'bg-[#eef3ff] font-medium text-[#2864eb]'
+              : 'text-[#222937] hover:bg-[#f3f5f9]'
         }`}
       >
         <div className="min-w-0 flex-1">
@@ -417,8 +417,8 @@ export const FontPicker: React.FC<FontPickerProps> = ({
               <span
                 className={`shrink-0 rounded px-1 py-0.2 text-[9.5px] font-medium ${
                   isForged
-                    ? 'bg-[#e8f0fe] text-[#1a73e8]'
-                    : 'bg-surface-elevated text-muted-foreground'
+                    ? 'bg-[#eef3ff] text-[#2864eb]'
+                    : 'bg-[#f2f4f8] text-[#6c7586]'
                 }`}
               >
                 {opt.badge ?? scopeBadgeLabel(opt.scope)}
@@ -455,8 +455,8 @@ export const FontPicker: React.FC<FontPickerProps> = ({
               <Icon
                 icon={
                   exportingId === exportTarget.id
-                    ? 'heroicons:arrow-path'
-                    : 'heroicons:arrow-down-tray'
+                    ? 'vibit-solid:refresh'
+                    : 'vibit-solid:download'
                 }
                 className={`h-3 w-3 ${exportingId === exportTarget.id ? 'animate-spin' : ''}`}
               />
@@ -471,10 +471,10 @@ export const FontPicker: React.FC<FontPickerProps> = ({
               title={t('fontPicker.removeTitle')}
               className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded text-subtle-foreground opacity-0 transition-opacity hover:bg-danger/10 hover:text-danger group-hover:opacity-100 disabled:opacity-40"
             >
-              <Icon icon="heroicons:x-mark" className="h-3 w-3" />
+              <Icon icon="vibit-solid:close" className="h-3 w-3" />
             </button>
           ) : isSelected ? (
-            <Icon icon="heroicons:check" className="h-3.5 w-3.5 text-[#1a73e8]" />
+            <Icon icon="vibit-solid:check" className="h-3.5 w-3.5 text-[#2864eb]" />
           ) : (
             <span className="w-3.5" />
           )}
@@ -493,16 +493,16 @@ export const FontPicker: React.FC<FontPickerProps> = ({
           aria-label={ariaLabel ?? t('fontPicker.triggerAria')}
           className={
             triggerClassName ??
-            'flex h-8 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-surface px-2.5 text-left text-[12px] text-foreground outline-none transition-colors hover:border-border-strong focus:border-accent'
+            'flex h-[31px] w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[8.5px] bg-[#f3f5f9] px-2.5 text-left text-[12.5px] text-[#181e29] outline-none transition-all hover:bg-[#eceff5] data-[state=open]:bg-white data-[state=open]:ring-[1.5px] data-[state=open]:ring-[#2864eb]'
           }
         >
           <span
-            className="truncate font-medium"
+            className="truncate font-normal"
             style={{ fontFamily: formatFontFamilyCss(activePrimaryName || 'sans-serif') }}
           >
             {activePrimaryName || 'sans-serif'}
           </span>
-          <Icon icon="heroicons:chevron-down" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <Icon icon="vibit-solid:chevron-down" className="h-3.5 w-3.5 shrink-0 text-[#858e9e]" />
         </button>
       </PopoverTrigger>
 
@@ -532,9 +532,9 @@ export const FontPicker: React.FC<FontPickerProps> = ({
           }
         }}
       >
-        <div className="border-b border-border p-2">
-          <div className="flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface px-2 focus-within:border-accent">
-            <Icon icon="heroicons:magnifying-glass" className="h-3.5 w-3.5 shrink-0 text-subtle-foreground" />
+        <div className="border-b border-[#eef0f5] p-2">
+          <div className="flex h-8 items-center gap-1.5 rounded-[8.5px] bg-[#f3f5f9] px-2.5 transition-all focus-within:bg-white focus-within:ring-[1.5px] focus-within:ring-[#2864eb]">
+            <Icon icon="vibit-solid:search" className="h-3.5 w-3.5 shrink-0 text-subtle-foreground" />
             <input
               ref={searchInputRef}
               type="text"
@@ -555,7 +555,7 @@ export const FontPicker: React.FC<FontPickerProps> = ({
                 }}
                 className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded text-subtle-foreground hover:text-foreground"
               >
-                <Icon icon="heroicons:x-mark" className="h-3 w-3" />
+                <Icon icon="vibit-solid:close" className="h-3 w-3" />
               </button>
             ) : null}
           </div>
@@ -577,7 +577,7 @@ export const FontPicker: React.FC<FontPickerProps> = ({
         >
           {loading && flatOptions.length === 0 ? (
             <div className="flex items-center justify-center gap-2 py-6 text-[12px] text-muted-foreground">
-              <Icon icon="heroicons:arrow-path" className="h-3.5 w-3.5 animate-spin" />
+              <Icon icon="vibit-solid:refresh" className="h-3.5 w-3.5 animate-spin" />
               <span>{t('fontPicker.loading')}</span>
             </div>
           ) : flatOptions.length === 0 ? (

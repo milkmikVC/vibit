@@ -196,6 +196,7 @@ describe('MCP Studio Pane i18n dictionaries', () => {
         artifactId: 'promo',
         status: 'open' as const,
         body: 'Delay title entrance by 0.4s',
+        replies: [{ body: 'Keep the exit unchanged', createdAt: '2026-12-29T00:01:00.000Z' }],
         createdAt: '2026-12-29T00:00:00.000Z',
         updatedAt: '2026-12-29T00:00:00.000Z',
         anchor: {
@@ -231,6 +232,7 @@ describe('MCP Studio Pane i18n dictionaries', () => {
 
     expect(agyPrompt.startsWith('/design-comments ')).toBe(true);
     expect(codexPrompt.startsWith('$design-comments ')).toBe(true);
+    expect(codexPrompt).toContain('Delay title entrance by 0.4s\n  ↳ Keep the exit unchanged');
     expect(agyPrompt).toContain('kind="motion"');
     expect(agyPrompt).toContain('[00:10.0] (drifted +2.0s from 00:08.0) [resolved-live]');
     expect(codexPrompt).toContain('compositionId="scene-01-hook" hfId="s1-title"');

@@ -336,6 +336,103 @@ const CHILD_CANVAS_BRIDGE_JS = `(function () {
     }
   }
 
+  function extractVarRef(rawVal) {
+    var m = String(rawVal || '').match(/var\\(\\s*(--[A-Za-z0-9_-]+)/);
+    return m && m[1] ? ('var(' + m[1] + ')') : undefined;
+  }
+
+  function collectChildColorTokenMetadata(el) {
+    var doc = (el && el.ownerDocument) || (typeof document !== 'undefined' ? document : null);
+    if (!doc || !doc.documentElement || typeof parseOverrideRules !== 'function') {
+      return {
+        colorTokens: [],
+        colorVar: undefined,
+        backgroundColorVar: undefined,
+        borderColorVar: undefined,
+        hasRawColorOverride: {}
+      };
+    }
+    var tokens = [];
+    var seenNames = {};
+    var rootCs = window.getComputedStyle(doc.documentElement);
+    var styleEls = doc.querySelectorAll ? doc.querySelectorAll('style:not([data-ae-child-bridge-style]):not([data-ae-workspace-fonts])') : [];
+    var varDefRe = /(--[A-Za-z0-9_-]+)\\s*:/g;
+    for (var i = 0; i < styleEls.length; i++) {
+      var txt = styleEls[i].textContent || '';
+      var m;
+      while ((m = varDefRe.exec(txt)) !== null) {
+        var vName = m[1];
+        if (!vName || seenNames[vName]) continue;
+        if (/^--(ae-locked|ae-viewport|ae-orbit|tw-|webkit-|radix-)/i.test(vName)) continue;
+        seenNames[vName] = true;
+        var propRaw = rootCs && typeof rootCs.getPropertyValue === 'function' ? rootCs.getPropertyValue(vName) : '';
+        var resolved = rgbToHex((propRaw || '').trim());
+        if (/^#[0-9a-f]{6}$/i.test(resolved)) {
+          tokens.push({ name: vName, hex: resolved.toLowerCase() });
+        }
+      }
+    }
+    var vars = {};
+    var rawOv = {};
+    var inspectDeclBlock = function (decls, isExplicitOverride) {
+      if (!decls) return;
+      var mapProps = [
+        ['color', ['color']],
+        ['backgroundColor', ['background-color', 'background']],
+        ['borderColor', ['border-color', 'border-top-color']]
+      ];
+      for (var p = 0; p < mapProps.length; p++) {
+        var outKey = mapProps[p][0];
+        var cssKeys = mapProps[p][1];
+        for (var k = 0; k < cssKeys.length; k++) {
+          var dv = decls[cssKeys[k]];
+          if (!dv) continue;
+          var vr = extractVarRef(dv);
+          if (vr) {
+            vars[outKey] = vr;
+            if (isExplicitOverride) rawOv[outKey] = false;
+          } else if (isExplicitOverride) {
+            delete vars[outKey];
+            rawOv[outKey] = true;
+          }
+        }
+      }
+    };
+    var sel = (!el || el === doc.body || el === doc.documentElement || typeof buildSelector !== 'function') ? 'body' : buildSelector(el);
+    for (var s = 0; s < styleEls.length; s++) {
+      if (styleEls[s].getAttribute('data-ae-overrides') === '1' || styleEls[s].getAttribute('data-ae-preview-overrides') === '1') continue;
+      var sheetRules = parseOverrideRules(styleEls[s].textContent || '');
+      var ruleSels = Object.keys(sheetRules);
+      for (var rs = 0; rs < ruleSels.length; rs++) {
+        var rSel = ruleSels[rs];
+        try {
+          if (el && el.matches && el.matches(rSel)) {
+            inspectDeclBlock(sheetRules[rSel], false);
+          }
+        } catch (_e) {}
+      }
+    }
+    if (el && el.getAttribute) {
+      var inlineText = el.getAttribute('style') || '';
+      if (inlineText) {
+        var inlineRules = parseOverrideRules('x{' + inlineText + '}');
+        inspectDeclBlock(inlineRules.x, true);
+      }
+    }
+    var ovEl = doc.querySelector ? doc.querySelector('style[data-ae-overrides="1"]') : null;
+    if (ovEl) {
+      var ovRules = parseOverrideRules(ovEl.textContent || '');
+      inspectDeclBlock(ovRules[sel], true);
+    }
+    return {
+      colorTokens: tokens.slice(0, 32),
+      colorVar: vars.color,
+      backgroundColorVar: vars.backgroundColor,
+      borderColorVar: vars.borderColor,
+      hasRawColorOverride: rawOv
+    };
+  }
+
   function readComputedStyles(el) {
     return withSettledAnimationSample(el, function () {
       var cs = window.getComputedStyle(el);
@@ -343,6 +440,7 @@ const CHILD_CANVAS_BRIDGE_JS = `(function () {
       var fs = parseFloat(cs.fontSize) || 14;
       var lh = parseFloat(cs.lineHeight);
       var ls = parseFloat(cs.letterSpacing);
+      var tokMeta = collectChildColorTokenMetadata(el);
       return {
         fontFamily: (cs.fontFamily || 'sans-serif').split(',')[0].replace(/['"]/g, '').trim(),
         fontWeight: String(cs.fontWeight || '400'),
@@ -365,7 +463,12 @@ const CHILD_CANVAS_BRIDGE_JS = `(function () {
         display: cs.display || 'block',
         gap: cs.gap && cs.gap !== 'normal' ? cs.gap : '0px',
         transform: cs.transform || 'none',
-        borderStyle: cs.borderTopStyle || 'none'
+        borderStyle: cs.borderTopStyle || 'none',
+        colorTokens: tokMeta.colorTokens,
+        colorVar: tokMeta.colorVar,
+        backgroundColorVar: tokMeta.backgroundColorVar,
+        borderColorVar: tokMeta.borderColorVar,
+        hasRawColorOverride: tokMeta.hasRawColorOverride
       };
     });
   }
@@ -1493,9 +1596,9 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     position: fixed !important;
     inset: 0 !important;
     overflow: hidden !important;
-    background-color: #f4f4f6 !important;
-    background-image: radial-gradient(rgba(17, 19, 24, 0.1) 1px, transparent 1px) !important;
-    background-size: 24px 24px !important;
+    background-color: #f4f6f9 !important;
+    background-image: radial-gradient(#cdd2dc 0.9px, transparent 1px) !important;
+    background-size: 20px 20px !important;
     font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif !important;
   }
   #ae-canvas-stage[data-mode="hand"] {
@@ -1533,82 +1636,124 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
   }
   .ae-frame-header {
     display: flex !important;
-    align-items: flex-end !important;
+    align-items: center !important;
     justify-content: space-between !important;
-    gap: 16px !important;
-    margin-bottom: 14px !important;
-    color: #111318 !important;
+    gap: 12px !important;
+    margin-bottom: 10px !important;
+    color: #5a6272 !important;
     user-select: none !important;
   }
   .ae-frame-title-wrap {
     display: flex !important;
     flex-direction: column !important;
-    gap: 3px !important;
+    gap: 2px !important;
     flex: 1 1 0 !important;
     min-width: 0 !important;
   }
+  .ae-frame-title-line {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    min-width: 0 !important;
+    cursor: pointer !important;
+  }
+  .ae-frame-device-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #6b7382 !important;
+    flex-shrink: 0 !important;
+  }
   .ae-frame-title {
-    font-size: 18px !important;
-    font-weight: 600 !important;
-    letter-spacing: -0.015em !important;
-    color: #111318 !important;
+    font-size: 13.5px !important;
+    font-weight: 550 !important;
+    letter-spacing: -0.01em !important;
+    color: #555e70 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  .ae-frame-title-line:hover .ae-frame-title,
+  .ae-frame-title-line:hover .ae-frame-device-icon {
+    color: #151923 !important;
   }
   .ae-frame-note {
-    font-size: 14px !important;
-    color: #5e6573 !important;
+    font-size: 12px !important;
+    color: #7c8596 !important;
   }
   .ae-frame-actions {
     display: flex !important;
     align-items: center !important;
-    gap: 6px !important;
+    gap: 3px !important;
     flex-shrink: 0 !important;
   }
   .ae-play-btn {
     box-sizing: border-box !important;
     display: inline-flex !important;
     align-items: center !important;
-    height: 22px !important;
-    gap: 5px !important;
-    border: 1px solid rgba(17, 19, 24, 0.15) !important;
+    justify-content: center !important;
+    width: 28px !important;
+    height: 28px !important;
+    border: none !important;
     background: transparent !important;
-    color: #555965 !important;
-    border-radius: 6px !important;
-    padding: 0 10px !important;
+    color: #788192 !important;
+    border-radius: 8px !important;
+    padding: 0 !important;
     font-size: 11.5px !important;
     font-weight: 500 !important;
     line-height: 1 !important;
-    letter-spacing: -0.01em !important;
     box-shadow: none !important;
     cursor: pointer !important;
-    transition: background 120ms ease, border-color 120ms ease, color 120ms ease !important;
+    transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease !important;
+  }
+  .ae-play-btn > span {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
   }
   .ae-play-btn svg {
-    width: 11px !important;
-    height: 11px !important;
+    width: 12px !important;
+    height: 12px !important;
     flex-shrink: 0 !important;
   }
   .ae-play-btn:hover {
-    background: rgba(17, 19, 24, 0.05) !important;
-    border-color: rgba(17, 19, 24, 0.28) !important;
-    color: #111318 !important;
+    background: #ffffff !important;
+    color: #151923 !important;
+    box-shadow: 0 1px 3px rgba(15, 26, 48, 0.09) !important;
   }
   .ae-icon-btn {
-    width: 32px !important;
-    height: 32px !important;
+    width: 28px !important;
+    height: 28px !important;
     padding: 0 !important;
     border: none !important;
     background: transparent !important;
-    color: #555965 !important;
+    color: #788192 !important;
     border-radius: 8px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
-    transition: background 120ms ease, color 120ms ease !important;
+    transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease, opacity 140ms ease !important;
+  }
+  .ae-icon-btn svg {
+    width: 14.5px !important;
+    height: 14.5px !important;
   }
   .ae-icon-btn:hover {
-    background: rgba(17, 19, 24, 0.08) !important;
-    color: #111318 !important;
+    background: #ffffff !important;
+    color: #151923 !important;
+    box-shadow: 0 1px 3px rgba(15, 26, 48, 0.09) !important;
+  }
+  .ae-frame-col:not(:hover) .ae-lock-btn[data-locked="0"],
+  .ae-frame-col:not(:hover) [data-ae-dl-btn="1"],
+  .ae-frame-col:not(:hover) .ae-replay-btn {
+    opacity: 0 !important;
   }
   .ae-lock-btn[data-locked="1"] {
     color: #d97706 !important;
@@ -1636,18 +1781,18 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     cursor: default !important;
   }
   .ae-play-btn[data-playing="1"] {
-    border-color: rgba(200, 100, 70, 0.35) !important;
-    background: rgba(200, 100, 70, 0.1) !important;
-    color: #c86446 !important;
+    border-color: rgba(40, 100, 235, 0.35) !important;
+    background: rgba(40, 100, 235, 0.1) !important;
+    color: #2864eb !important;
   }
   .ae-play-btn[data-playing="1"]:hover {
-    border-color: rgba(200, 100, 70, 0.5) !important;
-    background: rgba(200, 100, 70, 0.16) !important;
-    color: #b85638 !important;
+    border-color: rgba(40, 100, 235, 0.5) !important;
+    background: rgba(40, 100, 235, 0.16) !important;
+    color: #1e54d4 !important;
   }
   .ae-frame-body {
     position: relative !important;
-    border-radius: 10px !important;
+    border-radius: 14px !important;
     overflow: hidden !important;
     isolation: isolate !important;
     container-type: inline-size !important;
@@ -1656,8 +1801,8 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     display: flex !important;
     flex-direction: column !important;
     background: #ffffff;
-    box-shadow: 0 20px 54px rgba(17, 19, 24, 0.12) !important;
-    border: 1px solid rgba(17, 19, 24, 0.1) !important;
+    box-shadow: 0 20px 50px -12px rgba(15, 26, 48, 0.14), 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+    border: 1px solid rgba(15, 26, 48, 0.085) !important;
   }
   #ae-canvas-stage[data-zooming="1"] #ae-canvas-world,
   #ae-canvas-stage[data-panning="1"] #ae-canvas-world,
@@ -1707,31 +1852,42 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
   .ae-comment-pin {
     position: absolute !important;
     transform: translate(-50%, -50%) !important;
-    width: 26px !important;
-    height: 26px !important;
-    border-radius: 999px 999px 999px 3px !important;
-    border: 2px solid #ffffff !important;
-    background: #d97757 !important;
+    width: 25px !important;
+    height: 25px !important;
+    border-radius: 8px 8px 8px 2.5px !important;
+    border: 1.5px solid #ffffff !important;
+    background: #2864eb !important;
     color: #ffffff !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
     cursor: pointer !important;
     pointer-events: auto !important;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36) !important;
+    box-shadow: 0 3px 10px rgba(24, 48, 112, 0.25), 0 0 0 0.5px rgba(15, 26, 48, 0.06) !important;
+    transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease, color 140ms ease !important;
+  }
+  .ae-comment-pin:hover {
+    transform: translate(-50%, -50%) scale(1.08) !important;
   }
   .ae-comment-pin[data-status="resolved"] {
-    background: #52525b !important;
-    opacity: 0.72 !important;
+    background: #647087 !important;
+    opacity: 0.76 !important;
   }
   .ae-comment-pin[data-status="resolved"][data-active="1"] {
     opacity: 1 !important;
   }
+  .ae-comment-pin[data-muted="1"]:not([data-status="resolved"]) {
+    background: #ffffff !important;
+    color: #2864eb !important;
+    border: 1.5px solid #2864eb !important;
+    box-shadow: 0 3px 10px rgba(15, 26, 48, 0.12) !important;
+  }
   .ae-comment-pin[data-active="1"] {
-    transform: translate(-50%, -50%) scale(1.18) !important;
-    box-shadow: 0 0 0 4px rgba(217, 119, 87, 0.45) !important;
+    z-index: 2 !important;
+    transform: translate(-50%, -50%) scale(1.06) !important;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px rgba(40, 100, 235, 0.25), 0 6px 16px rgba(24, 48, 112, 0.28) !important;
   }
   #ae-back-overview-btn {
     position: fixed !important;
@@ -1783,23 +1939,23 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     color: #f4f4f6 !important;
   }
   #ae-canvas-stage[data-ae-theme="dark"] .ae-play-btn[data-playing="1"] {
-    border-color: rgba(217, 119, 87, 0.45) !important;
-    background: rgba(217, 119, 87, 0.18) !important;
-    color: #e88e72 !important;
+    border-color: rgba(59, 120, 255, 0.45) !important;
+    background: rgba(40, 100, 235, 0.2) !important;
+    color: #70a0ff !important;
   }
   #ae-canvas-stage[data-ae-theme="dark"] .ae-frame-body {
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48) !important;
     border-color: rgba(255, 255, 255, 0.1) !important;
   }
   #ae-canvas-stage .ae-frame-body[data-playing="1"] {
-    border-color: #c86446 !important;
-    outline: 2px solid #c86446 !important;
+    border-color: #2864eb !important;
+    outline: 2px solid #2864eb !important;
     outline-offset: -1px !important;
-    box-shadow: 0 24px 64px rgba(17, 19, 24, 0.16) !important;
+    box-shadow: 0 24px 64px rgba(15, 26, 48, 0.16) !important;
   }
   #ae-canvas-stage[data-ae-theme="dark"] .ae-frame-body[data-playing="1"] {
-    border-color: #c86446 !important;
-    outline: 2px solid #c86446 !important;
+    border-color: #3b78ff !important;
+    outline: 2px solid #3b78ff !important;
     outline-offset: -1px !important;
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52) !important;
   }
@@ -1916,16 +2072,22 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
   }
   #ae-canvas-stage[data-view="single"][data-fit="fill"] .ae-frame-body[data-playing="1"] {
     border-color: transparent !important;
-    outline: 2px solid rgba(26, 115, 232, 0.35) !important;
+    outline: 2px solid rgba(40, 100, 235, 0.35) !important;
     outline-offset: -2px !important;
     box-shadow: none !important;
   }
   #ae-canvas-stage[data-view="single"][data-fit="fit"] {
-    background-image: none !important;
-    background-color: #f3f4f6 !important;
+    background-color: #f4f6f9 !important;
+    background-image: radial-gradient(#cdd2dc 0.9px, transparent 1px) !important;
+  }
+  #ae-canvas-stage[data-view="single"][data-fit="fit"] .ae-frame-body {
+    border-radius: 14px !important;
+    border: 1px solid rgba(15, 26, 48, 0.085) !important;
+    box-shadow: 0 22px 52px -14px rgba(15, 26, 48, 0.16), 0 2px 8px rgba(15, 23, 42, 0.05) !important;
   }
   #ae-canvas-stage[data-view="single"][data-fit="fit"][data-ae-theme="dark"] {
-    background-color: #0f1014 !important;
+    background-color: #0b0c0f !important;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px) !important;
   }
   .ae-frame-iframe {
     width: 100% !important;
@@ -1996,8 +2158,8 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     top: 0;
     pointer-events: none;
     z-index: 2147483644;
-    border: 1px solid #2563eb;
-    background: rgba(37, 99, 235, 0.1);
+    border: 1px solid #3b78ff;
+    background: rgba(40, 100, 235, 0.09);
     border-radius: 2px;
     box-sizing: border-box;
     display: none;
@@ -2008,8 +2170,8 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     top: 0;
     pointer-events: none;
     z-index: 2147483642;
-    border: 1.5px solid #2563eb;
-    background: rgba(37, 99, 235, 0.04);
+    border: 1.5px solid #3b78ff;
+    background: rgba(40, 100, 235, 0.035);
     box-sizing: border-box;
   }
   #ae-selection-box {
@@ -2018,7 +2180,7 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     top: 0;
     pointer-events: none;
     z-index: 2147483643;
-    border: 1.5px solid #2563eb;
+    border: 1.5px solid #3b78ff;
     box-sizing: border-box;
     will-change: transform;
     display: none;
@@ -2036,9 +2198,10 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     width: 8px;
     height: 8px;
     background: #ffffff;
-    border: 1.5px solid #2563eb;
+    border: 1.5px solid #2864eb;
     box-sizing: border-box;
-    border-radius: 1.5px;
+    border-radius: 999px;
+    box-shadow: 0 1px 3px rgba(15, 26, 48, 0.24);
   }
   .ae-sel-tl { left: -4px; top: -4px; }
   .ae-sel-tr { right: -4px; top: -4px; }
@@ -2145,7 +2308,7 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     }
   }
   .ae-frame-body[data-agent-state="working"] {
-    box-shadow: 0 0 0 1px rgba(200, 100, 70, 0.16), 0 14px 36px rgba(17, 19, 24, 0.07) !important;
+    box-shadow: 0 0 0 1px rgba(40, 100, 235, 0.18), 0 14px 36px rgba(15, 26, 48, 0.08) !important;
   }
   .ae-frame-body[data-agent-state="done"] {
     animation: ae-agent-done-ring 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
@@ -2178,12 +2341,12 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     pointer-events: none !important;
     background: conic-gradient(
       from var(--ae-orbit-angle),
-      rgba(200, 100, 70, 0.08) 0deg,
-      rgba(200, 100, 70, 0.1) 210deg,
-      rgba(200, 100, 70, 0.45) 285deg,
-      rgba(200, 100, 70, 0.88) 334deg,
-      rgba(232, 152, 124, 0.96) 352deg,
-      rgba(200, 100, 70, 0.08) 360deg
+      rgba(40, 100, 235, 0.08) 0deg,
+      rgba(40, 100, 235, 0.1) 210deg,
+      rgba(40, 100, 235, 0.48) 285deg,
+      rgba(40, 100, 235, 0.9) 334deg,
+      rgba(96, 155, 255, 0.96) 352deg,
+      rgba(40, 100, 235, 0.08) 360deg
     ) !important;
     -webkit-mask:
       linear-gradient(#fff 0 0) content-box,
@@ -2198,12 +2361,12 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
   #ae-canvas-stage[data-ae-theme="dark"] .ae-frame-agent-orbit {
     background: conic-gradient(
       from var(--ae-orbit-angle),
-      rgba(217, 119, 87, 0.1) 0deg,
-      rgba(217, 119, 87, 0.12) 210deg,
-      rgba(217, 119, 87, 0.48) 285deg,
-      rgba(217, 119, 87, 0.9) 334deg,
-      rgba(244, 174, 148, 0.98) 352deg,
-      rgba(217, 119, 87, 0.1) 360deg
+      rgba(59, 120, 255, 0.1) 0deg,
+      rgba(59, 120, 255, 0.12) 210deg,
+      rgba(59, 120, 255, 0.5) 285deg,
+      rgba(59, 120, 255, 0.92) 334deg,
+      rgba(130, 178, 255, 0.98) 352deg,
+      rgba(59, 120, 255, 0.1) 360deg
     ) !important;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -2276,6 +2439,8 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
   var ICON_DOWNLOAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"></path></svg>';
   var ICON_LOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
   var ICON_UNLOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>';
+  var ICON_DESKTOP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2.5"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg>';
+  var ICON_PHONE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2.5"></rect><path d="M12 18h.01"></path></svg>';
 
   function isFrameLocked(frameId) {
     if (artifactLocked) return true;
@@ -2602,10 +2767,25 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
 
       var titleWrap = document.createElement('div');
       titleWrap.className = 'ae-frame-title-wrap';
+      var titleLine = document.createElement('div');
+      titleLine.className = 'ae-frame-title-line';
+      var devIconEl = document.createElement('span');
+      devIconEl.className = 'ae-frame-device-icon';
+      devIconEl.innerHTML = widthNum <= 520 ? ICON_PHONE : ICON_DESKTOP;
       var titleEl = document.createElement('div');
       titleEl.className = 'ae-frame-title';
       titleEl.textContent = title;
-      titleWrap.appendChild(titleEl);
+      titleLine.appendChild(devIconEl);
+      titleLine.appendChild(titleEl);
+      titleLine.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (!isDesignSystemArtifact) {
+          enterSingleView(frameId, singleFitMode);
+        } else {
+          focusFrame(frameId);
+        }
+      });
+      titleWrap.appendChild(titleLine);
       if (note) {
         var noteEl = document.createElement('div');
         noteEl.className = 'ae-frame-note';
@@ -2700,10 +2880,10 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
         });
         actions.appendChild(lockBtn);
       }
-      actions.appendChild(fullBtn);
       actions.appendChild(dlBtn);
       actions.appendChild(replayBtn);
       actions.appendChild(playBtn);
+      actions.appendChild(fullBtn);
       header.appendChild(titleWrap);
       header.appendChild(actions);
 
@@ -2955,10 +3135,13 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     if (!info) return;
     var sw = stageEl.clientWidth || window.innerWidth || 1280;
     var sh = stageEl.clientHeight || window.innerHeight || 800;
-    var padX = singleFitMode === 'fit' ? Math.min(24, Math.floor(sw / 4)) : 0;
-    var padY = singleFitMode === 'fit' ? Math.min(24, Math.floor(sh / 4)) : 0;
     var contentW = Math.max(info.col.offsetWidth || info.origW, 1) * viewport.zoom;
     var contentH = Math.max(info.body.offsetHeight || info.col.offsetHeight || info.origH, 1) * viewport.zoom;
+    var padX = singleFitMode === 'fit' ? Math.min(36, Math.floor(sw / 4)) : 0;
+    var padTop = singleFitMode === 'fit' ? Math.min(28, Math.floor(sh / 4)) : 0;
+    var padBot = singleFitMode === 'fit'
+      ? Math.min(84, Math.floor(sh / 3))
+      : (contentH > sh + 2 ? Math.min(80, Math.floor(sh / 4)) : 0);
     var nx = viewport.x;
     var ny = viewport.y;
     if (contentW <= sw - padX * 2 + 1) {
@@ -2966,10 +3149,11 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     } else {
       nx = Math.min(padX, Math.max(sw - padX - contentW, nx));
     }
-    if (contentH <= sh - padY * 2 + 1) {
-      ny = Math.round((sh - contentH) / 2);
+    var availH = sh - padTop - padBot;
+    if (contentH <= availH + 1) {
+      ny = singleFitMode === 'fit' ? Math.round(padTop + (availH - contentH) / 2) : 0;
     } else {
-      ny = Math.min(padY, Math.max(sh - padY - contentH, ny));
+      ny = Math.min(padTop, Math.max(sh - padBot - contentH, ny));
     }
     viewport.x = nx;
     viewport.y = ny;
@@ -3455,7 +3639,7 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
 
   function syncBackgroundGrid(forceSize) {
     if (forceSize || Math.abs(viewport.zoom - lastBgZoom) > 0.0005) {
-      var step = Math.max(12, 24 * viewport.zoom);
+      var step = Math.max(12, 20 * viewport.zoom);
       stageEl.style.backgroundSize = step + 'px ' + step + 'px';
       lastBgZoom = viewport.zoom;
     }
@@ -3650,12 +3834,15 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
       var actualH = info.isIframe
         ? info.origH
         : Math.max(info.origH, info.body.offsetHeight || info.origH);
-      var fitPad = Math.min(24, Math.floor(Math.min(sw, sh) / 4));
-      var pad = fitPad * 2;
+      var fitPadX = Math.min(36, Math.floor(sw / 4));
+      var fitTopPad = Math.min(28, Math.floor(sh / 4));
+      var fitBotPad = Math.min(84, Math.floor(sh / 3));
+      var availW = Math.max(120, sw - fitPadX * 2);
+      var availH = Math.max(120, sh - fitTopPad - fitBotPad);
       var fitZoom = actualH <= 1400
-        ? clampZoom(Math.min(1, (sw - pad) / info.origW, (sh - pad) / actualH))
-        : clampZoom(Math.min(1, (sw - pad) / info.origW));
-      var fitViewportH = Math.max(320, Math.floor((sh - pad) / Math.max(fitZoom, 0.1)));
+        ? clampZoom(Math.min(1, availW / info.origW, availH / actualH))
+        : clampZoom(Math.min(1, availW / info.origW));
+      var fitViewportH = Math.max(320, Math.floor(availH / Math.max(fitZoom, 0.1)));
       if (isNativePlaying && actualH > fitViewportH + 1) {
         info.body.style.height = fitViewportH + 'px';
         info.body.style.maxHeight = fitViewportH + 'px';
@@ -3665,7 +3852,7 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
           viewport = {
             zoom: fitZoom,
             x: Math.round((sw - info.origW * fitZoom) / 2),
-            y: Math.max(fitPad, Math.round((sh - fitViewportH * fitZoom) / 2))
+            y: Math.max(fitTopPad, Math.round(fitTopPad + (availH - fitViewportH * fitZoom) / 2))
           };
         }
       } else if (resetViewport) {
@@ -3673,7 +3860,7 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
         viewport = {
           zoom: fitZoom,
           x: Math.round((sw - info.origW * fitZoom) / 2),
-          y: scaledH <= sh - pad ? Math.round((sh - scaledH) / 2) : fitPad
+          y: scaledH <= availH ? Math.round(fitTopPad + (availH - scaledH) / 2) : fitTopPad
         };
       }
     }
@@ -3780,12 +3967,14 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     }
     var worldW = Math.max(1, worldEl.scrollWidth);
     var worldH = Math.max(1, worldEl.scrollHeight);
-    var pad = 40;
-    var zoom = clampZoom(Math.min((sw - pad * 2) / worldW, (sh - pad * 2) / worldH, 1));
+    var padX = 48;
+    var topPad = Math.min(44, Math.floor(sh / 4));
+    var botPad = Math.min(88, Math.floor(sh / 3));
+    var zoom = clampZoom(Math.min((sw - padX * 2) / worldW, (sh - topPad - botPad) / worldH, 1));
     viewport = {
       zoom: zoom,
       x: Math.round((sw - worldW * zoom) / 2),
-      y: Math.max(24, Math.round((sh - worldH * zoom) / 2))
+      y: Math.max(topPad, Math.round(topPad + (sh - topPad - botPad - worldH * zoom) / 2))
     };
     applyTransform({ syncState: true, immediateReport: true, includeFrames: true });
     if (wasPlaying) notifyPlayModeScrollChange(false, null);
@@ -3798,8 +3987,10 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     var sh = stageEl.clientHeight || window.innerHeight || 800;
     var colW = col.offsetWidth || 1440;
     var colH = col.offsetHeight || 900;
+    var topPad = Math.min(36, Math.floor(sh / 4));
+    var botPad = Math.min(84, Math.floor(sh / 3));
     var zoomX = (sw - 64) / colW;
-    var zoomY = colH <= 1300 ? (sh - 56) / colH : 1;
+    var zoomY = colH <= 1300 ? (sh - topPad - botPad) / colH : 1;
     var zoom = clampZoom(Math.min(1, zoomX, zoomY));
     var colLeft = col.offsetLeft;
     var colTop = col.offsetTop;
@@ -3807,8 +3998,8 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     viewport = {
       zoom: zoom,
       x: Math.round((sw - colW * zoom) / 2 - colLeft * zoom),
-      // Clamp the on-screen margin. Lower rows need a negative world translation.
-      y: Math.round(Math.max(16, (sh - colH * zoom) / 2) - colTop * zoom)
+      // Clamp the on-screen margin below the floating capsule toolbar.
+      y: Math.round(Math.max(topPad, topPad + (sh - topPad - botPad - colH * zoom) / 2) - colTop * zoom)
     };
     applyTransform({ syncState: true, immediateReport: true, includeFrames: true });
   }
@@ -3856,7 +4047,9 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
       pin.type = 'button';
       pin.className = 'ae-comment-pin';
       pin.setAttribute('data-status', comment.status || 'open');
-      pin.setAttribute('data-active', comment.id === highlightedCommentId ? '1' : '0');
+      var isPinActive = Boolean(highlightedCommentId && comment.id === highlightedCommentId);
+      pin.setAttribute('data-active', isPinActive ? '1' : '0');
+      pin.setAttribute('data-muted', (highlightedCommentId && !isPinActive) ? '1' : '0');
       pin.style.left = (comment.anchor.xRatio * 100) + '%';
       pin.style.top = (comment.anchor.yRatio * 100) + '%';
       pin.textContent = String(idx + 1);
@@ -3876,16 +4069,16 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     if (!hoverBox) {
       hoverBox = document.createElement('div');
       hoverBox.style.cssText =
-        'position:fixed;left:0;top:0;pointer-events:none;z-index:2147483644;border:1.5px solid rgba(37,99,235,0.65);background:rgba(37,99,235,0.04);border-radius:2px;display:none;box-sizing:border-box;will-change:transform;';
+        'position:fixed;left:0;top:0;pointer-events:none;z-index:2147483644;border:1.5px solid rgba(59,120,255,0.72);background:rgba(40,100,235,0.035);border-radius:2px;display:none;box-sizing:border-box;will-change:transform;';
       document.body.appendChild(hoverBox);
     }
     if (effectiveMode() === 'comment') {
-      hoverBox.style.border = '2px dashed #d97757';
-      hoverBox.style.background = 'rgba(217,119,87,0.12)';
+      hoverBox.style.border = '1.5px dashed #2864eb';
+      hoverBox.style.background = 'rgba(40,100,235,0.08)';
       hoverBox.style.borderRadius = '4px';
     } else {
-      hoverBox.style.border = '1.5px solid rgba(37,99,235,0.65)';
-      hoverBox.style.background = 'rgba(37,99,235,0.04)';
+      hoverBox.style.border = '1.5px solid rgba(59,120,255,0.72)';
+      hoverBox.style.background = 'rgba(40,100,235,0.035)';
       hoverBox.style.borderRadius = '2px';
     }
   }
@@ -4073,6 +4266,105 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
     }
   }
 
+  function extractNativeVarRef(rawVal) {
+    var m = String(rawVal || '').match(/var\\(\\s*(--[A-Za-z0-9_-]+)/);
+    return m && m[1] ? ('var(' + m[1] + ')') : undefined;
+  }
+
+  function collectNativeColorTokenMetadata(el) {
+    var doc = (el && el.ownerDocument) || (typeof document !== 'undefined' ? document : null);
+    if (!doc || !doc.documentElement || typeof parseOverrideRules !== 'function') {
+      return {
+        colorTokens: [],
+        colorVar: undefined,
+        backgroundColorVar: undefined,
+        borderColorVar: undefined,
+        hasRawColorOverride: {}
+      };
+    }
+    var tokens = [];
+    var seenNames = {};
+    var frameScope = (el && el.closest && el.closest('[data-ae-frame]')) || doc.documentElement;
+    var scopeCs = window.getComputedStyle(frameScope);
+    var rootCs = window.getComputedStyle(doc.documentElement);
+    var styleEls = doc.querySelectorAll
+      ? doc.querySelectorAll('style:not([data-ae-runtime-style]):not([data-ae-font-style]):not([data-ae-workspace-fonts]):not([data-ae-static-style])')
+      : [];
+    var varDefRe = /(--[A-Za-z0-9_-]+)\\s*:/g;
+    for (var i = 0; i < styleEls.length; i++) {
+      var txt = styleEls[i].textContent || '';
+      var m;
+      while ((m = varDefRe.exec(txt)) !== null) {
+        var vName = m[1];
+        if (!vName || seenNames[vName]) continue;
+        if (/^--(ae-locked|ae-viewport|ae-orbit|tw-|webkit-|radix-)/i.test(vName)) continue;
+        seenNames[vName] = true;
+        var sRaw = scopeCs && typeof scopeCs.getPropertyValue === 'function' ? scopeCs.getPropertyValue(vName) : '';
+        var rRaw = rootCs && typeof rootCs.getPropertyValue === 'function' ? rootCs.getPropertyValue(vName) : '';
+        var rawVal = (sRaw || rRaw || '').trim();
+        var resolved = rgbToHex(rawVal);
+        if (/^#[0-9a-f]{6}$/i.test(resolved)) {
+          tokens.push({ name: vName, hex: resolved.toLowerCase() });
+        }
+      }
+    }
+    var vars = {};
+    var rawOv = {};
+    var inspectDeclBlock = function (decls, isExplicitOverride) {
+      if (!decls) return;
+      var mapProps = [
+        ['color', ['color']],
+        ['backgroundColor', ['background-color', 'background']],
+        ['borderColor', ['border-color', 'border-top-color']]
+      ];
+      for (var p = 0; p < mapProps.length; p++) {
+        var outKey = mapProps[p][0];
+        var cssKeys = mapProps[p][1];
+        for (var k = 0; k < cssKeys.length; k++) {
+          var dv = decls[cssKeys[k]];
+          if (!dv) continue;
+          var vr = extractNativeVarRef(dv);
+          if (vr) {
+            vars[outKey] = vr;
+            if (isExplicitOverride) rawOv[outKey] = false;
+          } else if (isExplicitOverride) {
+            delete vars[outKey];
+            rawOv[outKey] = true;
+          }
+        }
+      }
+    };
+    for (var s = 0; s < styleEls.length; s++) {
+      var stEl = styleEls[s];
+      var isOv = stEl.getAttribute('data-ae-overrides') === '1';
+      if (stEl.getAttribute('data-ae-preview-overrides') === '1') continue;
+      var sheetRules = parseOverrideRules(stEl.textContent || '');
+      var ruleSels = Object.keys(sheetRules);
+      for (var rs = 0; rs < ruleSels.length; rs++) {
+        var rSel = ruleSels[rs];
+        try {
+          if (el && el.matches && el.matches(rSel)) {
+            inspectDeclBlock(sheetRules[rSel], isOv);
+          }
+        } catch (_e) {}
+      }
+    }
+    if (el && el.getAttribute) {
+      var inlineText = el.getAttribute('style') || '';
+      if (inlineText) {
+        var inlineRules = parseOverrideRules('x{' + inlineText + '}');
+        inspectDeclBlock(inlineRules.x, true);
+      }
+    }
+    return {
+      colorTokens: tokens.slice(0, 32),
+      colorVar: vars.color,
+      backgroundColorVar: vars.backgroundColor,
+      borderColorVar: vars.borderColor,
+      hasRawColorOverride: rawOv
+    };
+  }
+
   function readComputedStyles(el) {
     return withSettledNativeStyleSample(el, function () {
       var cs = window.getComputedStyle(el);
@@ -4081,6 +4373,7 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
       var fs = parseFloat(cs.fontSize) || 14;
       var lh = parseFloat(cs.lineHeight);
       var ls = parseFloat(cs.letterSpacing);
+      var tokMeta = collectNativeColorTokenMetadata(el);
       return {
         fontFamily: (cs.fontFamily || 'sans-serif').split(',')[0].replace(/['"]/g, '').trim(),
         fontWeight: String(cs.fontWeight || '400'),
@@ -4103,7 +4396,12 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
         display: cs.display || 'block',
         gap: cs.gap && cs.gap !== 'normal' ? cs.gap : '0px',
         transform: cs.transform || 'none',
-        borderStyle: cs.borderTopStyle || 'none'
+        borderStyle: cs.borderTopStyle || 'none',
+        colorTokens: tokMeta.colorTokens,
+        colorVar: tokMeta.colorVar,
+        backgroundColorVar: tokMeta.backgroundColorVar,
+        borderColorVar: tokMeta.borderColorVar,
+        hasRawColorOverride: tokMeta.hasRawColorOverride
       };
     });
   }
@@ -6076,10 +6374,15 @@ const RUNTIME_SCRIPT = `<style data-ae-runtime-style="1">
           enterSingleView(data.frameId || fallbackFid, singleFitMode);
         }
       } else if (data.cmd === 'select-frame' && data.frameId) {
-        if (canvasViewMode === 'single') {
+        if (!isDesignSystemArtifact || canvasViewMode === 'single') {
           enterSingleView(data.frameId, singleFitMode);
         } else {
           focusFrame(data.frameId);
+        }
+      } else if (data.cmd === 'zoom-to' && typeof data.zoom === 'number' && isFinite(data.zoom) && data.zoom > 0) {
+        var nextTargetZ = clampZoom(data.zoom);
+        if (Math.abs(nextTargetZ - viewport.zoom) > 0.001) {
+          zoomAt(nextTargetZ / viewport.zoom, sw / 2, sh / 2, true);
         }
       } else if (data.cmd === 'toggle-play') {
         var playTarget = data.frameId || fallbackFid;

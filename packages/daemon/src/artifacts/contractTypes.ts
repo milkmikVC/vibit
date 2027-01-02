@@ -1,3 +1,4 @@
+import type { IconMotionSource } from '@antielement/shared';
 import type { IconStyle } from '@antielement/icon-forge';
 import type { LicenseAuditResult, LicenseAuditStatus } from '@antielement/font-forge';
 
@@ -25,8 +26,7 @@ export interface IconVersionMeta {
   source?: 'forge' | 'import' | 'legacy';
 }
 
-export interface IconCatalogEntry {
-  current: string | null;
+export interface IconCatalogEntry extends IconMotionSource {
   previous?: string | null;
   history: string[];
   /** Inline `<svg>` or `data:image/png;base64,...` of the currently approved version. */

@@ -31,12 +31,18 @@ import {
   getWorkbenchDescriptor,
 } from '../registry';
 import type { CustomWorkbenchProps } from '../types';
+import { MotionNotesPanel } from './MotionNotesPanel';
+import { getCaptionPreview } from './motionStudioAdapters';
 import { MotionStageTransportBar } from './MotionStageTransportBar';
 import {
   MotionApiError,
+  MotionHeaderBar,
   MotionInspectorPanel,
   MotionRenderPanel,
+  MotionSimpleNotesSidebar,
+  MotionSimplePlayer,
   MotionStage,
+  MotionStageViewportOverlays,
   MotionTimeline,
   MotionWorkbench,
   ToolchainInstallDialog,
@@ -51,7 +57,11 @@ import {
   deriveThreeVersionRenderModel,
   detectMotionImportFileKind,
   findClipAcrossOutline,
+  formatMotionClockFrames,
+  formatMotionClockShort,
+  formatMotionNotesForAi,
   formatMotionTimecode,
+  getSavedMotionWorkbenchMode,
   importMediaWithNativeProbe,
   isStageTargetLocked,
   parseCaptionsToStudioSegments,
@@ -59,11 +69,13 @@ import {
   popMotionUndo,
   pushMotionUndoEntry,
   readElementInlineStyleValue,
+  resetSavedMotionWorkbenchModes,
   resolveCompositionHtmlFromState,
   resolveCompositionSceneStartSec,
   resolveMotionCommentPins,
   resolveStageTargetAcrossOutline,
   resolveTimingEditIntent,
+  setSavedMotionWorkbenchMode,
   stepFrameTime,
   syncOutlineWithMotionLocks,
 } from './index';
@@ -201,7 +213,7 @@ const SAMPLE_OUTLINE: MotionCompositionOutline[] = [
 
 describe('MotionWorkbench registry, sealed stage, and 4 UI states', () => {
   it('wires MotionWorkbench into registry.ts and ARTIFACT_KIND_VISUALS.motion', () => {
-    expect(ARTIFACT_KIND_VISUALS.motion.icon).toBe('lucide:film');
+    expect(ARTIFACT_KIND_VISUALS.motion.icon).toBe('vibit-solid:motion');
     expect(getWorkbenchComponent('motion')).toBe(MotionWorkbench);
     expect(getCustomWorkbenchComponent('motion')).toBe(MotionWorkbench);
     expect(getWorkbenchDescriptor('motion')).toMatchObject({
@@ -240,7 +252,9 @@ describe('MotionWorkbench registry, sealed stage, and 4 UI states', () => {
     expect(html).toContain('sandbox-origin="opaque"');
     expect(html).not.toMatch(/<hyperframes-player[^>]*\ssrc=/);
     expect(html).not.toContain('allow-same-origin');
-    expect(html).toContain('00:08.00 / 00:12.00');
+    expect(html).not.toContain('Opaque Sealed Stage');
+    expect(html).toContain('00:08:00');
+    expect(html).toContain('/ 00:12:00');
   });
 
   it('renders MotionWorkbench empty project starter CTA cleanly in SSR', () => {
@@ -1767,5 +1781,356 @@ describe('P1-3 Root Stage Sub-Composition Picking, Inline Text Edit & 6 Associat
     } finally {
       await fs.rm(tmpHome, { recursive: true, force: true });
     }
+  });
+});
+
+describe('Dual-Mode [Simple | Advanced] Motion Video Workbench Architecture', () => {
+  it('defaults workbench mode to simple per artifact and persists mode switching across the session', () => {
+    resetSavedMotionWorkbenchModes();
+    expect(getSavedMotionWorkbenchMode('proj-a', 'teaser-1')).toBe('simple');
+    setSavedMotionWorkbenchMode('proj-a', 'teaser-1', 'pro');
+    expect(getSavedMotionWorkbenchMode('proj-a', 'teaser-1')).toBe('pro');
+    expect(getSavedMotionWorkbenchMode('proj-a', 'teaser-2')).toBe('simple');
+    resetSavedMotionWorkbenchModes();
+  });
+
+  it('keeps centered [Simple | Advanced] mode switcher at fixed coordinates in unified 52px subhead across both modes', () => {
+    const simpleHeaderHtml = renderWithProviders(
+      React.createElement(MotionHeaderBar, {
+        mode: 'simple',
+        artifactTitle: 'vibit Launch Film',
+        compositions: SAMPLE_OUTLINE,
+        activeComposition: SAMPLE_OUTLINE[0]!,
+        activeCompId: 'root',
+        widthVal: 1920,
+        heightVal: 1080,
+        fpsVal: 30,
+        durationVal: 12,
+        copiedPrompt: false,
+        effectiveLocked: false,
+        effectiveBusy: false,
+        onChangeMode: () => {},
+        onSelectComposition: () => {},
+        onTriggerMediaImport: () => {},
+        onCopyPrompt: () => {},
+        onOpenExport: () => {},
+      }),
+    );
+
+    expect(simpleHeaderHtml).toContain('data-motion-mode-switcher="1"');
+    expect(simpleHeaderHtml).toContain('data-motion-mode="simple" aria-pressed="true"');
+    expect(simpleHeaderHtml).toContain('data-motion-mode="pro" aria-pressed="false"');
+    expect(simpleHeaderHtml).toContain('vibit Launch Film');
+    expect(simpleHeaderHtml).toContain('1080p · 00:12');
+    expect(simpleHeaderHtml).toContain('Export Video');
+
+    const proHeaderHtml = renderWithProviders(
+      React.createElement(MotionHeaderBar, {
+        mode: 'pro',
+        artifactTitle: 'vibit Launch Film',
+        compositions: SAMPLE_OUTLINE,
+        activeComposition: SAMPLE_OUTLINE[0]!,
+        activeCompId: 'root',
+        widthVal: 1920,
+        heightVal: 1080,
+        fpsVal: 30,
+        durationVal: 12,
+        copiedPrompt: false,
+        effectiveLocked: false,
+        effectiveBusy: false,
+        onChangeMode: () => {},
+        onSelectComposition: () => {},
+        onTriggerMediaImport: () => {},
+        onCopyPrompt: () => {},
+        onOpenExport: () => {},
+      }),
+    );
+
+    expect(proHeaderHtml).toContain('data-motion-mode-switcher="1"');
+    expect(proHeaderHtml).toContain('data-motion-mode="pro" aria-pressed="true"');
+    expect(proHeaderHtml).toContain('Root Composition');
+    expect(proHeaderHtml).toContain('1920 × 1080 · 30 fps');
+    expect(proHeaderHtml).not.toContain('rev #');
+    expect(proHeaderHtml).toContain('Import Media');
+    expect(proHeaderHtml).toContain('Copy /motion-video Prompt');
+  });
+
+  it('shows imported captions once and hides only the managed preview when CC is off', () => {
+    const state = {
+      files: ['compositions/vibit-captions.html'],
+      preparedPreviewHtml: '<html><head></head><body><div data-vibit-managed-captions="1"></div></body></html>',
+    };
+    const original = state.preparedPreviewHtml;
+    const off = getCaptionPreview(state, false);
+    expect(off.hasMountedCaptionsComp).toBe(true);
+    expect(off.preparedPreviewHtml).toContain('[data-vibit-managed-captions="1"]{display:none!important}');
+    expect(getCaptionPreview(state, true)).toEqual({
+      preparedPreviewHtml: original, hasMountedCaptionsComp: true,
+    });
+
+    const unmounted = { ...state, preparedPreviewHtml: '<html><head></head><body></body></html>' };
+    expect(getCaptionPreview(unmounted, true).hasMountedCaptionsComp).toBe(false);
+    const custom = { ...unmounted, files: ['compositions/captions.html'] };
+    expect(getCaptionPreview(custom, false)).toEqual({
+      preparedPreviewHtml: custom.preparedPreviewHtml, hasMountedCaptionsComp: true,
+    });
+  });
+
+  it('renders Simple Mode floating player card, numbered pins, notes sidebar, and AI review export', () => {
+    expect(formatMotionClockShort(3.4)).toBe('00:03');
+    expect(formatMotionClockFrames(3.4, 30)).toBe('00:03:12');
+
+    const samplePins = resolveMotionCommentPins({
+      comments: [
+        {
+          id: 'c-1',
+          artifactId: 'teaser',
+          body: 'Align headline entrance with ribbon peak',
+          status: 'open',
+          createdAt: '2026-12-31T14:20:00Z',
+          updatedAt: '2026-12-31T14:20:00Z',
+          anchor: {
+            kind: 'motion',
+            xRatio: 0.77,
+            yRatio: 0.42,
+            motion: {
+              compositionId: 'scene-02',
+              hfId: 'hf-s2-title',
+              createdGlobalTimeSec: 3.4,
+              localOffsetSec: 1.4,
+              targetLabelSnapshot: 'Hero Headline',
+            },
+          },
+        },
+        {
+          id: 'c-2',
+          artifactId: 'teaser',
+          body: 'Stagger feature pills by 4 frames',
+          status: 'open',
+          createdAt: '2026-12-31T14:24:00Z',
+          updatedAt: '2026-12-31T14:24:00Z',
+          anchor: {
+            kind: 'motion',
+            xRatio: 0.5,
+            yRatio: 0.72,
+            motion: {
+              compositionId: 'root',
+              createdGlobalTimeSec: 6.6,
+              localOffsetSec: 6.6,
+              targetLabelSnapshot: 'Feature Pills',
+            },
+          },
+        },
+      ],
+      resolvedComments: [],
+      outline: SAMPLE_OUTLINE,
+    });
+
+    const lanes = buildMotionTimelineLanes({
+      composition: SAMPLE_OUTLINE[0]!,
+      locks: { compositions: [], elements: [], tracks: [] },
+    });
+
+    const playerHtml = renderWithProviders(
+      React.createElement(MotionSimplePlayer, {
+        isPlaying: false,
+        currentTimeSec: 3.4,
+        durationSec: 12,
+        playbackRate: 1,
+        showCaptions: true,
+        pins: samplePins,
+        activePinId: 'c-1',
+        lanes,
+        onTogglePlayPause: () => {},
+        onSeekTo: () => {},
+        onChangePlaybackRate: () => {},
+        onToggleCaptions: () => {},
+        onSelectPin: () => {},
+        onCommentAtCurrentFrame: () => {},
+      }),
+    );
+
+    expect(playerHtml).toContain('data-motion-simple-player="1"');
+    expect(playerHtml).toContain('data-simple-pin-number="1"');
+    expect(playerHtml).toContain('data-simple-pin-number="2"');
+    expect(playerHtml).toContain('00:03');
+    expect(playerHtml).toContain('/ 00:12');
+    expect(playerHtml).toContain('Captions');
+    expect(playerHtml).toContain('1.0x');
+    expect(playerHtml).toContain('Comment Here');
+
+    const sidebarHtml = renderWithProviders(
+      React.createElement(MotionSimpleNotesSidebar, {
+        artifactTitle: 'vibit Launch Film',
+        projectId: 'proj-1',
+        artifactId: 'teaser',
+        pins: samplePins,
+        activePinId: 'c-1',
+        currentTimeSec: 3.4,
+        fps: 30,
+        busy: false,
+        composerFocusTick: 0,
+        onSelectPin: () => {},
+        onToggleResolve: async () => {},
+        onDeleteComment: async () => {},
+        onAddNoteAtPlayhead: async () => {},
+      }),
+    );
+
+    expect(sidebarHtml).toContain('data-motion-simple-notes="1"');
+    expect(sidebarHtml).toContain('Copy for AI');
+    expect(sidebarHtml).toContain('Frame 00:03');
+    expect(sidebarHtml).toContain('Align headline entrance with ribbon peak');
+
+    const advancedHtml = renderWithProviders(
+      React.createElement(MotionNotesPanel, {
+        selectedClip: null,
+        pins: samplePins,
+        currentTimeSec: 3.4,
+        fps: 30,
+        busy: false,
+        onSeek: () => {},
+        onToggleResolve: async () => {},
+        onDeleteComment: async () => {},
+        onAddNoteAtPlayhead: async () => {},
+      }),
+    );
+    for (const panel of [sidebarHtml, advancedHtml]) {
+      expect(panel).toContain('aria-label="Delete comment"');
+    }
+
+    const aiPrompt = formatMotionNotesForAi({
+      title: 'vibit Launch Film',
+      projectId: 'proj-1',
+      artifactId: 'teaser',
+      pins: samplePins,
+      fps: 30,
+    });
+    expect(aiPrompt).toContain('/motion-video');
+    expect(aiPrompt).toContain('[scene-02#hf-s2-title]');
+    expect(aiPrompt).toContain('Align headline entrance with ribbon peak');
+  });
+
+  it('hides stage selection handles in Simple Mode while rendering hairline #3b78ff box + 4 handles, indented inspector wells, brand footer, and Engine trigger in Pro Mode', () => {
+    const samplePins = resolveMotionCommentPins({
+      comments: [
+        {
+          id: 'c-stage',
+          artifactId: 'teaser',
+          body: 'Pin on stage',
+          status: 'open',
+          createdAt: '2026-12-31T14:20:00Z',
+          updatedAt: '2026-12-31T14:20:00Z',
+          anchor: {
+            kind: 'motion',
+            xRatio: 0.75,
+            yRatio: 0.4,
+            motion: {
+              compositionId: 'root',
+              createdGlobalTimeSec: 3,
+              localOffsetSec: 3,
+            },
+          },
+        },
+      ],
+      resolvedComments: [],
+      outline: SAMPLE_OUTLINE,
+    });
+
+    const box = { leftPct: 20, topPct: 30, widthPct: 60, heightPct: 18 };
+    const simpleOverlaysHtml = renderWithProviders(
+      React.createElement(MotionStageViewportOverlays, {
+        mode: 'simple',
+        showSafeArea: true,
+        showCaptions: true,
+        currentTimeSec: 1.0,
+        selectionBox: box,
+        pins: samplePins,
+        activePinId: 'c-stage',
+        captionSegments: [{ id: 's1', groupId: 'g1', text: 'Burned-in preview cue', startSec: 0, endSec: 2 }],
+        hasMountedCaptionsComp: false,
+      }),
+    );
+    expect(simpleOverlaysHtml).not.toContain('data-motion-selection-box="1"');
+    expect(simpleOverlaysHtml).toContain('data-motion-stage-pin="1"');
+    expect(simpleOverlaysHtml).toContain('Burned-in preview cue');
+
+    const proOverlaysHtml = renderWithProviders(
+      React.createElement(MotionStageViewportOverlays, {
+        mode: 'pro',
+        showSafeArea: true,
+        showCaptions: true,
+        currentTimeSec: 1.0,
+        selectionBox: box,
+        pins: samplePins,
+        activePinId: 'c-stage',
+        captionSegments: [],
+        hasMountedCaptionsComp: false,
+      }),
+    );
+    expect(proOverlaysHtml).toContain('data-motion-selection-box="1"');
+    expect(proOverlaysHtml).toContain('9:16 Safe Zone');
+
+    const proInspectorHtml = renderWithProviders(
+      React.createElement(MotionInspectorPanel, {
+        activeTab: 'inspector',
+        composition: SAMPLE_OUTLINE[1]!,
+        outline: SAMPLE_OUTLINE,
+        selectedClip: SAMPLE_CLIPS[0]!,
+        motionLocks: { compositions: [], elements: [], tracks: [] },
+        artifactLocked: false,
+        brandOutdated: {
+          outdated: true,
+          changedRefs: [{ alias: 'Vibit Colors' }],
+        },
+        brandDiffPreview: null,
+        pins: [],
+        currentTimeSec: 8,
+        fps: 30,
+        busy: false,
+        onApplyPatch: async () => {},
+        onUpdateMotionLocks: async () => {},
+        onPreviewBrandSync: async () => {},
+        onApplyBrandSync: async () => {},
+        onSeek: () => {},
+        onAddNoteAtPlayhead: async () => {},
+      }),
+    );
+    expect(proInspectorHtml).toContain('Timing &amp; Easing');
+    expect(proInspectorHtml).toContain('Content &amp; Typography');
+    expect(proInspectorHtml).toContain('Appearance');
+    expect(proInspectorHtml).toContain('Lock Protection');
+    expect(proInspectorHtml).toContain('Vibit Colors updated');
+    expect(proInspectorHtml).toContain('Sync Snapshot');
+
+    const proRenderHtml = renderWithProviders(
+      React.createElement(MotionRenderPanel, {
+        renderModel: deriveThreeVersionRenderModel({
+          revision: 4,
+          activeRenderJob: null,
+          lastSucceededRender: null,
+          releases: [],
+        }),
+        compositions: SAMPLE_OUTLINE,
+        activeCompositionId: 'root',
+        width: 1920,
+        height: 1080,
+        defaultFps: 30,
+        inspectResult: null,
+        locked: false,
+        busy: false,
+        getPreviewAssetUrl: (r) => r,
+        onOpenToolchainDialog: () => {},
+        onInspect: async () => {},
+        onStartRender: async () => {},
+        onCancelRender: async () => {},
+        onPinRelease: async () => {},
+        onRestoreRelease: async () => {},
+      }),
+    );
+    expect(proRenderHtml).toContain('Engine');
+    expect(proRenderHtml).toContain('Output Settings');
+    expect(proRenderHtml).toContain('Recent Output');
+    expect(proRenderHtml).toContain('Delivery Releases');
   });
 });

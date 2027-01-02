@@ -17,6 +17,7 @@ import type {
   ArtifactMeta,
   CommentAnchor,
   CommentItem,
+  UpdateCommentInput,
   DaemonDiagnostics,
   DaemonInfo,
   DaemonWsEvent,
@@ -60,6 +61,7 @@ import {
   type ActiveDesignSystemDoc,
 } from './components/DesignSystemDocViewer';
 import { DesignSystemSidebar } from './components/DesignSystemSidebar';
+import { DesignSystemWorkbenchView } from './components/DesignSystemWorkbenchView';
 import { ErrorDialog } from './components/ErrorDialog';
 import { FullWindowView, type FullWindowFitMode } from './components/FullWindowView';
 import { HomeView } from './components/HomeView';
@@ -76,8 +78,8 @@ import { TooltipProvider } from './components/ui/tooltip';
 import { clearHomeThumbnailMemoryCaches } from './home/HtmlCanvasThumbnail';
 import { getDefaultStarterTitle } from './home/homeGrouping';
 import { useI18n } from './i18n';
+import { CanvasCapsuleToolbar } from './shell/CanvasCapsuleToolbar';
 import { StudioTabBar } from './shell/StudioTabBar';
-import { WorkbenchHeader } from './shell/WorkbenchHeader';
 import {
   applyBackgroundHtmlSave,
   buildStudioContextForTabState,
@@ -289,6 +291,7 @@ export const App: React.FC = () => {
   const [fontsLoading, setFontsLoading] = useState(false);
 
   const [dsSidebarOpen, setDsSidebarOpen] = useState(true);
+  const [dsViewSourceMode, setDsViewSourceMode] = useState(false);
   const [dsState, setDsState] = useState<ArtifactDesignSystemResponse | null>(null);
   const [dsLoading, setDsLoading] = useState(false);
   const [activeDsDoc, setActiveDsDoc] = useState<ActiveDesignSystemDoc | null>(null);
@@ -1285,16 +1288,11 @@ export const App: React.FC = () => {
     tabStateRef,
   ]);
 
+  useEffect(() => { setDsViewSourceMode(false); }, [selectedProjectId, selectedArtifactId]);
   useEffect(() => {
-    if (!agentActivity) {
-      return;
-    }
+    if (!agentActivity) return;
     const remainingMs = Date.parse(agentActivity.expiresAt) - Date.now();
-    if (Number.isNaN(remainingMs) || remainingMs <= 0) {
-      setAgentActivity(null);
-      setDismissedActivityKey(null);
-      return;
-    }
+    if (Number.isNaN(remainingMs) || remainingMs <= 0) { setAgentActivity(null); setDismissedActivityKey(null); return; }
     const timer = window.setTimeout(() => {
       setAgentActivity((prev) => (prev?.id === agentActivity.id && prev.updatedAt === agentActivity.updatedAt ? null : prev));
     }, remainingMs + 100);
@@ -2235,16 +2233,16 @@ export const App: React.FC = () => {
   const handleCreateComment = useCallback(
     async (anchor: CommentAnchor, body: string) => {
       if (!client || !selectedProjectId || !selectedArtifactId) {
-        return;
+        return false;
       }
       if (artifactDetail?.meta.locked) {
         showCanvasNotice(t('canvas.noticeCommentArtifactLocked'));
-        return;
+        return false;
       }
       const frameId = anchor.frameId?.trim();
       if (frameId && artifactDetail?.locks?.frames.includes(frameId)) {
         showCanvasNotice(t('canvas.noticeCommentPageLocked', { frameId }));
-        return;
+        return false;
       }
       if (
         frameId &&
@@ -2256,7 +2254,7 @@ export const App: React.FC = () => {
         )
       ) {
         showCanvasNotice(t('canvas.noticeCommentElementLocked'));
-        return;
+        return false;
       }
       try {
         const res = await client.createComment(selectedProjectId, selectedArtifactId, { anchor, body });
@@ -2274,11 +2272,13 @@ export const App: React.FC = () => {
         });
         setShowOpenComments(true);
         setHighlightedCommentId(res.comment.id);
+        setPropertiesOpen(false);
         setNotesOpen(true);
+        return true;
       } catch (err) {
         console.error('Failed to create comment:', err);
         setDialogError(sanitizeErrorForUser(err, 'comment', localeRef.current));
-        throw err;
+        return false;
       }
     },
     [
@@ -2292,33 +2292,30 @@ export const App: React.FC = () => {
     ],
   );
 
-  const handleToggleCommentStatus = async (comment: CommentItem) => {
-    if (!client || !selectedProjectId || !selectedArtifactId) {
-      return;
-    }
+  const handleUpdateComment = async (commentId: string, patch: UpdateCommentInput) => {
+    if (!client || !selectedProjectId || !selectedArtifactId) return false;
     try {
-      const nextStatus = comment.status === 'resolved' ? 'open' : 'resolved';
-      const res = await client.updateComment(selectedProjectId, selectedArtifactId, comment.id, {
-        status: nextStatus,
-      });
+      const { comment } = await client.updateComment(selectedProjectId, selectedArtifactId, commentId, patch);
       setArtifactDetail((prev) =>
         prev
-          ? {
-              ...prev,
-              comments: prev.comments.map((c) => (c.id === res.comment.id ? res.comment : c)),
-            }
+          ? { ...prev, comments: prev.comments.map((c) => (c.id === comment.id ? comment : c)) }
           : prev,
       );
-      if (
-        highlightedCommentId === comment.id &&
-        ((nextStatus === 'resolved' && !showResolvedComments) ||
-          (nextStatus === 'open' && !showOpenComments))
-      ) {
-        setHighlightedCommentId(null);
-      }
+      return true;
     } catch (err) {
-      console.error('Failed to update comment status:', err);
       setDialogError(sanitizeErrorForUser(err, 'comment', locale));
+      return false;
+    }
+  };
+
+  const handleToggleCommentStatus = async (comment: CommentItem) => {
+    const status = comment.status === 'resolved' ? 'open' : 'resolved';
+    if (!(await handleUpdateComment(comment.id, { status }))) return;
+    if (
+      highlightedCommentId === comment.id &&
+      (status === 'resolved' ? !showResolvedComments : !showOpenComments)
+    ) {
+      setHighlightedCommentId(null);
     }
   };
 
@@ -4173,28 +4170,13 @@ export const App: React.FC = () => {
 
   const visibleAgentActivity = useMemo(() => {
     if (!agentActivity) return null;
-    if (
-      dismissedActivityKey &&
-      dismissedActivityKey === `${agentActivity.id}:${agentActivity.phase}`
-    ) {
-      return null;
-    }
-    return agentActivity;
+    return dismissedActivityKey === `${agentActivity.id}:${agentActivity.phase}` ? null : agentActivity;
   }, [agentActivity, dismissedActivityKey]);
 
   const activeCanvasActivity = useMemo(() => {
-    if (!visibleAgentActivity || !selectedProjectId || !selectedArtifactId) {
-      return null;
-    }
-    if (visibleAgentActivity.projectId !== selectedProjectId) {
-      return null;
-    }
-    if (
-      visibleAgentActivity.artifactId &&
-      visibleAgentActivity.artifactId !== selectedArtifactId
-    ) {
-      return null;
-    }
+    if (!visibleAgentActivity || !selectedProjectId || !selectedArtifactId) return null;
+    if (visibleAgentActivity.projectId !== selectedProjectId) return null;
+    if (visibleAgentActivity.artifactId && visibleAgentActivity.artifactId !== selectedArtifactId) return null;
     return visibleAgentActivity;
   }, [visibleAgentActivity, selectedProjectId, selectedArtifactId]);
 
@@ -4220,6 +4202,7 @@ export const App: React.FC = () => {
     if (tabState.activeTab !== tabStateRef.current.activeTab) return;
     setShowOpenComments(true);
     setHighlightedCommentId(commentId);
+    setPropertiesOpen(false);
     setNotesOpen(true);
   }, [tabState.activeTab, tabStateRef]);
 
@@ -4309,14 +4292,148 @@ export const App: React.FC = () => {
     );
   }
 
+  const activeExportFrame =
+    (focusedFrameId ? frames.find((f) => f.id === focusedFrameId) : frames[0]) ?? frames[0] ?? null;
   const ActiveCustomWorkbench = isCustomWorkbenchKind(activeArtifactKind)
     ? getWorkbenchComponent(activeArtifactKind)
     : null;
+  const isFloatingDesignCanvas = !ActiveCustomWorkbench && activeArtifactKind === 'design';
+  const hasCanvasRightInspector = Boolean(
+    !ActiveCustomWorkbench &&
+      artifactDetail &&
+      currentProject &&
+      isDesignSystemArtifact &&
+      (propertiesOpen || notesOpen || dsSidebarOpen),
+  );
+
+  const renderNotesDrawer = () =>
+    artifactDetail && currentProject ? (
+      <NotesDrawer
+        key={tabState.activeTab}
+        projectId={currentProject.id}
+        projectName={currentProject.name}
+        artifactId={artifactDetail.meta.id}
+        artifactTitle={artifactDetail.meta.title}
+        artifactKind={activeArtifactKind}
+        comments={artifactDetail.comments}
+        showOpen={showOpenComments}
+        showResolved={showResolvedComments}
+        onToggleShowOpen={() => setShowOpenComments((prev) => !prev)}
+        onToggleShowResolved={() => setShowResolvedComments((prev) => !prev)}
+        highlightedCommentId={highlightedCommentId}
+        onClose={() => setNotesOpen(false)}
+        onSelectComment={(comment) => {
+          setHighlightedCommentId(comment.id);
+          if (comment.anchor.frameId) sendCanvasCommand({ cmd: 'focus-frame', frameId: comment.anchor.frameId });
+        }}
+        onToggleCommentStatus={handleToggleCommentStatus}
+        onDeleteComment={handleDeleteComment}
+        onReplyOrCreate={(target, body) =>
+          target
+            ? handleUpdateComment(target.id, { replyBody: body })
+            : handleCreateComment({ xRatio: 0.5, yRatio: 0.5 }, body)
+        }
+      />
+    ) : null;
+
+  const renderPropertiesDrawer = () => (
+    <PropertiesDrawer
+      selection={selectedElement}
+      artifactLocked={isArtifactLocked}
+      saveState={saveState}
+      saveError={saveError}
+      workspaceFonts={workspaceFonts}
+      pageFonts={pageFonts}
+      systemFonts={systemFonts}
+      fontsLoading={fontsLoading}
+      preferredTab={preferredDrawerTab.tab}
+      preferredTabSeq={preferredDrawerTab.seq}
+      tweaks={{
+        tweakState: tweaksController.tweakState,
+        schema: tweaksController.tweakSchema,
+        locked: isArtifactLocked,
+        saveState: tweaksController.tweakSaveState,
+        saveError: tweaksController.tweakSaveError,
+        conflicts: tweaksController.tweakConflicts,
+        onSetTweaks: tweaksController.setTweaks,
+        onResetTweaks: tweaksController.resetTweaks,
+        onResolveConflict: tweaksController.resolveConflict,
+        onDismissDeletedConflict: tweaksController.dismissDeletedConflict,
+        onDismissIncompatibleOverride: tweaksController.dismissIncompatibleOverride,
+        onReplay: () => sendCanvasCommand({ cmd: 'replay-frame', frameId: playingFrameId ?? focusedFrameId }),
+        onRetrySave: tweaksController.retrySaveTweaks,
+      }}
+      onApplyStyle={handleApplyElementStyle}
+      onPreviewStyle={handlePreviewElementStyle}
+      onExportWorkspaceFont={handleExportWorkspaceFont}
+      onRemoveWorkspaceFont={handleRemoveWorkspaceFont}
+      onResetElement={handleResetElementStyle}
+      onToggleLock={
+        selectedElement
+          ? () =>
+              void handleToggleElementLock({
+                frameId: selectedElement.frameId,
+                selector: selectedElement.selector,
+                dcId: selectedElement.dcId,
+                label: selectedElement.label,
+              })
+          : undefined
+      }
+      onRetrySave={() => void persistLatestHtml()}
+      onClose={() => setPropertiesOpen(false)}
+    />
+  );
+
+  const topbarWorkbench =
+    viewMode !== 'home'
+      ? {
+          currentProject,
+          currentArtifactMeta: currentArtifactMeta as PolymorphicArtifactMeta | null,
+          artifactDetail: artifactDetail as PolymorphicArtifactDetail | null,
+          outdatedRefs: linkedAssets?.outdatedRefs,
+          syncingRefs,
+          busyAction,
+          isArtifactLocked,
+          dsSidebarOpen,
+          onToggleDsSidebar: dsViewSourceMode
+            ? () => {
+                if (propertiesOpen || notesOpen) { setPropertiesOpen(false); setNotesOpen(false); setDsSidebarOpen(true); }
+                else setDsSidebarOpen((v) => !v);
+              }
+            : undefined,
+          onOpenArtifactTab: handleOpenArtifactFromHome,
+          onUpdateArtifactRefs: handleUpdateArtifactRefs,
+          onSyncOutdatedRef: (item: NonNullable<typeof linkedAssets>['outdatedRefs'][number]) => handleSyncOutdatedRefs([item]),
+          onSyncAllOutdatedRefs: handleSyncOutdatedRefs,
+          onToggleArtifactLock: () => {
+            const target = artifactDetail?.meta ?? currentArtifactMeta;
+            if (currentProject && target) void handleToggleArtifactLock(currentProject.id, target);
+          },
+          framesCount: Math.max(1, frames.length),
+          activeFrameLabel,
+          activeFrameWidth: activeExportFrame?.width,
+          activeFrameHeight: activeExportFrame?.height,
+          exporting,
+          exportProgress,
+          onExportCanvas: (format: ExportFormat) => handleExportArtifact(format),
+          onExportCustomWorkbench: ActiveCustomWorkbench ? handleExportCustomWorkbench : undefined,
+          propertiesOpen,
+          hasTweaks: tweaksController.hasTweaks,
+          overriddenTweaksCount: tweaksController.overriddenCount,
+          hasTweakConflicts: tweaksController.tweakConflicts.length > 0,
+          onToggleTweaks: handleToggleTweaksDrawer,
+          onToggleProperties: handleToggleProperties,
+          notesOpen,
+          openCommentsCount,
+          showOpenComments,
+          onToggleNotes: () => setNotesOpen((prev) => { if (!prev) setPropertiesOpen(false); return !prev; }),
+        }
+      : null;
 
   return (
     <TooltipProvider delayDuration={240}>
       <div className="ae-view-in flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground">
-        {/* Row 1: Persistent 42px Multi-Tab Studio Topbar */}
+        {/* Unified 50px Chrome-Style Multi-Tab Studio Topbar */}
         <StudioTabBar
           projects={projects}
           tabs={tabState.tabs}
@@ -4327,9 +4444,15 @@ export const App: React.FC = () => {
           hostsStatus={hostsStatus}
           agentActivity={visibleAgentActivity}
           updateState={updateState}
+          busyAction={busyAction}
+          currentProjectId={currentProject?.id ?? null}
+          currentArtifactId={(artifactDetail?.meta ?? currentArtifactMeta)?.id ?? null}
+          workbench={topbarWorkbench}
           onSelectHome={handleReturnHome}
           onSelectTab={handleSelectTab}
           onCloseTab={handleCloseTab}
+          onOpenArtifactTab={handleOpenArtifactFromHome}
+          onCreateProject={handleCreateProject}
           onOpenHostsGuide={() => {
             setSetupCheckError(null);
             setInstallNotice(null);
@@ -4378,131 +4501,45 @@ export const App: React.FC = () => {
             onOpenChangelog={() => setChangelogOpen(true)}
           />
         ) : (
-          <>
-            {/* Row 2: Active Artifact Workbench Header (hidden on Home tab) */}
-            <WorkbenchHeader
-              projects={projects}
-              currentProject={currentProject}
-              currentArtifactMeta={currentArtifactMeta as PolymorphicArtifactMeta | null}
-              artifactDetail={artifactDetail as PolymorphicArtifactDetail | null}
-              outdatedRefs={linkedAssets?.outdatedRefs}
-              syncingRefs={syncingRefs}
-              busyAction={busyAction}
-              isArtifactLocked={isArtifactLocked}
-              dsSidebarOpen={dsSidebarOpen}
-              onToggleDsSidebar={() => setDsSidebarOpen((v) => !v)}
-              onOpenArtifactTab={handleOpenArtifactFromHome}
-              onCreateProject={handleCreateProject}
-              onUpdateArtifactRefs={handleUpdateArtifactRefs}
-              onSyncOutdatedRef={(item) => handleSyncOutdatedRefs([item])}
-              onSyncAllOutdatedRefs={handleSyncOutdatedRefs}
-              onToggleArtifactLock={() => {
-                if (currentProject && (artifactDetail?.meta ?? currentArtifactMeta)) {
-                  void handleToggleArtifactLock(
-                    currentProject.id,
-                    (artifactDetail?.meta ?? currentArtifactMeta)!,
-                  );
-                }
-              }}
-              frames={frames}
-              focusedFrameId={focusedFrameId}
-              activeFrameLabel={activeFrameLabel}
-              canvasViewMode={canvasViewMode}
-              singleFitMode={singleFitMode}
-              playingFrameId={playingFrameId}
-              toolMode={toolMode}
-              onSelectToolMode={setToolMode}
-              zoom={zoom}
-              historyCounts={historyCounts}
-              onHistoryAction={(action) => void handleHistoryAction(action)}
-              onSendCanvasCommand={sendCanvasCommand}
-              exporting={exporting}
-              exportProgress={exportProgress}
-              onExportCanvas={(format) => handleExportArtifact(format)}
-              onExportCustomWorkbench={
-                ActiveCustomWorkbench ? handleExportCustomWorkbench : undefined
-              }
-              propertiesOpen={propertiesOpen}
-              hasTweaks={tweaksController.hasTweaks}
-              overriddenTweaksCount={tweaksController.overriddenCount}
-              hasTweakConflicts={tweaksController.tweakConflicts.length > 0}
-              onToggleTweaks={handleToggleTweaksDrawer}
-              notesOpen={notesOpen}
-              openCommentsCount={openCommentsCount}
-              showOpenComments={showOpenComments}
-              onToggleNotes={() => {
-                setNotesOpen((prev) => {
-                  const next = !prev;
-                  if (next) setPropertiesOpen(false);
-                  return next;
-                });
-              }}
-            />
-
-            {/* Elevated Concentric Stage (Canvas OR Native React Custom Workbench) */}
-            <div className="flex min-h-0 flex-1 overflow-hidden">
-              {isDesignSystemArtifact && dsSidebarOpen && currentProject && artifactDetail ? (
-                <DesignSystemSidebar
-                  projectId={currentProject.id}
-                  artifactId={artifactDetail.meta.id}
-                  artifactTitle={artifactDetail.meta.title}
-                  locked={isDesignSystemLocked}
-                  dsState={dsState}
-                  loading={dsLoading}
-                  frames={frames}
-                  focusedFrameId={focusedFrameId}
-                  activeDocId={activeDsDoc?.id ?? null}
-                  onSelectCanvasFrame={handleSelectDsCanvasFrame}
-                  onOpenOverview={handleOpenDsOverview}
-                  onOpenDoc={handleOpenDsDoc}
-                  onOpenProjectDesignMd={handleOpenProjectDesignMd}
-                  onOpenFile={(file) => void handleOpenDsFile(file)}
+          <main className="ae-window-stage ae-layered-workspace relative flex min-h-0 flex-1 overflow-hidden">
+            {exportNotice || canvasNotice ? (
+              <div className="ae-glass ae-toast-in pointer-events-none absolute top-3.5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border-strong px-3.5 py-1.5 text-[12px] font-medium text-foreground shadow-lg">
+                <Icon
+                  icon={exportNotice ? 'vibit-solid:success' : 'vibit-solid:lock'}
+                  className={`h-4 w-4 ${exportNotice ? 'text-success' : 'text-amber-600'}`}
                 />
-              ) : null}
+                <span>{exportNotice ?? canvasNotice}</span>
+              </div>
+            ) : null}
 
-              <main
-                className={
-                  ActiveCustomWorkbench
-                    ? 'ae-window-stage relative min-h-0 flex-1 overflow-hidden bg-surface'
-                    : canvasViewMode === 'single'
-                      ? 'relative min-h-0 flex-1 overflow-hidden border-t border-border bg-surface'
-                      : isDesignSystemArtifact && dsSidebarOpen
-                        ? 'ae-dot-stage ae-window-stage ae-window-stage--with-sidebar relative min-h-0 flex-1 overflow-hidden bg-surface'
-                        : 'ae-dot-stage ae-window-stage relative min-h-0 flex-1 overflow-hidden bg-surface'
-                }
-              >
-                {exportNotice || canvasNotice ? (
-                  <div className="ae-glass ae-toast-in absolute top-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-lg border border-border-strong px-3 py-1.5 text-[12px] font-medium text-foreground shadow-lg">
-                    <Icon
-                      icon={exportNotice ? 'heroicons:check-circle' : 'lucide:lock'}
-                      className={`h-4 w-4 ${exportNotice ? 'text-success' : 'text-amber-600'}`}
-                    />
-                    <span>{exportNotice ?? canvasNotice}</span>
+            {!currentProject || !selectedArtifactId ? (
+              <div className="ae-layered-board flex h-full w-full items-center justify-center p-6">
+                <div className="ae-glass ae-dialog-in w-full max-w-[400px] rounded-2xl border border-border-strong p-5 text-center shadow-[var(--ae-shadow-float)]">
+                  <h2 className="text-[14px] font-semibold text-foreground">
+                    {t('canvas.noArtifactSelected')}
+                  </h2>
+                  <p className="mt-1.5 text-[12.5px] text-muted-foreground">
+                    {t('canvas.noArtifactDesc')}
+                  </p>
+                  <div className="mt-4 flex justify-center">
+                    <Button variant="primary" onClick={handleReturnHome}>
+                      {t('canvas.backToHome')}
+                    </Button>
                   </div>
-                ) : null}
-
-                {!currentProject || !selectedArtifactId ? (
-                  <div className="flex h-full w-full items-center justify-center p-6">
-                    <div className="ae-glass ae-dialog-in w-full max-w-[400px] rounded-2xl border border-border-strong p-5 text-center shadow-[var(--ae-shadow-float)]">
-                      <h2 className="text-[14px] font-semibold text-foreground">
-                        {t('canvas.noArtifactSelected')}
-                      </h2>
-                      <p className="mt-1.5 text-[12.5px] text-muted-foreground">
-                        {t('canvas.noArtifactDesc')}
-                      </p>
-                      <div className="mt-4 flex justify-center">
-                        <Button variant="primary" onClick={handleReturnHome}>
-                          {t('canvas.backToHome')}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ) : artifactLoading && !artifactDetail ? (
-                  <div
-                    className="ae-dot-stage h-full w-full"
-                    aria-label={t('canvas.loadingArtifactAria')}
-                  />
-                ) : artifactDetail && ActiveCustomWorkbench ? (
+                </div>
+              </div>
+            ) : artifactLoading && !artifactDetail ? (
+              <div
+                className="ae-layered-board ae-dot-stage h-full w-full"
+                aria-label={t('canvas.loadingArtifactAria')}
+              />
+            ) : artifactDetail && ActiveCustomWorkbench ? (
+              <>
+                <div
+                  className={`relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
+                    notesOpen && activeArtifactKind !== 'motion' ? 'ae-layered-board is-split' : ''
+                  }`}
+                >
                   <ActiveCustomWorkbench
                     key={tabState.activeTab}
                     project={currentProject}
@@ -4520,18 +4557,77 @@ export const App: React.FC = () => {
                     onInvokeDomainOp={handleInvokeWorkbenchDomainOp}
                     onToggleItemLock={handleToggleWorkbenchItemLock}
                     onCreateItemComment={handleCreateWorkbenchItemComment}
-                    onOpenCommentsDrawer={() => setNotesOpen(true)}
+                    onDeleteComment={handleDeleteComment}
+                    onOpenCommentsDrawer={() => {
+                      if (activeArtifactKind === 'motion') return;
+                      setPropertiesOpen(false);
+                      setNotesOpen(true);
+                    }}
                     onNotify={showCanvasNotice}
                     onRegisterSelfMutation={registerSelfMutation}
                   />
-                ) : artifactDetail ? (
+                </div>
+                {notesOpen && activeArtifactKind !== 'motion' ? (
+                  <div className="ae-layered-inspector">{renderNotesDrawer()}</div>
+                ) : null}
+              </>
+            ) : artifactDetail && isDesignSystemArtifact && !dsViewSourceMode ? (
+              <>
+                <div className={`relative flex h-full min-h-0 min-w-0 flex-1 overflow-hidden ${notesOpen ? 'ae-layered-board is-split' : ''}`}>
+                  <DesignSystemWorkbenchView
+                    key={tabState.activeTab} project={currentProject} artifact={artifactDetail}
+                    dsState={dsState} loading={dsLoading} locked={isDesignSystemLocked} linkedAssets={linkedAssets}
+                    onOpenArtifactTab={handleOpenArtifactFromHome}
+                    onCommitColorToken={(cssVar, nextValue) => handleCommitDsToken({ kind: 'color', name: cssVar, value: nextValue })}
+                    onViewSourceCanvas={() => setDsViewSourceMode(true)} onNotify={showCanvasNotice}
+                  />
+                </div>
+                {notesOpen ? <div className="ae-layered-inspector">{renderNotesDrawer()}</div> : null}
+              </>
+            ) : artifactDetail ? (
+              <>
+                <div className={`ae-layered-board relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${hasCanvasRightInspector ? 'is-split' : ''}`}>
+                  {isDesignSystemArtifact && dsViewSourceMode ? (
+                    <button type="button" onClick={() => setDsViewSourceMode(false)} className="pointer-events-auto absolute top-3.5 left-4 z-25 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-slate-900/10 bg-white/95 px-3.5 text-[12.5px] font-semibold text-[#15171d] shadow-sm backdrop-blur-md transition-all hover:bg-white active:scale-[0.98]">
+                      <Icon icon="vibit-solid:chevron-left" className="h-3.5 w-3.5" />
+                      <span>{locale === 'zh-CN' ? '返回设计系统' : 'Back to Design System'}</span>
+                    </button>
+                  ) : null}
+                  {!activeDsDoc ? (
+                    <div className="pointer-events-auto absolute bottom-5 left-1/2 z-20 -translate-x-1/2">
+                      <CanvasCapsuleToolbar
+                        artifactDetail={artifactDetail as PolymorphicArtifactDetail}
+                        isDesignSystem={isDesignSystemArtifact}
+                        isArtifactLocked={isArtifactLocked}
+                        frames={frames}
+                        focusedFrameId={focusedFrameId}
+                        activeFrameLabel={activeFrameLabel}
+                        canvasViewMode={canvasViewMode}
+                        singleFitMode={singleFitMode}
+                        playingFrameId={playingFrameId}
+                        toolMode={toolMode}
+                        onSelectToolMode={setToolMode}
+                        zoom={zoom}
+                        historyCounts={historyCounts}
+                        onHistoryAction={(action) => void handleHistoryAction(action)}
+                        onSendCanvasCommand={sendCanvasCommand}
+                      />
+                    </div>
+                  ) : null}
+
                   <ArtifactViewport
                     key={tabState.activeTab}
                     initialViewport={tabState.sessions[tabState.activeTab]?.viewport}
                     artifactId={`${currentProject.id}/${artifactDetail.meta.id}`}
                     html={artifactDetail.html}
-                    updatedAt={tabState.sessions[tabState.activeTab]?.lastSyncedUpdatedAt ?? artifactDetail.meta.updatedAt}
-                    incremental={tabState.sessions[tabState.activeTab]?.incrementalUpdatedAt === artifactDetail.meta.updatedAt}
+                    updatedAt={
+                      tabState.sessions[tabState.activeTab]?.lastSyncedUpdatedAt ??
+                      artifactDetail.meta.updatedAt
+                    }
+                    incremental={
+                      tabState.sessions[tabState.activeTab]?.incrementalUpdatedAt ===
+                      artifactDetail.meta.updatedAt
+                    }
                     isDesignSystem={isDesignSystemArtifact}
                     artifactLocked={isArtifactLocked}
                     locks={artifactDetail.locks ?? { frames: [], elements: [] }}
@@ -4599,143 +4695,95 @@ export const App: React.FC = () => {
                     onExportArtboard={handleExportArtboard}
                     onCreateComment={handleCreateComment}
                   />
-                ) : null}
 
-                {activeDsDoc && !ActiveCustomWorkbench ? (
-                  <DesignSystemDocViewer
-                    doc={activeDsDoc}
-                    locked={
-                      activeDsDoc.isProjectDesignMd
-                        ? isProjectRootDesignMdLocked
-                        : isDesignSystemLocked
-                    }
-                    onUnlock={
-                      currentProject
-                        ? activeDsDoc.isProjectDesignMd
-                          ? lockedPrimaryDsMeta?.locked
-                            ? () =>
-                                void handleToggleArtifactLock(
-                                  currentProject.id,
-                                  lockedPrimaryDsMeta,
-                                )
-                            : currentProject.designSystemLocked && client
-                              ? () => {
-                                  void client
-                                    .updateProject(currentProject.id, {
-                                      designSystemLocked: false,
-                                    })
-                                    .then(() => refreshProjects(client));
-                                }
-                              : undefined
-                          : artifactDetail
-                            ? () =>
-                                void handleToggleArtifactLock(
-                                  currentProject.id,
-                                  artifactDetail.meta,
-                                )
-                            : undefined
-                        : undefined
-                    }
-                    onClose={() => setActiveDsDoc(null)}
-                    onJumpToFrame={(fid) => handleSelectDsCanvasFrame(fid)}
-                    onSaveDesignMd={
-                      activeDsDoc.isProjectDesignMd ? handleSaveDesignMd : undefined
-                    }
-                    onRetryLoad={
-                      activeDsDoc.id.startsWith('file:') && dsState?.package
-                        ? () => {
-                            const match = dsState.package?.files.find(
-                              (f) => f.path === activeDsDoc.path,
-                            );
-                            if (match) void handleOpenDsFile(match);
-                          }
-                        : undefined
-                    }
-                  />
-                ) : null}
-
-                {propertiesOpen && artifactDetail && currentProject && !ActiveCustomWorkbench ? (
-                  <PropertiesDrawer
-                    selection={selectedElement}
-                    artifactLocked={isArtifactLocked}
-                    saveState={saveState}
-                    saveError={saveError}
-                    workspaceFonts={workspaceFonts}
-                    pageFonts={pageFonts}
-                    systemFonts={systemFonts}
-                    fontsLoading={fontsLoading}
-                    preferredTab={preferredDrawerTab.tab}
-                    preferredTabSeq={preferredDrawerTab.seq}
-                    tweaks={{
-                      tweakState: tweaksController.tweakState,
-                      schema: tweaksController.tweakSchema,
-                      locked: isArtifactLocked,
-                      saveState: tweaksController.tweakSaveState,
-                      saveError: tweaksController.tweakSaveError,
-                      conflicts: tweaksController.tweakConflicts,
-                      onSetTweaks: tweaksController.setTweaks,
-                      onResetTweaks: tweaksController.resetTweaks,
-                      onResolveConflict: tweaksController.resolveConflict,
-                      onDismissDeletedConflict: tweaksController.dismissDeletedConflict,
-                      onDismissIncompatibleOverride: tweaksController.dismissIncompatibleOverride,
-                      onReplay: () =>
-                        sendCanvasCommand({
-                          cmd: 'replay-frame',
-                          frameId: playingFrameId ?? focusedFrameId,
-                        }),
-                      onRetrySave: tweaksController.retrySaveTweaks,
-                    }}
-                    onApplyStyle={handleApplyElementStyle}
-                    onPreviewStyle={handlePreviewElementStyle}
-                    onExportWorkspaceFont={handleExportWorkspaceFont}
-                    onRemoveWorkspaceFont={handleRemoveWorkspaceFont}
-                    onResetElement={handleResetElementStyle}
-                    onToggleLock={
-                      selectedElement
-                        ? () =>
-                            void handleToggleElementLock({
-                              frameId: selectedElement.frameId,
-                              selector: selectedElement.selector,
-                              dcId: selectedElement.dcId,
-                              label: selectedElement.label,
-                            })
-                        : undefined
-                    }
-                    onRetrySave={() => void persistLatestHtml()}
-                    onClose={() => setPropertiesOpen(false)}
-                  />
-                ) : null}
-
-                {notesOpen && artifactDetail && currentProject ? (
-                  <NotesDrawer
-                    projectId={currentProject.id}
-                    projectName={currentProject.name}
-                    artifactId={artifactDetail.meta.id}
-                    artifactTitle={artifactDetail.meta.title}
-                    artifactKind={activeArtifactKind}
-                    comments={artifactDetail.comments}
-                    showOpen={showOpenComments}
-                    showResolved={showResolvedComments}
-                    onToggleShowOpen={() => setShowOpenComments((prev) => !prev)}
-                    onToggleShowResolved={() => setShowResolvedComments((prev) => !prev)}
-                    highlightedCommentId={highlightedCommentId}
-                    onClose={() => setNotesOpen(false)}
-                    onSelectComment={(comment) => {
-                      setHighlightedCommentId(comment.id);
-                      if (comment.anchor.frameId) {
-                        sendCanvasCommand({
-                          cmd: 'focus-frame',
-                          frameId: comment.anchor.frameId,
-                        });
+                  {activeDsDoc ? (
+                    <DesignSystemDocViewer
+                      doc={activeDsDoc}
+                      locked={
+                        activeDsDoc.isProjectDesignMd
+                          ? isProjectRootDesignMdLocked
+                          : isDesignSystemLocked
                       }
-                    }}
-                    onToggleCommentStatus={handleToggleCommentStatus}
-                    onDeleteComment={handleDeleteComment}
-                  />
+                      onUnlock={
+                        currentProject
+                          ? activeDsDoc.isProjectDesignMd
+                            ? lockedPrimaryDsMeta?.locked
+                              ? () =>
+                                  void handleToggleArtifactLock(
+                                    currentProject.id,
+                                    lockedPrimaryDsMeta,
+                                  )
+                              : currentProject.designSystemLocked && client
+                                ? () => {
+                                    void client
+                                      .updateProject(currentProject.id, {
+                                        designSystemLocked: false,
+                                      })
+                                      .then(() => refreshProjects(client));
+                                  }
+                                : undefined
+                            : artifactDetail
+                              ? () =>
+                                  void handleToggleArtifactLock(
+                                    currentProject.id,
+                                    artifactDetail.meta,
+                                  )
+                              : undefined
+                          : undefined
+                      }
+                      onClose={() => setActiveDsDoc(null)}
+                      onJumpToFrame={(fid) => handleSelectDsCanvasFrame(fid)}
+                      onSaveDesignMd={
+                        activeDsDoc.isProjectDesignMd ? handleSaveDesignMd : undefined
+                      }
+                      onRetryLoad={
+                        activeDsDoc.id.startsWith('file:') && dsState?.package
+                          ? () => {
+                              const match = dsState.package?.files.find(
+                                (f) => f.path === activeDsDoc.path,
+                              );
+                              if (match) void handleOpenDsFile(match);
+                            }
+                          : undefined
+                      }
+                    />
+                  ) : null}
+                  {isFloatingDesignCanvas && (propertiesOpen || notesOpen) ? (
+                    <div className="ae-floating-canvas-drawer pointer-events-auto absolute top-3 right-3 bottom-3 z-25 flex w-[316px] max-w-[calc(100vw-24px)] flex-col">
+                      {propertiesOpen ? renderPropertiesDrawer() : renderNotesDrawer()}
+                    </div>
+                  ) : null}
+                </div>
+
+                {hasCanvasRightInspector ? (
+                  <div className="ae-layered-inspector">
+                    {propertiesOpen ? (
+                      renderPropertiesDrawer()
+                    ) : notesOpen ? (
+                      renderNotesDrawer()
+                    ) : isDesignSystemArtifact && dsSidebarOpen ? (
+                      <DesignSystemSidebar
+                        projectId={currentProject.id}
+                        artifactId={artifactDetail.meta.id}
+                        artifactTitle={artifactDetail.meta.title}
+                        locked={isDesignSystemLocked}
+                        dsState={dsState}
+                        loading={dsLoading}
+                        frames={frames}
+                        focusedFrameId={focusedFrameId}
+                        activeDocId={activeDsDoc?.id ?? null}
+                        onSelectCanvasFrame={handleSelectDsCanvasFrame}
+                        onOpenOverview={handleOpenDsOverview}
+                        onOpenDoc={handleOpenDsDoc}
+                        onOpenProjectDesignMd={handleOpenProjectDesignMd}
+                        onOpenFile={(file) => void handleOpenDsFile(file)}
+                      />
+                    ) : null}
+                  </div>
                 ) : null}
-              </main>
-            </div>
-          </>
+              </>
+            ) : null}
+          </main>
         )}
 
         <ImportDialog
@@ -4743,21 +4791,26 @@ export const App: React.FC = () => {
           projects={projects}
           initialFile={droppedImportFile}
           defaultProjectId={selectedProjectId ?? projects[0]?.id ?? null}
-          onClose={() => {
-            setImportOpen(false);
-            setDroppedImportFile(null);
-          }}
+          onClose={() => { setImportOpen(false); setDroppedImportFile(null); }}
           onImport={handleImportSubmit}
         />
         <BrowserCaptureDialog
           open={captureOpen}
           daemonPort={daemonInfo?.port}
+          onAddCapture={(input) => {
+            const proj = currentProject ?? projects[0];
+            const target = proj
+              ? { projectId: proj.id }
+              : { projectId: 'captured-pages', createName: t('home.defaultProjectTitle') };
+            return handleImportSubmit(target, input);
+          }}
           onClose={() => setCaptureOpen(false)}
         />
         <AiHostsSetupDialog
           open={setupOpen}
           hosts={hostsStatus}
           diagnostics={daemonDiagnostics}
+          currentProjectName={currentProject?.name ?? projects[0]?.name ?? null}
           checking={setupChecking}
           installingHost={installingHost}
           uninstallingHost={uninstallingHost}

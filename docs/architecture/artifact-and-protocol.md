@@ -1,8 +1,8 @@
 # Artifact 载体与通信协议
 
 > Status: Current
-> Last reviewed: 2026-12-30
-> Applies to: Polymorphic 7-kind Artifact file layout, Explicit Opt-In Design System & O(1) tiered acyclic refs[], 3-layer tweaks.json + EDITMODE/postMessage protocol, 4 motion contexts & decoupled _vendor/ae-canvas.js + two-tier offline motion vendor libraries, workspaceMotionProfile probe, polymorphic comment & lock schemas, symmetric 256 MiB archive & atomic lifecycle contracts, live page capture & surgical Tailwind patching, foundation forge engines, multi-host Daemon governance (Protocol v6), and 11 multi-host MCP/Skill contracts.
+> Last reviewed: 2026-12-31
+> Applies to: Polymorphic 7-kind Artifact file layout, Explicit Opt-In Design System & O(1) tiered acyclic refs[], 3-layer tweaks.json + EDITMODE/postMessage protocol, 4 motion contexts & decoupled _vendor/ae-canvas.js + two-tier offline motion vendor libraries, workspaceMotionProfile probe, polymorphic comment & lock schemas, symmetric 256 MiB archive & atomic lifecycle contracts, live page capture & surgical Tailwind patching, foundation forge engines, multi-host Daemon governance (Protocol v7), and 11 multi-host MCP/Skill contracts.
 
 > [!NOTE]
 > [ADR-0007](../adr/0007-polymorphic-artifacts-and-opt-in-references.md) 定义基础资产与设计画布。[ADR-0008](../adr/0008-native-hyperframes-motion-workbench.md) 在 Protocol v6 加入视频工作台，并将默认目录由 `~/.antielement-design` 迁至 `~/.vibit`。旧目录兼容、视频工程格式和预览权限详见[视频协议](motion-artifact-and-hyperframes.md)。实现与验证状态见[实现状态](../planning/implementation-status.md)。
@@ -167,6 +167,7 @@
     - `artifactId`：所属 Artifact ID
     - `anchor`：`{ kind?: 'element' | 'glyph' | 'icon' | 'swatch' | 'logo-variant', frameId?: string, dcId?: string, selector?: string, itemKey?: string, variantKey?: string, label?: string, xRatio: number, yRatio: number }`（非画布工作台条目锚点默认 `xRatio: 0.5, yRatio: 0.5`）
     - `body`：用户修改意见文本
+    - 可选的 `replies` 按提交顺序保存 `{ body, createdAt }`。通过批注 PATCH 的 `replyBody` 追加回复，沿用新建批注的锁校验。回复保留原文、锚点和解决状态，随原批注一起删除。
     - `status`：`open` | `resolved`
     - `createdAt` / `updatedAt`：时间戳
 - **待处理队列与多宿主回传闭环**：桌面端（HTML 画布或 `Icon/Font/Palette/Logo/Motion` 原生工作台）提交的批注写入 `artifacts/<id>/comments.json`，桌面端多标签切换实时同步 `PUT /api/studio/context`；MCP App 侧栏按产物 `kind` 渲染 7 类本地化类型徽章与多态锚点摘要，支持一键回传对话或通过 `/design-comments`（Codex `$design-comments`）自动定位并执行多态局部更新。
@@ -193,7 +194,7 @@
 | `custom-icons` | 创建与演进一等 `kind: "icon"`（Tier 1）图标集产物及兼容项目图标库：多风格网格生成、线宽诊断与候选比选、单图标锁保护，以及 `<span data-ae-icon="@alias/name">` 全或无原子 `423` 锁保护同步 |
 | `custom-logo` | 创建与交付一等 `kind: "logo"`（Tier 2）品牌标志产物：高分辨率无 24px 线宽钳制的多色三次贝塞尔矢量化与几何 SVG 精修、5 种 Lockups × 3 种 Colorways 矩阵、`@alias/lockup` 原子同步与含二进制 `favicon.ico` 的 Brand Kit ZIP 导出 |
 
-### 4.2 MCP 资源与多态工具组（Protocol v6）
+### 4.2 MCP 资源与多态工具组（Protocol v7）
 
 - **UI 资源**：`ui://antielement/studio-pane.html`（MIME `text/html;profile=mcp-app`，支持 7 类 `ArtifactKind` 本地化类型徽章、关联引用计数、锁定徽章及多态批注回传）
 - **模型可见工具**：
@@ -204,7 +205,7 @@
   - **基础资产工坊（色板 / 字体 / 图标 / 标志）与关联资产解析**：
     - 关联资产解析：`get_artifact_linked_assets`（解析 `Direct > Transitive DS > Built-in` 有效引用包、色板 CSS 变量、`@font-face` 与 `outdatedRefs`）
     - 字体系统与 `font` 工坊：`list_fonts`、`inject_fonts`、`remove_font`、`prepare_font_grid`、`compile_font_from_grid`、`font_artifact_op`（`prepare` / `compile` / `import-file` / `update-specimen` / `export` / `get`）
-    - 图标集与 `icon` 工坊：`list_project_icons`、`prepare_icon_grid`、`compile_icon_grid`、`select_project_icons`、`apply_artifact_icons`、`export_project_icons`、`icon_artifact_op`（`prepare` / `compile` / `select` / `import-svgs` / `import-legacy` / `sync-canvas` / `export` / `list`）
+    - 图标集与 `icon` 工坊：`list_project_icons`、`prepare_icon_grid`、`compile_icon_grid`、`select_project_icons`、`apply_artifact_icons`、`export_project_icons`、`icon_artifact_op`（`prepare` / `compile` / `select` / `import-svgs` / `import-legacy` / `update-animations` / `history` / `sync-canvas` / `export` / `list`）
     - 色板 `palette` 与标志 `logo` 工坊：`palette_artifact_op`（`generate-ramp` / `import-tokens` / `contrast` / `export` / `get`）、`logo_artifact_op`（`prepare` / `compile` / `select` / `import-svg` / `sync-canvas` / `export-brand-kit` / `get`）
   - **现有 UI 1:1 捕获与手术式局部改造**：`capture_live_page`、`inspect_artifact_outline`、`inspect_canvas_view`、`patch_artifact_element`
   - **导入、批注与侧栏联动**：`import_claude_bundle`、`list_comments`、`resolve_comment`、`open_studio_pane`
@@ -219,6 +220,9 @@
 1. **色板引擎（`palette`，Tier 0）**：纯 TypeScript `OKLCH <-> OKLab <-> Linear sRGB <-> Hex` 感知色彩转换，生成 `50..950` 平滑明度/色度曲线色阶，同步计算 WCAG 2.1（`1..21` 比值与 AA/AAA 判定）和 APCA（`Lc` 感知可读性分值），管理 Light / Dark 9 项核心语义 Token（`background`、`surface`、`foreground`、`muted`、`accent`、`border`、`success`、`warning`、`danger`），支持解析与导出 CSS `:root` / `[data-theme="dark"]`、Tailwind v4 `@theme` 及 `tokens.json`。
 2. **字体工坊服务（`font`，Tier 1）**：基于 `packages/font-forge` 管理 `font-artifact.json` 与 `files/`（`.woff2`、`.ttf`、`glyphs.json`、`LICENSE-OFL-DERIVED.txt`），支持多批次字形合并（`mergeMode: "auto" | "merge" | "replace"`）并严格保护 `locks.items` 中已锁定的字符（`replace` 触碰锁定字符返回 `423`，`auto`/`merge` 自动保留已锁定基础字形），支持本地字体审计导入与完整 Font Pack ZIP 导出。
 3. **图标工坊服务（`icon`，Tier 1）**：管理 `icon-artifact.json`、`versions/` 与 `jobs/`（并提供 `importLegacyProjectIconsToArtifact` 无损迁移旧版 `projects/<id>/icons/`）；支持 `outline | solid | chunky | duotone | clay` 五种风格网格生成、线宽中位数偏差 >10% 告警与 `+addedWidth` 试加粗候选、`expectedRevision` 乐观锁选版/回退、桌面端多 `.svg` 拖拽导入，以及面向下游画布 `<span data-ae-icon="@alias/name">` 的全或无 `423` 锁校验同步。
+   - **图标动效（Protocol v7）**。每个已批准的 SVG 可在 `icons[name].animationsByVersion[versionId]` 保存多段具名动效。新版本默认静态，恢复版本时读回对应动效。原有图标集无需迁移，PNG 保持静态。每段用 `id`、`label`、`trigger`（`enter` / `hover` / `click`）、`durationMs`、`layers` 表达。图层可以使用原图或独立路径，支持透明度、移动、旋转、缩放、形变和镂空。字段约束见 [shared](../../packages/shared/src/iconAnimations.ts)，调用样例见 [custom-icons](../../plugin/skills/custom-icons/SKILL.md)。
+   - `icon_artifact_op` 的 `update-animations` 要求 `expectedRevision` 和 `animationChanges: [{ name, animations?, removeIds? }]`。按动效 ID 合并、显式删除，未涉及的动效保持不变。整批在同一项目锁下提交，版本加一。陈旧版本返回 409，资产或单图标锁返回 423。通用载荷写入与领域操作共用存储校验。
+   - 画布同步时，在 `data-ae-icon` 插槽上以 `data-ae-motion="arrive open press"` 指定当前版本的动效 ID，每种触发方式至多一个。新交互中断上一段，结束恢复静态。缺少动效或重复触发类型会拒绝整次同步。未指定的插槽保持静态。预览、画布同步和导出共用 SVG 动画生成器，自动播放遵循减少动态效果偏好。ZIP 保留静态文件和 `icons.json`，有动效时另含 `animations.json` 及 `animations/<icon>/<id>.svg`，独立文件打开即播放一次。
 4. **标志工坊引擎（`logo`，Tier 2）**：复用亚像素轮廓追踪与三次贝塞尔拟合（去除 24px 图标线宽钳制，支持 `1024×1024` 单图或 `2×2` 四候选网格与最多 4 层 k-means 色彩分层矢量化），管理 `mark | wordmark | horizontal | stacked | favicon` 5 类版式 × `full | mono-dark | mono-light` 3 类配色与安全间距比例 `clearspaceRatio`，支持 `<span data-ae-logo="@alias/lockup">` 全或无 `423` 原子同步，以及一键生成包含全套 SVG、`favicon.svg`、内嵌 16×16 & 32×32 PNG 的标准二进制 `favicon.ico`、`apple-touch-icon.png`（180×180）和 `icon-512.png`（512×512）的 Brand Kit ZIP。
 5. **关联资产解析器（`linkedAssetsResolver`）**：按 `Direct Ref > Transitive DS Ref > Built-in` 顺序为目标画布实时合成 `<style id="ae-linked-palettes">` 与 `@font-face`（离线导出时转为内联 CSS 与 Base64 Data-URI 字体），并比对 `currentRevision` 与 `lastSyncedRevision` 输出 `outdatedRefs` 供桌面端顶栏提示一键同步上游图标/标志更新。
 
@@ -243,9 +247,9 @@
 - `artifact.updated` 可带 `canvasEdit: {baseUpdatedAt, editGroupId?}`。桌面端取回已保存的完整版本，只为版本连续的 HTML 变更保留增量预览和分组撤销。组内只保留首次更新前的撤销点，切换任务、手调或版本断开会结束合并。首次创建产物不属于 HTML 撤销历史。
 - 桌面端比较前后源码，针对普通文字、属性、子树和已有样式发送 `__studio_patch_canvas`。沙箱核对目标和旧值，经 MessageChannel 确认。更新等待确认时只保留最新版本。代码、模板、画板结构变化，或目标不符、超时、缺少可靠版本时，重新加载保存的 HTML。重载会重置运行态。
 
-## 5. Local Daemon HTTP + WebSocket API（Protocol v6）
+## 5. Local Daemon HTTP + WebSocket API（Protocol v7）
 
-Daemon 默认绑定 `127.0.0.1:47821`（冲突顺延 `47822..47841`，兜底 OS 随机空闲端口），将 `protocolVersion: 6` 发现信息写入 `~/.vibit/daemon.json`、私有控制密钥以 `0o600` 写入 `~/.vibit/daemon-control.json`；`/ws` 端点广播 `projects.updated`、`project.updated`、`designSystem.updated`、`artifact.updated`、`artifact.deleted`、`comments.updated`、`locks.updated`、`fonts.updated`、`vendorLibs.updated`、`mcp.connected`、`mcp.disconnected`、`daemon.replacing`、`agent.activity` 与 `studio.openArtifact` 事件，并原样透传 `X-Antielement-Mutation-Id` 供客户端忽略自身写回响。
+Daemon 默认绑定 `127.0.0.1:47821`（冲突顺延 `47822..47841`，兜底 OS 随机空闲端口），将 `protocolVersion: 7` 发现信息写入 `~/.vibit/daemon.json`、私有控制密钥以 `0o600` 写入 `~/.vibit/daemon-control.json`；`/ws` 端点广播 `projects.updated`、`project.updated`、`designSystem.updated`、`artifact.updated`、`artifact.deleted`、`comments.updated`、`locks.updated`、`fonts.updated`、`vendorLibs.updated`、`mcp.connected`、`mcp.disconnected`、`daemon.replacing`、`agent.activity` 与 `studio.openArtifact` 事件，并原样透传 `X-Antielement-Mutation-Id` 供客户端忽略自身写回响。
 
 ### 5.1 服务发现、多进程治理与平滑接管协议
 
@@ -253,7 +257,7 @@ Daemon 默认绑定 `127.0.0.1:47821`（冲突顺延 `47822..47841`，兜底 OS 
 - **鉴权优雅停机与在途写排空**：`POST /api/daemon/shutdown` 校验 `X-Antielement-Control-Token`（不匹配返回 `403`），校验通过后广播 `daemon.replacing`、进入 `503` draining 状态、排空所有在途 HTTP 写请求与 `projectLocks` 后再清理自身 `daemon.json` / `daemon-control.json` 并退出；旧无协议进程仅在确认为独立 `antielement-daemon` 时才温和 `SIGTERM`。
 - **MCP 多宿主心跳与客户端乐观锁合并**：按 `X-Antielement-Host`、`X-Antielement-Client`、`X-Antielement-Mcp-Instance`、`X-Antielement-Mcp-Pid` 结合 35s TTL 与 PID 存活追踪多宿主连接；桌面端多标签会话在切服重连与后台外部更新时依托 `expectedUpdatedAt`（`409 VERSION_CONFLICT`）安全合并本地未落盘操作与撤销历史。
 
-### 5.2 核心 HTTP 端点契约（Protocol v6）
+### 5.2 核心 HTTP 端点契约（Protocol v7）
 
 - **健康、上下文、工作区探针与离线动效库接口**：`GET /healthz`、`POST /api/daemon/shutdown`、`POST /api/mcp/disconnect`、`GET|PUT /api/studio/context`、`GET|PUT /api/studio/activity`、`POST /api/studio/open`、`GET|POST /api/projects`（支持 `?workspacePath=` 跨 Git worktree 自动匹配 `gitCommonDir`）、`GET|PATCH|DELETE /api/projects/:projectId`（`GET` 同步输出只读 `workspaceMotionProfile`）、`GET /api/vendor-libs`（列出 Tier 1/2 动效库目录与本机安装状态）、`GET /api/vendor-libs/:id/script`（按需返回 `ae-canvas` 或 `motion | gsap | paper-shaders | three` 离线脚本文本与 `ETag`，彻底隔离 MCP JSON 载荷）、`POST /api/vendor-libs/:id/install`（触发 Tier 2 `three` 多源下载与强制 `SHA-256` 校验缓存，完成后广播 `vendorLibs.updated`）
 - **多态 Artifact 载荷、分层引用与原子生命周期**：

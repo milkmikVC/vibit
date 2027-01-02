@@ -363,6 +363,37 @@ describe('local daemon server', () => {
     ).json()) as { comments: CommentItem[] };
     expect(openList.comments).toHaveLength(1);
 
+    const artifactUrl = `${baseUrl}/api/projects/cmt-proj/artifacts/main-canvas`;
+    const reply = (replyBody: string) =>
+      fetch(`${artifactUrl}/comments/${created.comment.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ replyBody }),
+      });
+    const setFrames = (frames: string[]) =>
+      fetch(`${artifactUrl}/locks`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ frames, elements: [] }),
+      });
+
+    expect((await reply('  ')).status).toBe(400);
+    expect((await setFrames(['option-a'])).status).toBe(200);
+    expect((await reply('Locked reply')).status).toBe(423);
+    expect((await setFrames([])).status).toBe(200);
+    const responses = await Promise.all([reply(' First '), reply('Second')]);
+    expect(responses.map((r) => r.status)).toEqual([200, 200]);
+    const reloaded = (await (await fetch(`${artifactUrl}/comments`)).json()) as {
+      comments: CommentItem[];
+    };
+    expect(reloaded.comments).toHaveLength(1);
+    const [thread] = reloaded.comments;
+    expect(thread).toMatchObject({
+      body: created.comment.body, anchor: created.comment.anchor, status: 'open',
+    });
+    expect(thread.replies?.map((r) => r.body).sort()).toEqual(['First', 'Second']);
+    expect(thread.replies?.every((r) => Number.isFinite(Date.parse(r.createdAt)))).toBe(true);
+
     const resolveRes = await fetch(
       `${baseUrl}/api/projects/cmt-proj/artifacts/main-canvas/comments/${created.comment.id}`,
       {
@@ -372,6 +403,9 @@ describe('local daemon server', () => {
       },
     );
     expect(resolveRes.status).toBe(200);
+    expect(await resolveRes.json()).toMatchObject({
+      comment: { status: 'resolved', replies: thread.replies },
+    });
 
     const openAfterResolve = (await (
       await fetch(`${baseUrl}/api/projects/cmt-proj/artifacts/main-canvas/comments?status=open`)
@@ -4142,13 +4176,13 @@ describe('local daemon server', () => {
 
   it('supports Protocol v5+ typed payloads, non-HTML write guards, polymorphic comment anchors, and locks.items', async () => {
     const { daemon, baseUrl } = await setupTestDaemon();
-    expect(DAEMON_PROTOCOL_VERSION).toBe(6);
-    expect(daemon.info.protocolVersion).toBe(6);
+    expect(DAEMON_PROTOCOL_VERSION).toBe(7);
+    expect(daemon.info.protocolVersion).toBe(DAEMON_PROTOCOL_VERSION);
 
     const health = (await (await fetch(`${baseUrl}/healthz`)).json()) as {
       protocolVersion: number;
     };
-    expect(health.protocolVersion).toBe(6);
+    expect(health.protocolVersion).toBe(DAEMON_PROTOCOL_VERSION);
 
     await fetch(`${baseUrl}/api/projects`, {
       method: 'POST',

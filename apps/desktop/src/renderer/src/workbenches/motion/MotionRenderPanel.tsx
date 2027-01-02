@@ -6,11 +6,10 @@ import type {
   MotionRenderFormat,
   MotionRenderQuality,
 } from '@antielement/shared';
-import { Button } from '../../components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import { Switch } from '../../components/ui/switch';
 import { useI18n } from '../../i18n';
-import { formatMotionBytes } from './motionModelHelpers';
+import { MotionRenderReleasesSection } from './MotionRenderReleasesSection';
 import {
   MOTION_FPS_OPTIONS,
   MOTION_RENDER_FORMATS,
@@ -25,10 +24,12 @@ export interface MotionRenderPanelProps {
   width: number;
   height: number;
   defaultFps: number;
+  durationSec?: number;
   inspectResult: MotionInspectResult | null;
   locked: boolean;
   busy: boolean;
   getPreviewAssetUrl: (relPath: string) => string;
+  onOpenToolchainDialog?: () => void;
   onInspect: (visualSweep: boolean) => Promise<void>;
   onStartRender: (params: {
     compositionId?: string;
@@ -44,6 +45,9 @@ export interface MotionRenderPanelProps {
   onRestoreRelease: (releaseId: string, label: string) => Promise<void>;
 }
 
+const PICK_CLS =
+  'flex h-[31px] w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 rounded-[8.5px] bg-[#eceff6] px-2.5 text-[12.5px] font-[480] text-[#181e29] transition-all hover:bg-[#e5e9f2] disabled:pointer-events-none disabled:opacity-50';
+
 export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
   renderModel,
   compositions,
@@ -51,11 +55,11 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
   width,
   height,
   defaultFps,
-  inspectResult,
+  durationSec = 12,
   locked,
   busy,
   getPreviewAssetUrl,
-  onInspect,
+  onOpenToolchainDialog,
   onStartRender,
   onCancelRender,
   onPinRelease,
@@ -63,170 +67,255 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
 }) => {
   const { t } = useI18n();
   const [format, setFormat] = useState<MotionRenderFormat>('mp4');
-  const [quality, setQuality] = useState<MotionRenderQuality>('standard');
+  const [quality, setQuality] = useState<MotionRenderQuality>('high');
   const [fps, setFps] = useState<number>(defaultFps || 30);
   const [scopeCompId, setScopeCompId] = useState<string>('__root__');
   const [usePcmAudio, setUsePcmAudio] = useState(false);
   const [autoPinRelease, setAutoPinRelease] = useState(false);
   const [autoReleaseLabel, setAutoReleaseLabel] = useState('');
 
-  const [pinPopoverOpen, setPinPopoverOpen] = useState(false);
-  const [pinLabelDraft, setPinLabelDraft] = useState('');
-  const [restorePopoverId, setRestorePopoverId] = useState<string | null>(null);
+  const [formatOpen, setFormatOpen] = useState(false);
+  const [qualityOpen, setQualityOpen] = useState(false);
+  const [fpsOpen, setFpsOpen] = useState(false);
+  const [scopeOpen, setScopeOpen] = useState(false);
 
   const activeJob = renderModel.activeSnapshot?.job ?? null;
-  const succeededJob = renderModel.lastSucceeded?.job ?? null;
+
+  const activeComp =
+    compositions.find((c) => c.compositionId === activeCompositionId) ??
+    compositions.find((c) => c.isRoot) ??
+    compositions[0];
+  const compTitle = activeComp?.isRoot
+    ? t('motion.rootComposition')
+    : activeComp?.title || activeCompositionId;
+  const effectiveDuration = activeComp?.durationSec ?? durationSec;
+
+  const qualityLabel = (q: MotionRenderQuality) =>
+    q === 'high'
+      ? t('motion.qualityHigh')
+      : q === 'standard'
+        ? t('motion.qualityStandard')
+        : t('motion.qualityDraft');
+
+  const currentFormatObj =
+    MOTION_RENDER_FORMATS.find((f) => f.id === format) ?? MOTION_RENDER_FORMATS[0]!;
 
   return (
-    <div className="ae-scroll-y flex h-full flex-col gap-3 p-3.5 text-[12px]">
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
-        {t('motion.renderThreeVersionsHint')}
-      </p>
-
-      {/* VERSION 1: Working Source (rev #N) */}
-      <div
-        data-render-version="working-source"
-        className="space-y-2.5 rounded-xl border border-border bg-surface-elevated p-3"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold text-foreground">{t('motion.renderWorkingTitle')}</span>
-          <span className="rounded-md border border-border bg-surface px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-accent">
-            rev #{renderModel.workingSource.revision}
-          </span>
+    <div className="ae-scroll-y flex min-h-0 flex-1 flex-col overflow-y-auto pt-3 text-[12px]">
+      <div className="flex shrink-0 items-start justify-between gap-2 border-b border-slate-900/[0.06] pb-3.5">
+        <div className="min-w-0">
+          <b className="block truncate text-[14.5px] font-[650] tracking-[-0.01em] text-[#151923]">
+            {t('motion.renderHeaderTitle')}
+          </b>
+          <small className="mt-0.5 block truncate text-[11.5px] text-[#858ea0] tabular-nums">
+            {compTitle} · {width} × {height} · {effectiveDuration.toFixed(1)}s · rev #
+            {renderModel.workingSource.revision}
+          </small>
         </div>
 
-        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-          <span>
-            {width}×{height} · {defaultFps}fps
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="xs"
-              disabled={busy}
-              onClick={() => void onInspect(false)}
-            >
-              {t('motion.inspect')}
-            </Button>
-            <Button
-              variant="ghost"
-              size="xs"
-              disabled={busy}
-              onClick={() => void onInspect(true)}
-            >
-              <Icon icon="lucide:eye" className="h-3 w-3" />
-              Sweep
-            </Button>
-          </div>
-        </div>
-
-        {inspectResult ? (
-          <div
-            className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${
-              inspectResult.ok && inspectResult.issues.length === 0
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800'
-                : 'border-amber-500/35 bg-amber-500/10 text-amber-900'
-            }`}
+        {onOpenToolchainDialog ? (
+          <button
+            type="button"
+            onClick={onOpenToolchainDialog}
+            className="inline-flex h-[26px] shrink-0 cursor-pointer items-center rounded-[7px] bg-[#eceff6] px-[9px] text-[11.3px] font-[540] text-[#4f596d] transition-colors hover:bg-[#e2e7f1] hover:text-[#151923]"
           >
-            {inspectResult.issues.length === 0
-              ? t('motion.inspectClean', {
-                  direct: inspectResult.editabilitySummary.directCount,
-                })
-              : t('motion.inspectIssues', { count: inspectResult.issues.length })}
-          </div>
+            {t('motion.engineSettings')}
+          </button>
         ) : null}
+      </div>
 
-        <div className="space-y-2 border-t border-border pt-2.5">
-          <div>
-            <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
-              {t('motion.renderFormat')}
-            </label>
-            <select
-              value={format}
-              disabled={busy}
-              onChange={(e) => setFormat(e.target.value as MotionRenderFormat)}
-              className="w-full rounded-lg border border-border-strong bg-background px-2 py-1.5 text-[12px] text-foreground outline-none"
-            >
-              {MOTION_RENDER_FORMATS.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                </option>
-              ))}
-            </select>
+      {/* Section 1: Output Settings (`输出设置`) */}
+      <section className="shrink-0 border-b border-slate-900/[0.06] py-[15px]">
+        <div className="mb-[11px] text-[13px] font-[620] tracking-[-0.005em] text-[#151923]">
+          {t('motion.renderSecSettings')}
+        </div>
+
+        <div className="flex flex-col gap-2 pl-2.5">
+          <div className="grid grid-cols-[42px_minmax(0,1fr)] items-center gap-2">
+            <span className="text-[12px] font-[450] text-[#7c8494]">
+              {t('motion.renderRowFormat')}
+            </span>
+            <Popover open={formatOpen} onOpenChange={setFormatOpen}>
+              <PopoverTrigger asChild>
+                <button type="button" disabled={busy} className={PICK_CLS}>
+                  <span className="truncate">{currentFormatObj.label}</span>
+                  <Icon
+                    icon="vibit-solid:chevron-down"
+                    className="h-3.5 w-3.5 shrink-0 text-[#858e9e]"
+                  />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-56 rounded-[11px] p-1.5">
+                {MOTION_RENDER_FORMATS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      setFormat(f.id);
+                      setFormatOpen(false);
+                    }}
+                    className={`flex h-[30px] w-full cursor-pointer items-center justify-between rounded-[7.5px] px-2.5 text-[12px] ${
+                      f.id === format
+                        ? 'bg-[#e9f0ff] font-[560] text-[#2864eb]'
+                        : 'text-[#222937] hover:bg-[#f3f5f9]'
+                    }`}
+                  >
+                    <span>{f.label}</span>
+                    {f.id === format ? (
+                      <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
+                    ) : null}
+                  </button>
+                ))}
+              </PopoverContent>
+            </Popover>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
-                {t('motion.renderQuality')}
-              </label>
-              <select
-                value={quality}
-                disabled={busy}
-                onChange={(e) => setQuality(e.target.value as MotionRenderQuality)}
-                className="w-full rounded-lg border border-border-strong bg-background px-2 py-1.5 text-[12px] text-foreground capitalize outline-none"
-              >
+          <div className="grid grid-cols-[42px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
+            <span className="text-[12px] font-[450] text-[#7c8494]">
+              {t('motion.renderRowSpec')}
+            </span>
+
+            <Popover open={qualityOpen} onOpenChange={setQualityOpen}>
+              <PopoverTrigger asChild>
+                <button type="button" disabled={busy} className={PICK_CLS}>
+                  <span className="truncate">{qualityLabel(quality)}</span>
+                  <Icon
+                    icon="vibit-solid:chevron-down"
+                    className="h-3.5 w-3.5 shrink-0 text-[#858e9e]"
+                  />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-40 rounded-[11px] p-1.5">
                 {MOTION_RENDER_QUALITIES.map((q) => (
-                  <option key={q} value={q}>
-                    {q}
-                  </option>
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => {
+                      setQuality(q);
+                      setQualityOpen(false);
+                    }}
+                    className={`flex h-[30px] w-full cursor-pointer items-center justify-between rounded-[7.5px] px-2.5 text-[12px] ${
+                      q === quality
+                        ? 'bg-[#e9f0ff] font-[560] text-[#2864eb]'
+                        : 'text-[#222937] hover:bg-[#f3f5f9]'
+                    }`}
+                  >
+                    <span>{qualityLabel(q)}</span>
+                    {q === quality ? (
+                      <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
+                    ) : null}
+                  </button>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
-                {t('motion.renderFps')}
-              </label>
-              <select
-                value={fps}
-                disabled={busy}
-                onChange={(e) => setFps(Number(e.target.value))}
-                className="w-full rounded-lg border border-border-strong bg-background px-2 py-1.5 font-mono text-[12px] text-foreground outline-none"
-              >
+              </PopoverContent>
+            </Popover>
+
+            <Popover open={fpsOpen} onOpenChange={setFpsOpen}>
+              <PopoverTrigger asChild>
+                <button type="button" disabled={busy} className={`${PICK_CLS} tabular-nums`}>
+                  <span>{fps} fps</span>
+                  <Icon
+                    icon="vibit-solid:chevron-down"
+                    className="h-3.5 w-3.5 shrink-0 text-[#858e9e]"
+                  />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-32 rounded-[11px] p-1.5">
                 {MOTION_FPS_OPTIONS.map((f) => (
-                  <option key={f} value={f}>
-                    {f} fps
-                  </option>
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => {
+                      setFps(f);
+                      setFpsOpen(false);
+                    }}
+                    className={`flex h-[30px] w-full cursor-pointer items-center justify-between rounded-[7.5px] px-2.5 text-[12px] tabular-nums ${
+                      f === fps
+                        ? 'bg-[#e9f0ff] font-[560] text-[#2864eb]'
+                        : 'text-[#222937] hover:bg-[#f3f5f9]'
+                    }`}
+                  >
+                    <span>{f} fps</span>
+                    {f === fps ? <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" /> : null}
+                  </button>
                 ))}
-              </select>
-            </div>
+              </PopoverContent>
+            </Popover>
           </div>
 
           {compositions.length > 1 ? (
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
+            <div className="grid grid-cols-[42px_minmax(0,1fr)] items-center gap-2">
+              <span className="text-[12px] font-[450] text-[#7c8494]">
                 {t('motion.renderScope')}
-              </label>
-              <select
-                value={scopeCompId}
-                disabled={busy}
-                onChange={(e) => setScopeCompId(e.target.value)}
-                className="w-full rounded-lg border border-border-strong bg-background px-2 py-1.5 text-[12px] text-foreground outline-none"
-              >
-                <option value="__root__">{t('motion.renderScopeRoot')}</option>
-                {compositions
-                  .filter((c) => !c.isRoot)
-                  .map((c) => (
-                    <option key={c.compositionId} value={c.compositionId}>
-                      {c.title || c.compositionId}
-                    </option>
-                  ))}
-                {activeCompositionId && activeCompositionId !== 'root' ? (
-                  <option value={activeCompositionId}>{activeCompositionId}</option>
-                ) : null}
-              </select>
+              </span>
+              <Popover open={scopeOpen} onOpenChange={setScopeOpen}>
+                <PopoverTrigger asChild>
+                  <button type="button" disabled={busy} className={PICK_CLS}>
+                    <span className="truncate">
+                      {scopeCompId === '__root__'
+                        ? t('motion.renderScopeRoot')
+                        : compositions.find((c) => c.compositionId === scopeCompId)?.title ||
+                          scopeCompId}
+                    </span>
+                    <Icon
+                      icon="vibit-solid:chevron-down"
+                      className="h-3.5 w-3.5 shrink-0 text-[#858e9e]"
+                    />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-56 rounded-[11px] p-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScopeCompId('__root__');
+                      setScopeOpen(false);
+                    }}
+                    className={`flex h-[30px] w-full cursor-pointer items-center justify-between rounded-[7.5px] px-2.5 text-[12px] ${
+                      scopeCompId === '__root__'
+                        ? 'bg-[#e9f0ff] font-[560] text-[#2864eb]'
+                        : 'text-[#222937] hover:bg-[#f3f5f9]'
+                    }`}
+                  >
+                    <span>{t('motion.renderScopeRoot')}</span>
+                    {scopeCompId === '__root__' ? (
+                      <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
+                    ) : null}
+                  </button>
+                  {compositions
+                    .filter((c) => !c.isRoot)
+                    .map((c) => (
+                      <button
+                        key={c.compositionId}
+                        type="button"
+                        onClick={() => {
+                          setScopeCompId(c.compositionId);
+                          setScopeOpen(false);
+                        }}
+                        className={`flex h-[30px] w-full cursor-pointer items-center justify-between rounded-[7.5px] px-2.5 text-[12px] ${
+                          scopeCompId === c.compositionId
+                            ? 'bg-[#e9f0ff] font-[560] text-[#2864eb]'
+                            : 'text-[#222937] hover:bg-[#f3f5f9]'
+                        }`}
+                      >
+                        <span className="truncate">{c.title || c.compositionId}</span>
+                        {scopeCompId === c.compositionId ? (
+                          <Icon icon="vibit-solid:check" className="h-3.5 w-3.5" />
+                        ) : null}
+                      </button>
+                    ))}
+                </PopoverContent>
+              </Popover>
             </div>
           ) : null}
 
           {format === 'mov-prores4444' ? (
-            <label className="flex items-center justify-between gap-2 text-[11.5px]">
-              <span className="text-foreground">{t('motion.renderPcmAudio')}</span>
+            <label className="mt-0.5 flex min-h-[28px] items-center justify-between gap-2 text-[12px] text-[#384152]">
+              <span className="truncate">{t('motion.renderPcmAudio')}</span>
               <Switch checked={usePcmAudio} onCheckedChange={setUsePcmAudio} />
             </label>
           ) : null}
 
-          <label className="flex items-center justify-between gap-2 text-[11.5px]">
-            <span className="text-foreground">{t('motion.renderAutoPin')}</span>
+          <label className="mt-0.5 flex min-h-[28px] items-center justify-between gap-2 text-[12px] text-[#384152]">
+            <span className="truncate">{t('motion.renderAutoPinShort')}</span>
             <Switch checked={autoPinRelease} onCheckedChange={setAutoPinRelease} />
           </label>
 
@@ -236,261 +325,84 @@ export const MotionRenderPanel: React.FC<MotionRenderPanelProps> = ({
               placeholder={t('motion.renderReleaseLabelPlaceholder')}
               value={autoReleaseLabel}
               onChange={(e) => setAutoReleaseLabel(e.target.value)}
-              className="w-full rounded-lg border border-border-strong bg-background px-2.5 py-1.5 text-[12px] text-foreground outline-none focus:border-accent"
+              className="h-[31px] w-full rounded-[8.5px] bg-[#eceff6] px-2.5 text-[12px] text-[#181e29] outline-none focus:bg-white focus:shadow-[inset_0_0_0_1.5px_#2864eb]"
             />
           ) : null}
+        </div>
 
-          <Button
-            variant="primary"
-            size="sm"
-            className="w-full"
-            disabled={busy || Boolean(activeJob)}
-            onClick={() =>
-              void onStartRender({
-                ...(scopeCompId !== '__root__' ? { compositionId: scopeCompId } : {}),
-                format,
-                quality,
-                fps,
-                ...(format === 'mov-prores4444' && usePcmAudio
-                  ? { audioCodec: 'pcm_s24le' }
-                  : {}),
-                ...(autoPinRelease
-                  ? {
-                      pinReleaseOnComplete: true,
-                      releaseLabel:
-                        autoReleaseLabel.trim() ||
-                        `v${renderModel.workingSource.revision}-${format}`,
-                    }
-                  : {}),
-              })
-            }
+        <button
+          type="button"
+          disabled={busy || Boolean(activeJob)}
+          onClick={() =>
+            void onStartRender({
+              ...(scopeCompId !== '__root__' ? { compositionId: scopeCompId } : {}),
+              format,
+              quality,
+              fps,
+              ...(format === 'mov-prores4444' && usePcmAudio ? { audioCodec: 'pcm_s24le' } : {}),
+              ...(autoPinRelease
+                ? {
+                    pinReleaseOnComplete: true,
+                    releaseLabel:
+                      autoReleaseLabel.trim() ||
+                      `v${renderModel.workingSource.revision}-${format}`,
+                  }
+                : {}),
+            })
+          }
+          className="mt-3 ml-2.5 inline-flex h-[35px] w-[calc(100%-10px)] cursor-pointer items-center justify-center rounded-[9.5px] bg-[#2864eb] text-[12.5px] font-semibold text-white shadow-[0_3px_10px_-3px_rgba(40,100,235,0.4)] transition-colors hover:bg-[#2257cf] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {t('motion.renderStartBtn')}
+        </button>
+
+        {activeJob ? (
+          <div
+            data-render-version="active-snapshot"
+            className="mt-2.5 ml-2.5 rounded-[10.5px] bg-[#eef1f7] px-3 py-2.5"
           >
-            <Icon icon="lucide:film" className="h-3.5 w-3.5" />
-            {t('motion.renderStartBtn')}
-          </Button>
-        </div>
-      </div>
-
-      {/* VERSION 2: Active Rendering Snapshot (job.revision) */}
-      <div
-        data-render-version="active-snapshot"
-        className="space-y-2 rounded-xl border border-border bg-surface-elevated p-3"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold text-foreground">{t('motion.renderActiveTitle')}</span>
-          {activeJob ? (
-            <span className="rounded-md border border-violet-500/35 bg-violet-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-violet-700">
-              rev #{activeJob.revision} · {activeJob.status}
-            </span>
-          ) : null}
-        </div>
-
-        {!activeJob ? (
-          <div className="text-[11.5px] text-muted-foreground">{t('motion.renderActiveIdle')}</div>
-        ) : (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between gap-2 text-[11.5px] font-[540] text-[#2b3446]">
               <span>
-                {activeJob.format} · {activeJob.quality}
+                {t('motion.renderActiveRunning')} · rev #{activeJob.revision}
               </span>
-              <span className="font-mono">
+              <code className="font-mono text-[11px] font-[620] text-[#2864eb] tabular-nums">
                 {activeJob.renderedFrames !== undefined && activeJob.totalFrames
                   ? `${activeJob.renderedFrames}/${activeJob.totalFrames}f`
                   : `${Math.round((activeJob.progressRatio ?? 0) * 100)}%`}
-              </span>
+              </code>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-surface">
-              <div
+            <div className="my-[7px] h-[4.5px] overflow-hidden rounded-full bg-[#dce2ee]">
+              <i
                 style={{
                   width: `${Math.max(4, Math.min(100, Math.round((activeJob.progressRatio ?? 0) * 100)))}%`,
                 }}
-                className="h-full rounded-full bg-violet-600 transition-all duration-200"
+                className="block h-full rounded-full bg-[#2864eb] transition-all duration-200"
               />
             </div>
-            <Button
-              variant="danger"
-              size="xs"
-              className="w-full"
-              disabled={busy}
-              onClick={() => void onCancelRender(activeJob.jobId)}
-            >
-              <Icon icon="heroicons:stop" className="h-3.5 w-3.5" />
-              {t('motion.renderCancelBtn')}
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {/* VERSION 3: Last Succeeded Render */}
-      <div
-        data-render-version="last-succeeded"
-        className="space-y-2 rounded-xl border border-border bg-surface-elevated p-3"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-semibold text-foreground">{t('motion.renderLastTitle')}</span>
-          {succeededJob ? (
-            <span className="rounded-md border border-emerald-500/35 bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-700">
-              rev #{succeededJob.revision}
-            </span>
-          ) : null}
-        </div>
-
-        {!succeededJob ? (
-          <div className="text-[11.5px] text-muted-foreground">{t('motion.renderLastEmpty')}</div>
-        ) : (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-[11.5px]">
-              <span className="font-medium text-foreground">
-                {succeededJob.format.toUpperCase()} · {succeededJob.quality}
-              </span>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                {formatMotionBytes(succeededJob.outputBytes)}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              {succeededJob.outputRelPath ? (
-                <a
-                  href={getPreviewAssetUrl(succeededJob.outputRelPath)}
-                  download
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-[11.5px] font-medium text-foreground hover:border-border-strong"
-                >
-                  <Icon icon="heroicons:arrow-down-tray" className="h-3.5 w-3.5" />
-                  {t('motion.renderDownloadBtn')}
-                </a>
-              ) : null}
-
-              <Popover
-                open={pinPopoverOpen}
-                onOpenChange={(open) => {
-                  if (open) {
-                    setPinLabelDraft(`v${succeededJob.revision}-${succeededJob.format}`);
-                  }
-                  setPinPopoverOpen(open);
-                }}
+            <div className="flex items-center justify-between gap-2">
+              <small className="truncate text-[10.8px] text-[#818a9c]">
+                {t('motion.renderActiveBgHint')}
+              </small>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void onCancelRender(activeJob.jobId)}
+                className="shrink-0 cursor-pointer text-[11px] font-[560] text-[#596377] hover:text-[#151923]"
               >
-                <PopoverTrigger asChild>
-                  <Button
-                    variant={renderModel.lastSucceeded?.isPinnedAsRelease ? 'active' : 'default'}
-                    size="xs"
-                    disabled={locked || busy}
-                  >
-                    <Icon icon="lucide:pin" className="h-3.5 w-3.5" />
-                    {t('motion.renderPinReleaseBtn')}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-72 space-y-2.5 p-3">
-                  <div className="text-[12px] font-semibold text-foreground">
-                    {t('motion.renderPinReleaseBtn')}
-                  </div>
-                  <input
-                    type="text"
-                    value={pinLabelDraft}
-                    placeholder={t('motion.renderReleaseLabelPlaceholder')}
-                    onChange={(e) => setPinLabelDraft(e.target.value)}
-                    className="w-full rounded-lg border border-border-strong bg-background px-2.5 py-1.5 text-[12px] text-foreground outline-none focus:border-accent"
-                  />
-                  <div className="flex justify-end gap-1.5">
-                    <Button variant="ghost" size="xs" onClick={() => setPinPopoverOpen(false)}>
-                      {t('common.cancel')}
-                    </Button>
-                    <Button
-                      variant="primary"
-                      size="xs"
-                      disabled={!pinLabelDraft.trim() || busy}
-                      onClick={() => {
-                        const label = pinLabelDraft.trim();
-                        setPinPopoverOpen(false);
-                        void onPinRelease(succeededJob.jobId, label);
-                      }}
-                    >
-                      {t('common.save')}
-                    </Button>
-                  </div>
-                </PopoverContent>
-              </Popover>
+                {t('common.cancel')}
+              </button>
             </div>
           </div>
-        )}
-      </div>
+        ) : null}
+      </section>
 
-      {/* Delivery Releases Archive (`releases/`) */}
-      <div className="space-y-2 rounded-xl border border-border bg-surface-elevated p-3">
-        <div className="flex items-center gap-1.5 font-semibold text-foreground">
-          <Icon icon="lucide:archive" className="h-3.5 w-3.5 text-accent" />
-          <span>
-            {t('motion.renderReleasesHeading', { count: renderModel.releases.length })}
-          </span>
-        </div>
-
-        {renderModel.releases.length === 0 ? (
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
-            {t('motion.renderReleasesEmpty')}
-          </p>
-        ) : (
-          <div className="space-y-1.5">
-            {renderModel.releases.map((rel) => (
-              <div
-                key={rel.releaseId}
-                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface px-2.5 py-1.5"
-              >
-                <div className="min-w-0">
-                  <div className="truncate text-[11.5px] font-semibold text-foreground">
-                    {rel.label}
-                  </div>
-                  <div className="font-mono text-[10px] text-muted-foreground">
-                    rev #{rel.revision}
-                    {rel.format ? ` · ${rel.format}` : ''}
-                    {rel.sizeBytes ? ` · ${formatMotionBytes(rel.sizeBytes)}` : ''}
-                  </div>
-                </div>
-
-                <Popover
-                  open={restorePopoverId === rel.releaseId}
-                  onOpenChange={(open) => setRestorePopoverId(open ? rel.releaseId : null)}
-                >
-                  <PopoverTrigger asChild>
-                    <Button variant="ghost" size="xs" disabled={locked || busy}>
-                      <Icon icon="lucide:archive-restore" className="h-3.5 w-3.5" />
-                      {t('motion.renderRestoreBtn')}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent align="end" className="w-72 space-y-2.5 p-3">
-                    <p className="text-[12px] leading-relaxed text-foreground">
-                      {t('motion.renderRestoreConfirm', {
-                        label: rel.label,
-                        rev: rel.revision,
-                      })}
-                    </p>
-                    <div className="flex justify-end gap-1.5">
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => setRestorePopoverId(null)}
-                      >
-                        {t('common.cancel')}
-                      </Button>
-                      <Button
-                        variant="primary"
-                        size="xs"
-                        disabled={busy || locked}
-                        onClick={() => {
-                          setRestorePopoverId(null);
-                          void onRestoreRelease(rel.releaseId, rel.label);
-                        }}
-                      >
-                        {t('motion.renderRestoreBtn')}
-                      </Button>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <MotionRenderReleasesSection
+        renderModel={renderModel}
+        locked={locked}
+        busy={busy}
+        getPreviewAssetUrl={getPreviewAssetUrl}
+        onPinRelease={onPinRelease}
+        onRestoreRelease={onRestoreRelease}
+      />
     </div>
   );
 };

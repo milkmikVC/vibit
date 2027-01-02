@@ -1,6 +1,7 @@
 import { assertLockedItemsPreserved } from './itemLocks.js';
 import fs from 'node:fs/promises';
 import {
+  validateStoredIconAnimations,
   getArtifactCommentsPath,
   getArtifactDir,
   getArtifactPayloadPath,
@@ -183,6 +184,7 @@ export async function commitTypedPayload(
     assertLockedItemsPreserved(targetKind, previous ?? {}, payload as Record<string, unknown>, items);
   }
 
+  if (targetKind === 'icon') validateStoredIconAnimations(payload);
   const artifactDir = getArtifactDir(projectId, artifactId, homeDir);
   await fs.mkdir(artifactDir, { recursive: true });
   await writeFileAtomic(

@@ -1,11 +1,10 @@
 ---
 name: custom-icons
 description: >-
-  Create, curate, and evolve first-class `kind: "icon"` (Tier 1) Artifacts and
-  project icon sets in vibit: forge multi-style icon grids, review candidates
-  with stroke-weight diagnostics, respect per-icon `locks.items`, link `@alias/name`
-  slots via `update_artifact_refs` with atomic `423`-guarded canvas sync, and
-  export SVG/PNG packs across Antigravity and Codex.
+  Create and refine vibit icon sets, review candidates, animate SVGs
+  with named entrance, hover and click states, sync `@alias/name` canvas
+  slots, and export SVG/PNG packs. Use this skill to integrate approved
+  vibit icons into project code or refresh existing local icon components.
 ---
 
 # Custom Icons (`kind: "icon"` · Tier 1 Artifact & Forge)
@@ -43,4 +42,58 @@ Create and maintain dedicated **`kind: "icon"` Artifacts** (opened in Desktop's 
   - Linked `design` canvases embed self-contained inline SVG snapshots inside `<span data-ae-icon="@alias/name">` at `lastSyncedRevision` so HTML canvases work 100% offline.
   - When an upstream `icon` artifact's `revision` advances, Desktop displays an outdated-ref sync prompt (and you can apply updates via `icon_artifact_op` with `op: "sync-canvas"`, the icon `artifactId`, `targetArtifactId` of the consumer canvas, `expectedRevision` and `expectedUpdatedAt`).
   - **Zero partial sync on locks**: If **any** targeted `[data-ae-icon]` slot on the target `design` canvas resides inside a locked frame (`locks.frames`) or locked element (`locks.elements`), sync aborts **atomically with `423 Locked`** rather than partially mutating the canvas. Report which frame/element is locked and keep the approved icon revision safely stored in the `icon` artifact.
-- **Export**: Export approved `.svg`/`.png` packs (`icons.json` + `licenses/`) to ZIP when requested; do not mutate a linked codebase's source files unless explicitly asked.
+- **Export**: Export approved `.svg`/`.png` packs (`icons.json` + `licenses/`) to ZIP when requested. Animated sets also include `animations.json` and standalone SVGs under `animations/` that play once on load.
+
+## 5. Apply approved icons to project code
+
+Edit project source only when the user asks to implement a design or apply icons in code. Creation, review, canvas sync and ZIP export alone leave the repository untouched. For code-only requests, read the existing artwork without regenerating, selecting or syncing it.
+
+**Choose the source**
+
+- **Implement an approved screen.** Inspect the selected frame's saved `data-ae-icon` slots. Use the embedded SVG or PNG even if the linked set has advanced. Leave canvas wrappers and tracking attributes out of production code.
+- **Import or refresh a set.** Call `icon_artifact_op` with `op: "list"`, `projectId` and the set's `artifactId`. Read approved artwork from `icons[name].svg`. Skip pending `candidates`. Keep names from different sets distinct, e.g. `@nav/search` and `@shop/search`. Report missing artwork instead of substituting a stock icon.
+
+**Integrate locally**
+
+- Inspect existing icon imports and reuse the project's component API or registry. For static icons in Iconify projects, register the needed artwork as a local collection under a distinct prefix.
+- Without an existing convention, define each SVG once as a local React or Vue component with inline SVG and import it where used. For standalone HTML, inline the SVG or reuse a local `<symbol>` with `<use>`. Default to zero new packages, no external icon requests and no runtime dependency on vibit.
+- Preserve `viewBox`, paths, strokes, fixed colors, `currentColor` and duotone `--icon-accent` where present. Follow project sizing and styling conventions. Treat `data:image/png;base64,...` (including clay icons) as a local image. Hide decorative icons from assistive technology and label icon-only controls.
+- Bring over only the requested icons. For repeat imports, keep the source artifact, name and known version ID (`current`) in existing metadata or a short source comment. Update only changed icons, preserving public imports and local edits. Run relevant project checks and compare a rendered use with the approved artwork.
+
+**Preserve motion in the target application**
+
+- Check for motion inside the SVG. Before removing canvas wrappers, inspect the surrounding CSS and event handlers too. For linked slots, match the IDs in `data-ae-motion` to the selected version. For a set, read the requested clips from `animationsByVersion` for that drawing. Standalone SVG exports play on load, so bind the original triggers in the component. Keep static uses static. Report any missing animation and avoid substituting another one.
+- Keep distinct actions on one reusable local component. For example, play an entrance once on mount and a separate feedback animation on activation. Bind each action to its intended event or application state. Preserve timing, easing, repeat behavior and the intended end state.
+- Prefer inline SVG, CSS and component state. Reuse an installed library such as Motion or GSAP for complex sequences when needed. Avoid conversions to an icon registry, sprite or bitmap that would lose motion. Scope SVG IDs and their references per instance.
+- On refresh, compare the motion as well as the artwork. A timing or trigger change can leave the base SVG unchanged.
+- Verify the actual control with pointer and keyboard input, including rapid retriggers and two instances of the same icon. Respect `prefers-reduced-motion` by skipping nonessential motion while keeping actions and visible state changes intact.
+
+## 6. Animate an approved SVG
+
+1. Read the icon set, locks and revision. Inspect `icons[name].svg` and `icons[name].animationsByVersion?.[current]`. Keep the approved drawing intact. A new drawing starts without clips. Restoring a drawing restores its own clips.
+2. Design the motion for the icon's meaning and the requested states. Give each clip a stable lowercase slug and a short action label in the user's language, e.g. “书册起伏” or “扇形开合”. Use separate clips for entrance, hover and click feedback when appropriate. Multiple alternatives for a trigger are allowed. Avoid adding unrelated variants.
+3. Use the approved SVG as a whole or split its paths into moving parts. Keep holes with their outlines. If a pose reveals unseen surfaces, request all required full parts, cutouts and missing poses in one reference-based image pass using the host image tool. Trace them into SVG paths, align pivots and check small sizes. Never submit script, CSS, raw SVG markup or URLs as animation fields.
+4. Send `icon_artifact_op` with `op: "update-animations"`, project and artifact IDs, the current `expectedRevision`, and `animationChanges`. Supply one entry per name. The whole batch commits once. Merge by clip id, preserve unmentioned clips, and use `removeIds` only for explicit removals. On 409 re-read before retrying. Respect 423 locks.
+
+```json
+{
+  "op": "update-animations",
+  "projectId": "demo",
+  "artifactId": "nav",
+  "expectedRevision": 2,
+  "animationChanges": [{
+    "name": "custom:book",
+    "animations": [
+      {"id":"arrive","label":"轻盈入场","trigger":"enter","durationMs":460,
+       "layers":[{"frames":[{"at":0,"y":4,"opacity":0},{"at":0.7,"y":-0.5},{"at":1}]}]},
+      {"id":"press","label":"按压回弹","trigger":"click","durationMs":340,
+       "layers":[{"origin":[12,12],"frames":[{"at":0},{"at":0.3,"scale":0.8},{"at":0.75,"scale":1.06},{"at":1}]}]}
+    ]
+  }]
+}
+```
+
+- Use 1–24 ordered layers per clip, 100–10000 ms and up to 16 clips per version. Omit `path` on one layer to use the approved artwork. Otherwise supply SVG path data in the original viewBox. `paint` can be `primary`, `accent`, `stroke` or `cutout` (subtract from earlier layers). `strokeWidth` sets the line width. Filled shapes use even-odd winding.
+- Each layer has 2–60 frames with strictly increasing `at` from 0 to 1. Specify `x`, `y`, `rotate` (degrees), `scale`, `opacity` as needed. Omitted values mean identity at that frame. `origin` defaults to the viewBox center. A morph needs compatible SVG `d` commands on every frame of its path layer. Finish at the static drawing. Check the join by scrubbing.
+- To bind a linked canvas slot, add e.g. `<span data-ae-icon="@nav/custom:book" data-ae-motion="arrive press"></span>` and sync the canvas. List at most one ID per trigger, separated by spaces. Omit the attribute for static use. If a selected clip no longer exists, update the binding before syncing. Interactive SVGs need pointer events. Keep normal controls accessible independent of motion.
+- Open the icon set for review. The Animated filter shows icons with clips. Choose a tile and compare named states with the static drawing in the inspector. Automatic previews honor reduced motion. Manual playback, half speed and timeline seeking are available.

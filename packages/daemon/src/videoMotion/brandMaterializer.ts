@@ -456,7 +456,7 @@ export async function materializeMotionBrandAssets(params: {
   );
   const defaultTokensBlock =
     !upstream.paletteCss && designTokenLines.length === 0
-      ? `:root {\n  --color-background: #0c0d10;\n  --color-foreground: #f5f6f8;\n  --color-primary: #e07a5f;\n}`
+      ? `:root {\n  --color-background: #0c0d10;\n  --color-foreground: #f5f6f8;\n  --color-primary: #5b8def;\n}`
       : '';
   const extraRootVars = [...fontVars.values(), ...designTokenLines];
   const extraRootBlock =
